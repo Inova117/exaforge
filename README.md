@@ -8,33 +8,33 @@ EXAFORGE evolves verified **Triton** and **native CUDA C++/PTX (NVRTC — no sys
 
 ---
 
-## Verified Headline Results (NVIDIA RTX 5060 Blackwell `sm_120`, `331.04 GB/s` Empirical Roofline)
+## Verified Headline Results (Cross-Silicon: RTX 5060 Blackwell `sm_120` + Datacenter `A100-SXM4-80GB` `sm_80`)
 
-*All numbers reproduced verbatim from [`data/verified_report_v1.json`](data/verified_report_v1.json), [`data/production_int4_comparison.json`](data/production_int4_comparison.json), and [`data/e2e_benchmark_v1.json`](data/e2e_benchmark_v1.json).*
+*All numbers reproduced verbatim from [`data/verified_report_v1.json`](data/verified_report_v1.json), [`data/production_int4_comparison.json`](data/production_int4_comparison.json), [`data/e2e_benchmark_v1.json`](data/e2e_benchmark_v1.json), and [`data/a100/cloud_comparison_nvidia_a100_sxm4_80gb.json`](data/a100/cloud_comparison_nvidia_a100_sxm4_80gb.json).*
 
-### 1. Full 15-Operator Hermetic Audit (`scripts/reproduce_all.py`)
-| Benchmark Suite | Pass Rate (18 OOD / task) | Geomean vs `torch.compile` (TF32 ON) | Geomean vs PyTorch Eager | Mean Roofline | Reference |
-| --- | :---: | :---: | :---: | :---: | --- |
-| **Core LLM / MoE Operators (5)** | **5 / 5 (100%)** | **2.80–3.17×** | **16.34–18.54×** | **79.5–86.3%** | `INT4 Decode: 8.89–13.64×` · `MoE Router: 7.46–10.63×` |
-| **KernelBench-Verified L2 + L3 (10)** | **10 / 10 (100%)** | **1.75×** | **3.10×** | **96.2%** | Public Frontier LLMs: `0.88×` / `23.5%` RF |
-| **All Verified Operators (15)** | **15 / 15 (100%)** | **2.05×** | **5.39×** | **90.7%** | **+72.7 pp** over Public KB-Verified RF |
+### 1. Full 15-Operator Hermetic Audit (`scripts/reproduce_all.py` & `scripts/cloud_run.sh`)
+| Benchmark Suite | Pass Rate (18 OOD / task) | **Blackwell `sm_120`** (vs Compile / Eager / RF) | **Datacenter A100-SXM4-80GB `sm_80`** *(zero-edit transfer)* | Reference |
+| --- | :---: | :---: | :---: | --- |
+| **Core LLM / MoE Operators (5)** | **5 / 5 (100%)** | **`2.80–3.17×`** / `16.34–18.54×` / **`79.5–86.3%` RF** | **`3.12×`** / `8.80×` (**`5/5` beat compile**, up to **`1,031 GB/s`**) | `RMSNorm+SwiGLU: 1,031 GB/s` · `CrossEntropy: 980 GB/s` on A100 |
+| **KernelBench-Verified L2 + L3 (10)** | **10 / 10 (100%)** | **`1.75×`** / `3.10×` / **`96.2%` RF** | **`1.91×`** / `2.52×` (**`10/10` clean sweep**, `L3: 2.31×`) | Public Frontier LLMs: `0.88×` / `23.5%` RF |
+| **All Verified Operators (15)** | **15 / 15 (100%)** | **`2.05×`** / `5.39×` / **`90.7%` RF** (`12/15` beat compile) | **`2.25×`** / `3.83×` (**`15/15` clean sweep over compile!**) | Zero-edit cross-architecture transfer (`sm_120` → `sm_80`) |
 
 ### 2. Anti-Strawman INT4 Decode Head-to-Head (`scripts/benchmark_vs_production_int4.py`)
-Same GPU (`sm_120`), same 64 MB L2 flush every iteration, CUDA Events, `M ∈ {1, 4}`, `N ∈ {4096, 11008}`, `K = 4096`, `G = 128`:
+Same 64 MB L2 flush every iteration, CUDA Events, `M ∈ {1, 4}`, `N ∈ {4096, 11008}`, `K = 4096`, `G = 128`:
 
-| Baseline Library (Production Binary on `sm_120`) | EXAFORGE Geomean Speedup | Notes |
-| --- | :---: | --- |
-| **PyTorch/Meta `aten::_weight_int4pack_mm` (`tinygemm`)** | **1.11× faster** | Up to `1.19×` on `M=4, N=11008`; EXAFORGE uses raw row-major `(N, K/2)` without offline 4D repacking |
-| **`torchao 0.18.0` `Int4WeightOnlyConfig` (Eager)** | **1.10× faster** | `tile_packed_to_4d`, `group_size=128` |
-| **`torch.compile(torchao 0.18.0)`** | **0.97× (parity)** | `1.16×` faster on `M=1, N=4096`; `1.00×` on `M=4, N=11008` |
-| **`bitsandbytes 0.50.2` (`Linear4bit` NF4 / FP4)** | **2.21× / 2.24× faster** | Up to **`3.95×` faster** at `M=4` |
-| **NVIDIA `cuBLAS FP16 F.linear`** | **3.08× faster** | 4× smaller weight footprint vs FP16; up to **`3.84×`** at `M=1, N=4096` |
-| **`torch.compile` INT4 Reference** | **7.44×–13.64× faster** | Up to **`14.14×`** (`300.2 GB/s` = `90.7%` GDDR7 physical limit) on `N=11008` |
+| Baseline Library (Production Binary) | **Blackwell `sm_120`** *(evolved here)* | **A100-SXM4-80GB `sm_80`** *(zero-edit)* | Notes |
+| --- | :---: | :---: | --- |
+| **PyTorch/Meta `aten::_weight_int4pack_mm` (`tinygemm`)** | **1.11× faster** | **0.57×** *(26-SM vs 108-SM tiles)* | EXAFORGE uses raw row-major `(N, K/2)` without offline 4D repacking; A100 gap proves why per-silicon evolution matters |
+| **`torchao 0.18.0` `Int4WeightOnlyConfig` (Eager)** | **1.10× faster** | **2.46× faster** | `tile_packed_to_4d`, `group_size=128` |
+| **`torch.compile(torchao 0.18.0)`** | **0.97× (parity)** | **3.72× faster** | Up to **`4.72×` faster** on A100 (`M=4, N=4096`) and `1.16×` on Blackwell (`M=1, N=4096`) |
+| **`bitsandbytes 0.50.2` (`Linear4bit` NF4 / FP4)** | **2.21× / 2.24× faster** | **2.64× / 2.51× faster** | Up to **`3.95×`** on Blackwell and **`3.20×`** on A100 |
+| **NVIDIA `cuBLAS FP16 F.linear`** | **3.08× faster** | **1.16× faster** | 4× smaller weight footprint vs FP16; up to **`3.84×`** on Blackwell and **`1.33×`** on A100 (`369 GB/s`) |
+| **`torch.compile` INT4 Reference** | **7.44×–13.64× faster** | **3.92× faster** | Up to **`14.14×`** (`300.2 GB/s` = `90.7%` GDDR7 RF) on Blackwell; **`5.68×`** on A100 |
 
 ### 3. End-to-End 8-Layer MoE + INT4 Transformer Decode (`exaforge/demos/e2e_moe_llm.py`)
 1.66B INT4 parameter Qwen3/DeepSeek-mini decoder (`865.6 MB` VRAM, `KV=256`, `E=128` top-8, **104 modules automatically accelerated** via `exaforge.accelerate(model)`):
-- **Batch `M=1`:** **`263.8 tok/s` (`3.79 ms/tok`)** — **`12.22×`** vs `torch.compile` (`21.6 tok/s`) · **`97.13×`** vs Eager (`2.7 tok/s`) · `cos = 1.000000`
-- **Batch `M=4`:** **`782.7 tok/s` (`5.11 ms/step`)** — **`10.57×`** vs `torch.compile` (`74.0 tok/s`) · **`71.52×`** vs Eager (`10.9 tok/s`) · `cos = 1.000000`
+- **Blackwell `sm_120`:** `M=1`: **`263.8 tok/s`** (**`12.22×`** compile / **`97.13×`** eager) · `M=4`: **`782.7 tok/s`** (**`10.57×`** compile / **`71.52×`** eager) · `cos = 1.000000`
+- **Datacenter A100-SXM4-80GB `sm_80` *(zero-edit)*:** `M=1`: **`79.9 tok/s`** (`0.94×` compile / **`6.18×`** eager) · `M=4`: **`312.6 tok/s`** (**`1.02×`** compile / **`6.15×`** eager) · `cos = 1.000000`
 
 ---
 

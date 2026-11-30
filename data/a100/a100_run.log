@@ -1,0 +1,143 @@
+================================================================================
+EXAFORGE v2.0 ONE-CLICK CLOUD BENCHMARK & AUDIT SUITE
+================================================================================
+name, compute_cap, memory.total [MiB], driver_version
+NVIDIA A100-SXM4-80GB, 8.0, 81920 MiB, 580.82.07
+[1/8] Setting up Python virtual environment (.venv) with PyTorch cu128...
+  /content/exaforge/.venv/lib/python3.13/site-packages/setuptools/command/editable_wheel.py:352: BuildBackendWarning: Editable installation.
+  !!
+  
+          ********************************************************************************
+          Please be careful with folders in your working directory with the same
+          name as your package as they may take precedence during imports.
+          ********************************************************************************
+  
+  !!
+    with strategy, WheelFile(wheel_path, "w") as wheel_obj:
+[2/8] Running EXAFORGE unit tests...
+==============================================================================================
+EXAFORGE GENERAL OPTIMIZER | Target: unseen_gemma3_softcap_attn.py (task_id=opt_unseen_gemma3_softcap_attn)
+Backend: LOCAL (no API key — runtime + Inductor sweep + physics prompt)
+AST Ops: ['__init__', '_mk', 'causal', 'float', 'generator', 'manual_seed', 'mask', 'matmul', 'ones', 'rand', 'randn', 'softmax', 'sqrt', 'super', 'tanh', 'transpose', 'view'] | Retrieved 5 primitives: ['split_causal_flash_relu_attention', 'zero_copy_split_causal_flash_attn2', 'partition_fn_cancellation_moe', 'coalesced_smem_fused_ln_transpose', 'tile_aligned_gemm_groupnorm_fusion']
+==============================================================================================
+[Gen 01 | Island 0 | LOCAL] Evaluating opt_unseen_gemma3_softcap_attn_g001_i0: Local general pass: exaforge.accelerate(model) runtime dispatch (fallback: Inductor epilogue_fusion)
+   -> PASS | 0.3485ms (eager=0.6246ms, compile=0.3365ms) | 0.959x compile / 1.690x eager | 25.1 GB/s (1.5% RF)
+==============================================================================================
+BEST VERIFIED (LOCAL): opt_unseen_gemma3_softcap_attn_g001_i0 | 0.959x compile | 1.690x eager | 25.1 GB/s (1.5% RF)
+Drop-in module:       /tmp/tmpjv2tdmh4/data/optimized/unseen_gemma3_softcap_attn_optimized.py
+Next physics prompt:  /tmp/tmpjv2tdmh4/data/transcripts/opt_unseen_gemma3_softcap_attn_next_prompt.md
+Audit report:         /tmp/tmpjv2tdmh4/data/optimize_opt_unseen_gemma3_softcap_attn_report.json
+==============================================================================================
+ALL UNIT TESTS PASSED
+[3/8] Profiling empirical GPU Roofline & verifying all 15 elite kernels (strictly sequential)...
+[reproduce_all] Profiling empirical GPU Roofline on 'NVIDIA A100-SXM4-80GB'...
+==================================================================================================
+EXAFORGE v1 HERMETIC REPRODUCTION | GPU: NVIDIA A100-SXM4-80GB (8.0)
+Empirical Roofline: BW=1655.79 GB/s | FP16=258.81 TFLOPs | TF32=128.32 TFLOPs | Ridge=156.3 FLOPs/B
+Tasks: 15 (all) | Strict GPU serialization | 18 OOD checks + 64MB L2 flush
+==================================================================================================
+[01/15] Verifying fused_rmsnorm_swiglu (fused_rmsnorm_swiglu_g001_i0)...
+        -> PASS | cand=0.1127ms (eager=0.9095ms, compile=0.2096ms) | 1.832x compile / 7.979x eager | 1031.0 GB/s, 1.29 TF, 62.3% RF | max_abs=3.12e-02
+[02/15] Verifying fused_moe_router_topk (fused_moe_router_topk_g008_i3)...
+        -> PASS | cand=0.0451ms (eager=0.1534ms, compile=0.2362ms) | 5.219x compile / 3.398x eager | 75.6 GB/s, 0.11 TF, 4.6% RF | max_abs=4.88e-04
+[03/15] Verifying fused_int4_dequant_gemv (fused_int4_dequant_gemv_g025_i3)...
+        -> PASS | cand=0.0531ms (eager=1.3186ms, compile=0.2813ms) | 5.174x compile / 22.384x eager | 251.7 GB/s, 2.57 TF, 15.2% RF | max_abs=6.25e-02
+[04/15] Verifying fused_rope_qknorm (fused_rope_qknorm_g001_i0)...
+        -> PASS | cand=0.1046ms (eager=1.2312ms, compile=0.3523ms) | 2.435x compile / 11.694x eager | 856.2 GB/s, 1.68 TF, 51.7% RF | max_abs=3.91e-03
+[05/15] Verifying fused_cross_entropy_chunked (fused_cross_entropy_chunked_g001_i0)...
+        -> PASS | cand=0.1362ms (eager=1.0102ms, compile=0.3357ms) | 2.452x compile / 7.421x eager | 980.1 GB/s, 2.45 TF, 59.2% RF | max_abs=8.00e-06
+[06/15] Verifying kb_l2_14_gemm_div_sum_scale (kb_l2_14_gemm_div_sum_scale_g006_i2)...
+        -> PASS | cand=0.1606ms (eager=0.5154ms, compile=0.5484ms) | 3.315x compile / 3.097x eager | 688.9 GB/s, 0.21 TF, 41.6% RF | max_abs=2.09e-03
+[07/15] Verifying kb_l2_22_matmul_scale_res_clamp_lse_mish (kb_l2_22_matmul_scale_res_clamp_lse_mish_g003_i1)...
+        -> PASS | cand=0.2994ms (eager=0.4606ms, compile=0.3381ms) | 1.126x compile / 1.511x eager | 154.9 GB/s, 114.95 TF, 44.4% RF | max_abs=2.50e-01
+[08/15] Verifying kb_l2_37_matmul_swish_bias_groupnorm (kb_l2_37_matmul_swish_bias_groupnorm_g003_i1)...
+        -> PASS | cand=0.2032ms (eager=0.5129ms, compile=0.3737ms) | 1.793x compile / 2.470x eager | 144.7 GB/s, 85.00 TF, 32.8% RF | max_abs=3.91e-03
+[09/15] Verifying kb_l2_56_matmul_sigmoid_sum (kb_l2_56_matmul_sigmoid_sum_g001_i0)...
+        -> PASS | cand=0.1280ms (eager=0.1485ms, compile=0.2091ms) | 1.635x compile / 1.163x eager | 597.9 GB/s, 67.75 TF, 39.5% RF | max_abs=0.00e+00
+[10/15] Verifying kb_l2_95_matmul_add_swish_tanh_gelu_hardtanh (kb_l2_95_matmul_add_swish_tanh_gelu_hardtanh_g005_i1)...
+        -> PASS | cand=0.1973ms (eager=0.2575ms, compile=0.2480ms) | 1.255x compile / 1.300x eager | 242.0 GB/s, 87.44 TF, 33.8% RF | max_abs=5.62e-03
+[11/15] Verifying kb_l2_99_matmul_gelu_softmax (kb_l2_99_matmul_gelu_softmax_g001_i0)...
+        -> PASS | cand=0.1567ms (eager=0.2015ms, compile=0.2623ms) | 1.671x compile / 1.285x eager | 304.4 GB/s, 110.02 TF, 42.5% RF | max_abs=3.10e-05
+[12/15] Verifying kb_l3_43_mingpt_causal_attention (kb_l3_43_mingpt_causal_attention_g007_i1)...
+        -> PASS | cand=0.1983ms (eager=1.2414ms, compile=0.6427ms) | 3.136x compile / 5.784x eager | 88.0 GB/s, 116.69 TF, 45.1% RF | max_abs=7.81e-03
+[13/15] Verifying kb_l3_44_minigpt_block (kb_l3_44_minigpt_block_g001_i0)...
+        -> PASS | cand=0.5682ms (eager=2.4926ms, compile=0.9576ms) | 1.667x compile / 4.270x eager | 47.2 GB/s, 108.85 TF, 42.1% RF | max_abs=3.12e-02
+[14/15] Verifying kb_l3_50_relu_self_attention (kb_l3_50_relu_self_attention_g007_i1)...
+        -> PASS | cand=0.1695ms (eager=1.2363ms, compile=0.4985ms) | 2.833x compile / 6.670x eager | 96.0 GB/s, 107.73 TF, 41.6% RF | max_abs=4.00e+00
+[15/15] Verifying kb_l3_31_vision_attention (kb_l3_31_vision_attention_g006_i1)...
+        -> PASS | cand=0.3065ms (eager=0.8801ms, compile=0.5970ms) | 1.934x compile / 2.834x eager | 17.7 GB/s, 21.78 TF, 8.4% RF | max_abs=3.91e-03
+
+[reproduce_all] Updated investor dashboard: /content/exaforge/data/dashboard.html
+
+==================================================================================================
+VERIFIED AUDIT REPORT WRITTEN: /content/exaforge/data/verified_report_nvidia_a100_sxm4_80gb.json (162.0s)
+--------------------------------------------------------------------------------------------------
+  CORE LLM/MoE (5)       |  5/ 5 PASS | Geomean Compile=3.119x | Geomean Eager=8.796x | Mean Roofline=38.6%
+  KERNELBENCH L2 (6)     |  6/ 6 PASS | Geomean Compile=1.686x | Geomean Eager=1.680x | Mean Roofline=39.1%
+  KERNELBENCH L3 (4)     |  4/ 4 PASS | Geomean Compile=2.313x | Geomean Eager=4.648x | Mean Roofline=34.3%
+  KERNELBENCH ALL (10)   | 10/10 PASS | Geomean Compile=1.913x | Geomean Eager=2.524x | Mean Roofline=37.2%
+  ALL TASKS (15)         | 15/15 PASS | Geomean Compile=2.252x | Geomean Eager=3.826x | Mean Roofline=37.6%
+==================================================================================================
+[4/8] Benchmarking EXAFORGE INT4 vs production libraries (torchao, tinygemm, bitsandbytes, cuBLAS FP16)...
+========================================================================================================
+PRODUCTION INT4 BENCHMARK | NVIDIA A100-SXM4-80GB (sm_80) | Empirical BW=1655.79 GB/s
+Libraries: torch=2.11.0+cu128 | torchao=0.18.0 | bitsandbytes=0.50.2
+Protocol:  CUDA Events + 64 MB L2 cache flush every iter | 10 warmup + 40 timed iters | TF32 ON
+========================================================================================================
+M=1 N= 4096 K=4096 | PhysFloor=0.0054ms | EXAFORGE=0.0497ms (179.7GB/s, 10.8%RF) | tinygemm=0.0225ms (0.45x) | torchao=0.1920ms (3.86x) | bnb_nf4=0.1188ms (2.39x) | cuBLAS_FP16=0.0471ms (0.95x) | compile=0.1280ms (2.58x)
+M=1 N=11008 K=4096 | PhysFloor=0.0145ms | EXAFORGE=0.0650ms (369.0GB/s, 22.3%RF) | tinygemm=0.0420ms (0.65x) | torchao=0.2043ms (3.14x) | bnb_nf4=0.1403ms (2.16x) | cuBLAS_FP16=0.0860ms (1.32x) | compile=0.2017ms (3.10x)
+M=4 N= 4096 K=4096 | PhysFloor=0.0054ms | EXAFORGE=0.0502ms (178.8GB/s, 10.8%RF) | tinygemm=0.0256ms (0.51x) | torchao=0.2371ms (4.72x) | bnb_nf4=0.1480ms (2.95x) | cuBLAS_FP16=0.0553ms (1.10x) | compile=0.2601ms (5.18x)
+M=4 N=11008 K=4096 | PhysFloor=0.0145ms | EXAFORGE=0.0671ms (358.8GB/s, 21.7%RF) | tinygemm=0.0461ms (0.69x) | torchao=0.2243ms (3.34x) | bnb_nf4=0.2150ms (3.20x) | cuBLAS_FP16=0.0891ms (1.33x) | compile=0.3809ms (5.68x)
+========================================================================================================
+EXAFORGE INT4 MEAN: 271.6 GB/s (16.4% of physical 1655.8 GB/s GDDR7 limit)
+GEOMEAN SPEEDUP OF EXAFORGE vs PRODUCTION BASELINES:
+  vs aten_tinygemm_int4      : 0.57x
+  vs torchao_int4_eager      : 2.46x
+  vs torchao_int4_compile    : 3.72x
+  vs bitsandbytes_nf4        : 2.64x
+  vs bitsandbytes_fp4        : 2.51x
+  vs cublas_fp16_linear      : 1.16x
+  vs torch_compile_int4_ref  : 3.92x
+Saved audited comparison to: /content/exaforge/data/production_int4_nvidia_a100_sxm4_80gb.json
+========================================================================================================
+[5/8] Running End-to-End 8-Layer MoE+INT4 Transformer decode benchmark...
+==============================================================================================
+EXAFORGE END-TO-END DEMO: 8-Layer MoE + INT4 Transformer Decode (NVIDIA A100-SXM4-80GB)
+==============================================================================================
+Model built: 8 layers | 1.66B INT4 params | 865.6 MB VRAM
+exaforge.accelerate(model): replaced 104 modules (safe fallback on 0 non-target ops)
+[Batch M=1] Acc=PASS (cos=1.000000, max_abs=9.77e-04) | Eager=77.25ms (12.9 tok/s) | Compile=11.73ms (85.2 tok/s) | EXAFORGE=12.51ms (79.9 tok/s) -> 0.94x vs compile | 6.18x vs eager
+[Batch M=4] Acc=PASS (cos=1.000000, max_abs=9.77e-04) | Eager=78.69ms (50.8 tok/s) | Compile=13.09ms (305.7 tok/s) | EXAFORGE=12.79ms (312.6 tok/s) -> 1.02x vs compile | 6.15x vs eager
+==============================================================================================
+Saved audited E2E MoE+INT4 benchmark to: data/e2e_benchmark_nvidia_a100_sxm4_80gb.json
+==============================================================================================
+[6/8] Running general 'exaforge optimize --backend auto' on unseen Gemma-3 SoftCap Attention...
+==============================================================================================
+EXAFORGE GENERAL OPTIMIZER | Target: unseen_gemma3_softcap_attn.py (task_id=opt_unseen_gemma3_softcap_attn)
+Backend: LOCAL (no API key — runtime + Inductor sweep + physics prompt)
+AST Ops: ['__init__', '_mk', 'causal', 'float', 'generator', 'manual_seed', 'mask', 'matmul', 'ones', 'rand', 'randn', 'softmax', 'sqrt', 'super', 'tanh', 'transpose', 'view'] | Retrieved 5 primitives: ['split_causal_flash_relu_attention', 'zero_copy_split_causal_flash_attn2', 'partition_fn_cancellation_moe', 'coalesced_smem_fused_ln_transpose', 'tile_aligned_gemm_groupnorm_fusion']
+==============================================================================================
+[Gen 06 | Island 0 | LOCAL] Evaluating opt_unseen_gemma3_softcap_attn_g006_i0: Local general pass: exaforge.accelerate(model) runtime dispatch (fallback: Inductor epilogue_fusion)
+   -> PASS | 0.3458ms (eager=0.6219ms, compile=0.3516ms) | 1.024x compile / 1.701x eager | 25.4 GB/s (1.5% RF)
+[Gen 07 | Island 1 | LOCAL] Evaluating opt_unseen_gemma3_softcap_attn_g007_i1: Local general pass: TorchInductor max-autotune-no-cudagraphs sweep
+   -> PASS | 0.3423ms (eager=0.6120ms, compile=0.3304ms) | 0.972x compile / 1.696x eager | 25.5 GB/s (1.5% RF)
+[Gen 08 | Island 2 | LOCAL] Evaluating opt_unseen_gemma3_softcap_attn_g008_i2: Local general pass: TorchInductor epilogue_fusion + coordinate_descent_tuning
+   -> PASS | 0.3403ms (eager=0.6212ms, compile=0.3417ms) | 1.001x compile / 1.725x eager | 25.5 GB/s (1.5% RF)
+==============================================================================================
+BEST VERIFIED (LOCAL): opt_unseen_gemma3_softcap_attn_g002_i1 | 1.247x compile | 4.471x eager | 25.6 GB/s (7.7% RF)
+Drop-in module:       /content/exaforge/data/optimized/unseen_gemma3_softcap_attn_optimized.py
+Next physics prompt:  /content/exaforge/data/transcripts/opt_unseen_gemma3_softcap_attn_next_prompt.md
+Audit report:         /content/exaforge/data/optimize_opt_unseen_gemma3_softcap_attn_report.json
+==============================================================================================
+[7/8] Updating standalone Investor Discovery Dashboard...
+Exported EXAFORGE dashboard to /content/exaforge/data/dashboard.html
+[8/8] Building unified cross-GPU comparison JSON: data/cloud_comparison_nvidia_a100_sxm4_80gb.json
+================================================================================
+CLOUD RUN COMPLETE! Comparison artifact written to: data/cloud_comparison_nvidia_a100_sxm4_80gb.json
+GPU: NVIDIA A100-SXM4-80GB (8.0)
+All 15 tasks:   {'tasks_total': 15, 'tasks_passed': 15, 'pass_rate': 1.0, 'geomean_speedup_vs_compile': 2.2519, 'geomean_speedup_vs_eager': 3.8265, 'mean_roofline_pct': 37.65, 'median_roofline_pct': 41.63, 'tasks_beating_compile': 15}
+KernelBench 10: {'tasks_total': 10, 'tasks_passed': 10, 'pass_rate': 1.0, 'geomean_speedup_vs_compile': 1.9133, 'geomean_speedup_vs_eager': 2.5238, 'mean_roofline_pct': 37.18, 'median_roofline_pct': 41.63, 'tasks_beating_compile': 10}
+Prod INT4:      {'exaforge_mean_bw_gb_s': 271.57, 'exaforge_mean_roofline_pct': 16.4, 'geomean_exaforge_speedup_vs': {'aten_tinygemm_int4': 0.566, 'torchao_int4_eager': 2.46, 'torchao_int4_compile': 3.721, 'bitsandbytes_nf4': 2.642, 'bitsandbytes_fp4': 2.511, 'cublas_fp16_linear': 1.164, 'torch_compile_int4_ref': 3.915}}
+E2E M=1: 79.9 tok/s (0.94x compile / 6.18x eager)
+E2E M=4: 312.6 tok/s (1.02x compile / 6.15x eager)
+================================================================================

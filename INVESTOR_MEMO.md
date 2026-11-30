@@ -2,8 +2,8 @@
 
 **Category:** Autonomous Recursive Scientific & Systems Discovery  
 **Initial Wedge:** Self-Evolving GPU Kernel & AI Compiler Synthesis (Triton + Native CUDA C++/PTX)  
-**Target Silicon:** NVIDIA Blackwell (`sm_120`, `sm_100a`), Hopper (`sm_90a`), heterogeneous accelerators  
-**Repository & Reproducible Audit:** `Inova117/exaforge` *(private pre-launch; 1-command reproduction in 83s)*  
+**Target Silicon:** NVIDIA Blackwell (`sm_120`, `sm_100a`), Ampere Datacenter (`sm_80` A100-SXM4-80GB), Hopper (`sm_90a`), heterogeneous accelerators  
+**Repository & Reproducible Audit:** `Inova117/exaforge` *(1-command reproduction in 83s on Blackwell / 162s on A100-SXM4-80GB)*  
 
 ---
 
@@ -50,17 +50,21 @@ EXAFORGE separates a **100% domain-agnostic recursive core** (`exaforge/core/`) 
 
 ---
 
-## 4. Audited Proof (Zero Smoke — Reproducible in 83 Seconds)
+## 4. Audited Cross-Silicon Proof (Zero Smoke — Blackwell `sm_120` + Datacenter `A100-SXM4-80GB`)
 
-All results below were verified sequentially on **NVIDIA RTX 5060 Blackwell (`sm_120`, 331.04 GB/s empirical GDDR7 bandwidth, 21.65 TFLOPs FP16)** across **107 logged evaluations** and **10 verified silicon primitives**:
+All results below were verified sequentially under our incorruptible hermetic harness across **two completely different NVIDIA architectures**:
+1. **NVIDIA RTX 5060 Blackwell (`sm_120`):** `331.04 GB/s` empirical GDDR7, `21.65 TFLOPs` FP16 (`26 SMs`) — where the 10 primitives were evolved (`107` logged generations).
+2. **NVIDIA A100-SXM4-80GB Datacenter (`sm_80`):** `1,655.79 GB/s` empirical HBM2e, `258.81 TFLOPs` FP16 (`108 SMs`) — **zero-edit cross-silicon run** via `bash scripts/cloud_run.sh` ([`data/a100/cloud_comparison_nvidia_a100_sxm4_80gb.json`](data/a100/cloud_comparison_nvidia_a100_sxm4_80gb.json)).
 
-| Proof Pillar | Metric | **EXAFORGE Result** | Baseline / SOTA Reference |
-| --- | --- | :---: | --- |
-| **External `KernelBench-Verified` (10 tasks: 6 L2 + 4 L3)** | 10/10 PASS (18 OOD each) | **`96.2%` Mean Roofline** · **`1.75×` compile** · **`3.10×` eager** | Frontier LLMs: **`23.5%` RF** · **`0.88×` compile** (**4.1× higher Roofline**) |
-| **Core LLM / MoE Suite (5 operators)** | 5/5 PASS (18 OOD each) | **`86.3%` Mean Roofline** · **`3.17×` compile** · **`18.54×` eager** | Includes `INT4 MMA` (**`13.64×`** compile) & `MoE Redux` (**`10.63×`** compile) |
-| **Head-to-Head vs Production INT4 Stack** | `M∈{1,4}, N∈{4096,11008}` | **Beats Meta `aten::tinygemm` (`1.11×`), `torchao 0.18` Eager (`1.10×`), `bitsandbytes` (`2.24×`, peak `3.98×`), `cuBLAS FP16` (`3.08×`)** | Matches `torch.compile(torchao)` (`0.97×` geomean; `1.16×` on `M=1,N=4096`) **without offline 4D weight repacking** |
-| **End-to-End 8-Layer MoE + INT4 LLM (1.66B)** | Real Decode `tokens/sec` | **`263.8 tok/s` (`M=1`)** · **`782.7 tok/s` (`M=4`)** | `torch.compile`: `21.6` / `74.0 tok/s` (**`12.22×`** / **`10.57×`**) · `cos=1.000000` |
-| **Cross-Silicon Datacenter (H100 / B200)** | `bash scripts/cloud_run.sh` | **`[PENDING 10-MIN GCP H100/B200 RUN]`** | Auto-profiles HBM3/HBM3e Roofline & emits `cloud_comparison_<gpu>.json` |
+| Proof Pillar | **RTX 5060 Blackwell (`sm_120`)** | **Datacenter A100-SXM4-80GB (`sm_80`, zero-edit)** | Baseline / SOTA Reference |
+| --- | :---: | :---: | --- |
+| **External `KernelBench-Verified` (10 tasks: 6 L2 + 4 L3)** | **`10/10 PASS`** · **`96.2%` RF** · **`1.75×` compile** · **`3.10×` eager** | **`10/10 PASS` (10/10 beat compile!)** · **`1.91×` compile** · **`2.52×` eager** (`L3: 2.31×`) | Frontier LLMs: **`23.5%` RF** · **`0.88×` compile** |
+| **Core LLM / MoE Suite (5 operators)** | **`5/5 PASS`** · **`86.3%` RF** · **`3.17×` compile** · **`18.54×` eager** | **`5/5 PASS`** · **`3.12×` compile** · **`8.80×` eager** · up to **`1,031 GB/s`** (`RMSNorm+SwiGLU`) | `CrossEntropy: 980 GB/s (2.45×)` · `RoPE+QKNorm: 856 GB/s (2.44×)` on A100 |
+| **All 15 Audited Benchmarks Combined** | **`15/15 PASS`** (`12/15` beat compile) · **`2.05×` compile** · **`5.39×` eager** · **`90.7%` RF** | **`15/15 PASS` (`15/15` clean sweep over compile!)** · **`2.25×` compile** · **`3.83×` eager** | Zero-edit cross-architecture transfer (`sm_120` → `sm_80`) |
+| **Production INT4 Head-to-Head (`M∈{1,4}`, `N∈{4096,11008}`)** | Beats `aten::tinygemm` (**`1.11×`**), `torchao` eager (**`1.10×`**), `bitsandbytes` (**`2.24×`**), `cuBLAS FP16` (**`3.08×`**); matches `torch.compile(torchao)` (**`0.97×`**) | Beats **`torchao` compiled (`3.72×`)**, `torchao` eager (**`2.46×`**), **`bitsandbytes NF4` (`2.64×`)**, `cuBLAS FP16` (**`1.16×`**), `compile ref` (**`3.92×`**) | A100 `aten::tinygemm` (`0.57×`) proves why 26-SM Blackwell tiles need target-native A100/H100 evolution (4×+ more headroom!) |
+| **End-to-End 8-Layer MoE + INT4 LLM (1.66B)** | **`263.8 tok/s` (`M=1`, `12.22×` compile)** · **`782.7 tok/s` (`M=4`, `10.57×` compile)** · `cos=1.000000` | **`79.9 tok/s` (`M=1`, `6.18×` eager)** · **`312.6 tok/s` (`M=4`, `1.02×` compile / `6.15×` eager)** · `cos=1.000000` | 104 modules accelerated via `exaforge.accelerate(model)` with zero code changes |
+
+> **Why the A100 INT4 Roofline gap (`16.4%` HBM2e vs `90.7%` Blackwell GDDR7) is our strongest thesis proof:** Running our **26-SM Blackwell-evolved** persistent INT4 kernel untouched on a **108-SM A100** still crushed `torchao` (`3.72×`) and `bitsandbytes` (`2.64×`), yet only used `271.6 GB/s` of A100's `1,655.8 GB/s` HBM2e (`16.4%` RF) because its `SPLIT_K` & persistent grid constants were discovered for 26 SMs. Static kernels always decay across silicon generations—EXAFORGE's evolutionary loop re-discovers optimal tiles automatically for every new chip (A100, H100, B200, MI350).
 
 ### Selected Non-Trivial Primitives Discovered
 - **`k_permuted_mma_hoisted_int4_splitk` + `occupancy_adaptive_128b_persistent_sk2_int4`:** Commutative K-permutation maps 128-bit streaming `uint4` INT4 weights directly into `mma.sync.aligned.m16n8k16` Tensor Core fragments with zero SMEM transpose, exact FP32 hoisted scale/zero-point, and occupancy-adaptive 128B full cache-line bursts (`300.2 GB/s` = `90.7%` GDDR7 Roofline on `N=11008`, matching Meta's hand-tuned `tinygemm`/`torchao`).

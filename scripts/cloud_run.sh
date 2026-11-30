@@ -41,7 +41,12 @@ OUT_COMPARE="data/cloud_comparison_${GPU_SLUG}.json"
 
 echo "[1/8] Setting up Python virtual environment (.venv) with PyTorch cu128..."
 if [ ! -d ".venv" ]; then
-    python3 -m venv .venv
+    if ! python3 -m venv .venv 2>/dev/null; then
+        echo "  python3 -m venv unavailable (e.g., missing ensurepip on Colab/Ubuntu 24.04) — falling back to virtualenv..."
+        rm -rf .venv
+        python3 -m pip install -q virtualenv
+        python3 -m virtualenv .venv
+    fi
 fi
 .venv/bin/pip install --upgrade pip --quiet
 .venv/bin/pip install --quiet "setuptools>=68,<82" numpy packaging
@@ -91,7 +96,9 @@ echo "[5/8] Running End-to-End 8-Layer MoE+INT4 Transformer decode benchmark..."
     --output "$OUT_E2E"
 
 echo "[6/8] Running general 'exaforge optimize --backend auto' on unseen Gemma-3 SoftCap Attention..."
+OPT_TASK_ID="opt_unseen_gemma3_softcap_attn_${GPU_SLUG}"
 .venv/bin/python -m exaforge optimize exaforge/demos/unseen_gemma3_softcap_attn.py \
+    --task-id "$OPT_TASK_ID" \
     --backend auto \
     --generations 3
 
@@ -99,12 +106,12 @@ echo "[7/8] Updating standalone Investor Discovery Dashboard..."
 .venv/bin/python -m exaforge dashboard
 
 echo "[8/8] Building unified cross-GPU comparison JSON: $OUT_COMPARE"
-.venv/bin/python - "$OUT_REPORT" "$OUT_E2E" "$OUT_INT4" "$OUT_COMPARE" "$GPU_SLUG" "$STAMP" <<'PYEOF'
+.venv/bin/python - "$OUT_REPORT" "$OUT_E2E" "$OUT_INT4" "$OUT_COMPARE" "$GPU_SLUG" "$STAMP" "$OPT_TASK_ID" <<'PYEOF'
 import json
 import sys
 from pathlib import Path
 
-rep_path, e2e_path, int4_path, cmp_path, gpu_slug, stamp = sys.argv[1:7]
+rep_path, e2e_path, int4_path, cmp_path, gpu_slug, stamp, opt_task_id = sys.argv[1:8]
 live_rep = json.loads(Path(rep_path).read_text(encoding="utf-8"))
 live_e2e = json.loads(Path(e2e_path).read_text(encoding="utf-8"))
 live_int4 = json.loads(Path(int4_path).read_text(encoding="utf-8"))
@@ -112,8 +119,8 @@ live_int4 = json.loads(Path(int4_path).read_text(encoding="utf-8"))
 blackwell_ref_path = Path("data/verified_report_v1.json")
 blackwell_ref = json.loads(blackwell_ref_path.read_text(encoding="utf-8")) if blackwell_ref_path.exists() else None
 
-opt_reports = sorted(Path("data").glob("optimize_*_report.json"))
-live_opt = json.loads(opt_reports[-1].read_text(encoding="utf-8")) if opt_reports else None
+opt_report_path = Path(f"data/optimize_{opt_task_id}_report.json")
+live_opt = json.loads(opt_report_path.read_text(encoding="utf-8")) if opt_report_path.exists() else None
 
 comparison = {
     "schema_version": "exaforge_cloud_comparison_v2",
