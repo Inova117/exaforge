@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68,<82"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "exaforge"
+version = "2.0.0"
+description = "Autonomous Physics-Guided GPU Kernel Discovery Engine & Production Runtime"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+exaforge = "exaforge.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["exaforge*"]

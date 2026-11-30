@@ -1,0 +1,162 @@
+{
+  "schema_version": "exaforge_general_optimize_v2",
+  "generated_at_utc": "2026-11-30T18:32:06.509729+00:00",
+  "task_id": "opt_unseen_gemma3_softcap_attn",
+  "backend": "local",
+  "llm_provider": null,
+  "target_file": "exaforge/demos/unseen_gemma3_softcap_attn.py",
+  "device_name": "NVIDIA GeForce RTX 5060 Laptop GPU",
+  "analysis": {
+    "detected_ops": [
+      "__init__",
+      "_mk",
+      "causal",
+      "float",
+      "generator",
+      "manual_seed",
+      "mask",
+      "matmul",
+      "ones",
+      "rand",
+      "randn",
+      "softmax",
+      "sqrt",
+      "super",
+      "tanh",
+      "transpose",
+      "view"
+    ],
+    "raw_calls": [
+      "__init__",
+      "_mk",
+      "float",
+      "generator",
+      "manual_seed",
+      "masked_fill",
+      "matmul",
+      "ones",
+      "rand",
+      "randn",
+      "softmax",
+      "sqrt",
+      "super",
+      "tanh",
+      "to",
+      "transpose",
+      "tril",
+      "view"
+    ],
+    "classes": [
+      "Model"
+    ],
+    "forward_args": [
+      "q",
+      "k",
+      "v"
+    ]
+  },
+  "retrieved_primitives": [
+    "split_causal_flash_relu_attention",
+    "zero_copy_split_causal_flash_attn2",
+    "partition_fn_cancellation_moe",
+    "coalesced_smem_fused_ln_transpose",
+    "tile_aligned_gemm_groupnorm_fusion"
+  ],
+  "generations_run": 2,
+  "best_candidate_id": "opt_unseen_gemma3_softcap_attn_g002_i1",
+  "dropin_module_path": "data/optimized/unseen_gemma3_softcap_attn_optimized.py",
+  "next_physics_prompt_path": "data/transcripts/opt_unseen_gemma3_softcap_attn_next_prompt.md",
+  "transcripts": [],
+  "best_result": {
+    "task_id": "opt_unseen_gemma3_softcap_attn",
+    "candidate_id": "opt_unseen_gemma3_softcap_attn_g002_i1",
+    "passed": true,
+    "score": 1.2473,
+    "primary_metric": 0.4398,
+    "baseline_eager_ms": 2.3156,
+    "baseline_compile_ms": 0.5004,
+    "speedup_vs_eager": 4.4711,
+    "speedup_vs_compile": 1.2473,
+    "roofline_pct": 7.73,
+    "effective_bw_gb_s": 25.61,
+    "effective_tflops": 0.0,
+    "max_abs_err": 0.007812,
+    "max_rel_err": 0.285664,
+    "niche_key": "general:rf_low:unseen",
+    "bottleneck": "memory_bound",
+    "diagnostics": "Verified across 18 OOD checks: 1.25x compile / 4.47x eager (25.6 GB/s = 7.7% Roofline).",
+    "error": null,
+    "shape_results": [
+      {
+        "shape": {
+          "B": 4,
+          "H": 8,
+          "T": 512,
+          "D": 64
+        },
+        "eager_ms": 2.4965,
+        "compile_ms": 0.3942,
+        "candidate_ms": 0.34,
+        "speedup_vs_eager": 7.343,
+        "speedup_vs_compile": 1.159,
+        "effective_bw_gb_s": 24.67,
+        "roofline_pct": 7.45
+      },
+      {
+        "shape": {
+          "B": 2,
+          "H": 8,
+          "T": 1024,
+          "D": 64
+        },
+        "eager_ms": 3.967,
+        "compile_ms": 0.7598,
+        "candidate_ms": 0.7766,
+        "speedup_vs_eager": 5.108,
+        "speedup_vs_compile": 0.978,
+        "effective_bw_gb_s": 10.8,
+        "roofline_pct": 3.26
+      },
+      {
+        "shape": {
+          "B": 8,
+          "H": 8,
+          "T": 256,
+          "D": 64
+        },
+        "eager_ms": 0.4833,
+        "compile_ms": 0.3472,
+        "candidate_ms": 0.2028,
+        "speedup_vs_eager": 2.383,
+        "speedup_vs_compile": 1.712,
+        "effective_bw_gb_s": 41.36,
+        "roofline_pct": 12.49
+      }
+    ],
+    "evaluated_at": "2026-11-30T18:32:04.917598+00:00"
+  },
+  "history": [
+    {
+      "candidate_id": "opt_unseen_gemma3_softcap_attn_g001_i0",
+      "island_id": 0,
+      "generation": 1,
+      "hypothesis": "Local general pass: exaforge.accelerate(model) runtime dispatch (fallback: Inductor epilogue_fusion)",
+      "passed": true,
+      "speedup_vs_compile": 0.9575,
+      "speedup_vs_eager": 3.4128,
+      "effective_bw_gb_s": 18.67,
+      "roofline_pct": 5.64
+    },
+    {
+      "candidate_id": "opt_unseen_gemma3_softcap_attn_g002_i1",
+      "island_id": 1,
+      "generation": 2,
+      "hypothesis": "Local general pass: TorchInductor max-autotune-no-cudagraphs sweep",
+      "passed": true,
+      "speedup_vs_compile": 1.2473,
+      "speedup_vs_eager": 4.4711,
+      "effective_bw_gb_s": 25.61,
+      "roofline_pct": 7.73
+    }
+  ]
+}

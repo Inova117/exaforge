@@ -1,0 +1,432 @@
+{
+  "schema_version": "exaforge_production_int4_comparison_v1",
+  "generated_at_utc": "2026-11-30T18:29:45.651539+00:00",
+  "environment": {
+    "os": "Linux-7.0.11-76070011-generic-x86_64-with-glibc2.35",
+    "python": "3.10.12",
+    "torch": "2.11.0+cu128",
+    "cuda": "12.8",
+    "torchao": "0.18.0",
+    "bitsandbytes": "0.50.2"
+  },
+  "hardware_profile": {
+    "device_name": "NVIDIA GeForce RTX 5060 Laptop GPU",
+    "compute_capability": "12.0",
+    "vram_gb": 7.5,
+    "measured_bw_gb_s": 331.04,
+    "measured_fp16_tflops": 21.65,
+    "measured_tf32_tflops": 9.72,
+    "ridge_point_fp16": 65.4,
+    "measured_at": "2026-11-29T03:01:49.832358+00:00"
+  },
+  "protocol": {
+    "l2_flush_mb": 64,
+    "warmup_iters": 10,
+    "timed_iters": 40,
+    "tf32_enabled_in_timing": true,
+    "exaforge_oracle": "exact_fp32_tf32_off"
+  },
+  "summary": {
+    "exaforge_mean_bw_gb_s": 241.63,
+    "exaforge_mean_roofline_pct": 72.99,
+    "geomean_exaforge_speedup_vs": {
+      "aten_tinygemm_int4": 1.111,
+      "torchao_int4_eager": 1.105,
+      "torchao_int4_compile": 0.971,
+      "bitsandbytes_nf4": 2.214,
+      "bitsandbytes_fp4": 2.243,
+      "cublas_fp16_linear": 3.083,
+      "torch_compile_int4_ref": 7.438
+    }
+  },
+  "shapes": [
+    {
+      "shape": {
+        "M": 1,
+        "N": 4096,
+        "K": 4096,
+        "G": 128
+      },
+      "int4_bytes": 8929280,
+      "fp16_bytes": 33570816,
+      "theoretical_gddr7_floor_ms": 0.027,
+      "exaforge_accuracy_passed": true,
+      "exaforge_max_abs_err": 0.000488,
+      "exaforge_pct_of_physical_limit": 69.34,
+      "backends": {
+        "exaforge_int4_g025": {
+          "available": true,
+          "median_ms": 0.0389,
+          "p10_ms": 0.0369,
+          "p90_ms": 0.041,
+          "effective_bw_gb_s": 229.54,
+          "roofline_pct": 69.34,
+          "note": "EXAFORGE CUDA C++/PTX mma.sync.m16n8k16 (FP16 in/out, group=128)"
+        },
+        "aten_tinygemm_int4": {
+          "available": true,
+          "median_ms": 0.0389,
+          "p10_ms": 0.0369,
+          "p90_ms": 0.0471,
+          "effective_bw_gb_s": 229.54,
+          "roofline_pct": 69.34,
+          "note": "PyTorch native aten::_weight_int4pack_mm (tinygemm BF16, zero wrapper overhead)"
+        },
+        "torchao_int4_eager": {
+          "available": true,
+          "median_ms": 0.0461,
+          "p10_ms": 0.043,
+          "p90_ms": 0.0492,
+          "effective_bw_gb_s": 193.69,
+          "roofline_pct": 58.51,
+          "note": "torchao Int4WeightOnlyConfig(tile_packed_to_4d, group=128, BF16)"
+        },
+        "torchao_int4_compile": {
+          "available": true,
+          "median_ms": 0.0451,
+          "p10_ms": 0.043,
+          "p90_ms": 0.0472,
+          "effective_bw_gb_s": 197.99,
+          "roofline_pct": 59.81,
+          "note": "torch.compile(torchao Int4WeightOnlyConfig(tile_packed_to_4d))"
+        },
+        "bitsandbytes_nf4": {
+          "available": true,
+          "median_ms": 0.0604,
+          "p10_ms": 0.0584,
+          "p90_ms": 0.0614,
+          "effective_bw_gb_s": 147.84,
+          "roofline_pct": 44.66,
+          "note": "bitsandbytes Linear4bit(quant_type=nf4, compute_dtype=fp16)"
+        },
+        "bitsandbytes_fp4": {
+          "available": true,
+          "median_ms": 0.0594,
+          "p10_ms": 0.0573,
+          "p90_ms": 0.0614,
+          "effective_bw_gb_s": 150.32,
+          "roofline_pct": 45.41,
+          "note": "bitsandbytes Linear4bit(quant_type=fp4, compute_dtype=fp16)"
+        },
+        "cublas_fp16_linear": {
+          "available": true,
+          "median_ms": 0.1495,
+          "p10_ms": 0.1475,
+          "p90_ms": 0.1536,
+          "effective_bw_gb_s": 224.55,
+          "roofline_pct": 67.83,
+          "note": "NVIDIA cuBLAS FP16 F.linear (uncompressed 16-bit weights, 4x heavier DRAM)"
+        },
+        "torch_compile_int4_ref": {
+          "available": true,
+          "median_ms": 0.1567,
+          "p10_ms": 0.1311,
+          "p90_ms": 0.1597,
+          "effective_bw_gb_s": 56.98,
+          "roofline_pct": 17.21,
+          "note": "torch.compile(mode='default') on PyTorch INT4 reference (TF32 ON)"
+        }
+      },
+      "exaforge_speedup_vs": {
+        "aten_tinygemm_int4": 1.0,
+        "torchao_int4_eager": 1.185,
+        "torchao_int4_compile": 1.159,
+        "bitsandbytes_nf4": 1.553,
+        "bitsandbytes_fp4": 1.527,
+        "cublas_fp16_linear": 3.843,
+        "torch_compile_int4_ref": 4.028
+      }
+    },
+    {
+      "shape": {
+        "M": 1,
+        "N": 11008,
+        "K": 4096,
+        "G": 128
+      },
+      "int4_bytes": 23983616,
+      "fp16_bytes": 90207744,
+      "theoretical_gddr7_floor_ms": 0.0724,
+      "exaforge_accuracy_passed": true,
+      "exaforge_max_abs_err": 0.015625,
+      "exaforge_pct_of_physical_limit": 76.91,
+      "backends": {
+        "exaforge_int4_g025": {
+          "available": true,
+          "median_ms": 0.0942,
+          "p10_ms": 0.0922,
+          "p90_ms": 0.0963,
+          "effective_bw_gb_s": 254.6,
+          "roofline_pct": 76.91,
+          "note": "EXAFORGE CUDA C++/PTX mma.sync.m16n8k16 (FP16 in/out, group=128)"
+        },
+        "aten_tinygemm_int4": {
+          "available": true,
+          "median_ms": 0.1106,
+          "p10_ms": 0.1106,
+          "p90_ms": 0.1127,
+          "effective_bw_gb_s": 216.85,
+          "roofline_pct": 65.51,
+          "note": "PyTorch native aten::_weight_int4pack_mm (tinygemm BF16, zero wrapper overhead)"
+        },
+        "torchao_int4_eager": {
+          "available": true,
+          "median_ms": 0.106,
+          "p10_ms": 0.1044,
+          "p90_ms": 0.1075,
+          "effective_bw_gb_s": 226.26,
+          "roofline_pct": 68.35,
+          "note": "torchao Int4WeightOnlyConfig(tile_packed_to_4d, group=128, BF16)"
+        },
+        "torchao_int4_compile": {
+          "available": true,
+          "median_ms": 0.084,
+          "p10_ms": 0.082,
+          "p90_ms": 0.0881,
+          "effective_bw_gb_s": 285.52,
+          "roofline_pct": 86.25,
+          "note": "torch.compile(torchao Int4WeightOnlyConfig(tile_packed_to_4d))"
+        },
+        "bitsandbytes_nf4": {
+          "available": true,
+          "median_ms": 0.0983,
+          "p10_ms": 0.0983,
+          "p90_ms": 0.1024,
+          "effective_bw_gb_s": 243.98,
+          "roofline_pct": 73.7,
+          "note": "bitsandbytes Linear4bit(quant_type=nf4, compute_dtype=fp16)"
+        },
+        "bitsandbytes_fp4": {
+          "available": true,
+          "median_ms": 0.0993,
+          "p10_ms": 0.0983,
+          "p90_ms": 0.1024,
+          "effective_bw_gb_s": 241.53,
+          "roofline_pct": 72.96,
+          "note": "bitsandbytes Linear4bit(quant_type=fp4, compute_dtype=fp16)"
+        },
+        "cublas_fp16_linear": {
+          "available": true,
+          "median_ms": 0.2888,
+          "p10_ms": 0.2838,
+          "p90_ms": 0.2929,
+          "effective_bw_gb_s": 312.35,
+          "roofline_pct": 94.35,
+          "note": "NVIDIA cuBLAS FP16 F.linear (uncompressed 16-bit weights, 4x heavier DRAM)"
+        },
+        "torch_compile_int4_ref": {
+          "available": true,
+          "median_ms": 0.5284,
+          "p10_ms": 0.512,
+          "p90_ms": 0.5304,
+          "effective_bw_gb_s": 45.39,
+          "roofline_pct": 13.71,
+          "note": "torch.compile(mode='default') on PyTorch INT4 reference (TF32 ON)"
+        }
+      },
+      "exaforge_speedup_vs": {
+        "aten_tinygemm_int4": 1.174,
+        "torchao_int4_eager": 1.125,
+        "torchao_int4_compile": 0.892,
+        "bitsandbytes_nf4": 1.044,
+        "bitsandbytes_fp4": 1.054,
+        "cublas_fp16_linear": 3.066,
+        "torch_compile_int4_ref": 5.609
+      }
+    },
+    {
+      "shape": {
+        "M": 4,
+        "N": 4096,
+        "K": 4096,
+        "G": 128
+      },
+      "int4_bytes": 8978432,
+      "fp16_bytes": 33619968,
+      "theoretical_gddr7_floor_ms": 0.0271,
+      "exaforge_accuracy_passed": true,
+      "exaforge_max_abs_err": 0.015625,
+      "exaforge_pct_of_physical_limit": 63.07,
+      "backends": {
+        "exaforge_int4_g025": {
+          "available": true,
+          "median_ms": 0.043,
+          "p10_ms": 0.043,
+          "p90_ms": 0.0451,
+          "effective_bw_gb_s": 208.8,
+          "roofline_pct": 63.07,
+          "note": "EXAFORGE CUDA C++/PTX mma.sync.m16n8k16 (FP16 in/out, group=128)"
+        },
+        "aten_tinygemm_int4": {
+          "available": true,
+          "median_ms": 0.0471,
+          "p10_ms": 0.0451,
+          "p90_ms": 0.0492,
+          "effective_bw_gb_s": 190.62,
+          "roofline_pct": 57.58,
+          "note": "PyTorch native aten::_weight_int4pack_mm (tinygemm BF16, zero wrapper overhead)"
+        },
+        "torchao_int4_eager": {
+          "available": true,
+          "median_ms": 0.043,
+          "p10_ms": 0.043,
+          "p90_ms": 0.0451,
+          "effective_bw_gb_s": 208.8,
+          "roofline_pct": 63.07,
+          "note": "torchao Int4WeightOnlyConfig(tile_packed_to_4d, group=128, BF16)"
+        },
+        "torchao_int4_compile": {
+          "available": true,
+          "median_ms": 0.0369,
+          "p10_ms": 0.0369,
+          "p90_ms": 0.0389,
+          "effective_bw_gb_s": 243.32,
+          "roofline_pct": 73.5,
+          "note": "torch.compile(torchao Int4WeightOnlyConfig(tile_packed_to_4d))"
+        },
+        "bitsandbytes_nf4": {
+          "available": true,
+          "median_ms": 0.17,
+          "p10_ms": 0.17,
+          "p90_ms": 0.172,
+          "effective_bw_gb_s": 52.81,
+          "roofline_pct": 15.95,
+          "note": "bitsandbytes Linear4bit(quant_type=nf4, compute_dtype=fp16)"
+        },
+        "bitsandbytes_fp4": {
+          "available": true,
+          "median_ms": 0.17,
+          "p10_ms": 0.17,
+          "p90_ms": 0.1761,
+          "effective_bw_gb_s": 52.81,
+          "roofline_pct": 15.95,
+          "note": "bitsandbytes Linear4bit(quant_type=fp4, compute_dtype=fp16)"
+        },
+        "cublas_fp16_linear": {
+          "available": true,
+          "median_ms": 0.1065,
+          "p10_ms": 0.1044,
+          "p90_ms": 0.1085,
+          "effective_bw_gb_s": 315.68,
+          "roofline_pct": 95.36,
+          "note": "NVIDIA cuBLAS FP16 F.linear (uncompressed 16-bit weights, 4x heavier DRAM)"
+        },
+        "torch_compile_int4_ref": {
+          "available": true,
+          "median_ms": 0.425,
+          "p10_ms": 0.4076,
+          "p90_ms": 0.4321,
+          "effective_bw_gb_s": 21.13,
+          "roofline_pct": 6.38,
+          "note": "torch.compile(mode='default') on PyTorch INT4 reference (TF32 ON)"
+        }
+      },
+      "exaforge_speedup_vs": {
+        "aten_tinygemm_int4": 1.095,
+        "torchao_int4_eager": 1.0,
+        "torchao_int4_compile": 0.858,
+        "bitsandbytes_nf4": 3.953,
+        "bitsandbytes_fp4": 3.953,
+        "cublas_fp16_linear": 2.477,
+        "torch_compile_int4_ref": 9.884
+      }
+    },
+    {
+      "shape": {
+        "M": 4,
+        "N": 11008,
+        "K": 4096,
+        "G": 128
+      },
+      "int4_bytes": 24074240,
+      "fp16_bytes": 90298368,
+      "theoretical_gddr7_floor_ms": 0.0727,
+      "exaforge_accuracy_passed": true,
+      "exaforge_max_abs_err": 0.015625,
+      "exaforge_pct_of_physical_limit": 82.64,
+      "backends": {
+        "exaforge_int4_g025": {
+          "available": true,
+          "median_ms": 0.088,
+          "p10_ms": 0.086,
+          "p90_ms": 0.0901,
+          "effective_bw_gb_s": 273.57,
+          "roofline_pct": 82.64,
+          "note": "EXAFORGE CUDA C++/PTX mma.sync.m16n8k16 (FP16 in/out, group=128)"
+        },
+        "aten_tinygemm_int4": {
+          "available": true,
+          "median_ms": 0.1044,
+          "p10_ms": 0.1024,
+          "p90_ms": 0.1045,
+          "effective_bw_gb_s": 230.6,
+          "roofline_pct": 69.66,
+          "note": "PyTorch native aten::_weight_int4pack_mm (tinygemm BF16, zero wrapper overhead)"
+        },
+        "torchao_int4_eager": {
+          "available": true,
+          "median_ms": 0.0983,
+          "p10_ms": 0.0963,
+          "p90_ms": 0.1004,
+          "effective_bw_gb_s": 244.91,
+          "roofline_pct": 73.98,
+          "note": "torchao Int4WeightOnlyConfig(tile_packed_to_4d, group=128, BF16)"
+        },
+        "torchao_int4_compile": {
+          "available": true,
+          "median_ms": 0.0881,
+          "p10_ms": 0.086,
+          "p90_ms": 0.0901,
+          "effective_bw_gb_s": 273.26,
+          "roofline_pct": 82.55,
+          "note": "torch.compile(torchao Int4WeightOnlyConfig(tile_packed_to_4d))"
+        },
+        "bitsandbytes_nf4": {
+          "available": true,
+          "median_ms": 0.3297,
+          "p10_ms": 0.3277,
+          "p90_ms": 0.3523,
+          "effective_bw_gb_s": 73.02,
+          "roofline_pct": 22.06,
+          "note": "bitsandbytes Linear4bit(quant_type=nf4, compute_dtype=fp16)"
+        },
+        "bitsandbytes_fp4": {
+          "available": true,
+          "median_ms": 0.3502,
+          "p10_ms": 0.3277,
+          "p90_ms": 0.3502,
+          "effective_bw_gb_s": 68.74,
+          "roofline_pct": 20.76,
+          "note": "bitsandbytes Linear4bit(quant_type=fp4, compute_dtype=fp16)"
+        },
+        "cublas_fp16_linear": {
+          "available": true,
+          "median_ms": 0.2724,
+          "p10_ms": 0.2704,
+          "p90_ms": 0.2765,
+          "effective_bw_gb_s": 331.49,
+          "roofline_pct": 100.0,
+          "note": "NVIDIA cuBLAS FP16 F.linear (uncompressed 16-bit weights, 4x heavier DRAM)"
+        },
+        "torch_compile_int4_ref": {
+          "available": true,
+          "median_ms": 1.2062,
+          "p10_ms": 1.1888,
+          "p90_ms": 1.2278,
+          "effective_bw_gb_s": 19.96,
+          "roofline_pct": 6.03,
+          "note": "torch.compile(mode='default') on PyTorch INT4 reference (TF32 ON)"
+        }
+      },
+      "exaforge_speedup_vs": {
+        "aten_tinygemm_int4": 1.186,
+        "torchao_int4_eager": 1.117,
+        "torchao_int4_compile": 1.001,
+        "bitsandbytes_nf4": 3.747,
+        "bitsandbytes_fp4": 3.98,
+        "cublas_fp16_linear": 3.095,
+        "torch_compile_int4_ref": 13.707
+      }
+    }
+  ]
+}

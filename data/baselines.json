@@ -1,0 +1,982 @@
+{
+  "fused_rmsnorm_swiglu": {
+    "task_id": "fused_rmsnorm_swiglu",
+    "candidate_id": "baseline",
+    "passed": true,
+    "score": 1.0,
+    "primary_metric": 0.3918,
+    "baseline_eager_ms": 4.0723,
+    "baseline_compile_ms": 0.3918,
+    "speedup_vs_eager": 10.3622,
+    "speedup_vs_compile": 1.0,
+    "roofline_pct": 100.0,
+    "effective_bw_gb_s": 307.02,
+    "effective_tflops": 0.3837,
+    "max_abs_err": 0.0,
+    "max_rel_err": 0.0,
+    "niche_key": "memory_bound:rf_high:baseline",
+    "bottleneck": "memory_bound",
+    "diagnostics": "Near speed-of-light (258.0/241.1 GB/s = 100.0% roofline, 1.00x vs compile). Remaining headroom requires PTX/inline asm, async TMA, or algorithmic fusion.",
+    "error": null,
+    "shape_results": [
+      {
+        "shape": {
+          "N": 4096,
+          "D": 4096
+        },
+        "eager_ms": 4.2343,
+        "compile_ms": 0.3973,
+        "compile_available": true,
+        "candidate_ms": 0.3973,
+        "speedup_vs_eager": 10.658,
+        "speedup_vs_compile": 1.0,
+        "effective_bw_gb_s": 337.85,
+        "effective_tflops": 0.4223,
+        "roofline_pct": 100.0,
+        "bottleneck": "memory_bound"
+      },
+      {
+        "shape": {
+          "N": 2048,
+          "D": 5120
+        },
+        "eager_ms": 2.6061,
+        "compile_ms": 0.258,
+        "compile_available": true,
+        "candidate_ms": 0.258,
+        "speedup_vs_eager": 10.101,
+        "speedup_vs_compile": 1.0,
+        "effective_bw_gb_s": 325.18,
+        "effective_tflops": 0.4064,
+        "roofline_pct": 100.0,
+        "bottleneck": "memory_bound"
+      },
+      {
+        "shape": {
+          "N": 8192,
+          "D": 2048
+        },
+        "eager_ms": 5.3765,
+        "compile_ms": 0.5202,
+        "compile_available": true,
+        "candidate_ms": 0.5202,
+        "speedup_vs_eager": 10.335,
+        "speedup_vs_compile": 1.0,
+        "effective_bw_gb_s": 258.02,
+        "effective_tflops": 0.3225,
+        "roofline_pct": 100.0,
+        "bottleneck": "memory_bound"
+      }
+    ],
+    "evaluated_at": "2026-11-29T02:48:12.676182+00:00"
+  },
+  "fused_moe_router_topk": {
+    "task_id": "fused_moe_router_topk",
+    "candidate_id": "baseline",
+    "passed": true,
+    "score": 1.0,
+    "primary_metric": 0.1563,
+    "baseline_eager_ms": 0.178,
+    "baseline_compile_ms": 0.1563,
+    "speedup_vs_eager": 1.1324,
+    "speedup_vs_compile": 1.0,
+    "roofline_pct": 8.81,
+    "effective_bw_gb_s": 21.24,
+    "effective_tflops": 0.0299,
+    "max_abs_err": 0.0,
+    "max_rel_err": 0.0,
+    "niche_key": "memory_bound:rf_low:baseline",
+    "bottleneck": "memory_bound",
+    "diagnostics": "Severely memory-bound (21.5/241.1 GB/s = 8.9% roofline). Check uncoalesced loads, redundant DRAM passes, register spills, or sub-optimal BLOCK_SIZE/num_warps.",
+    "error": null,
+    "shape_results": [
+      {
+        "shape": {
+          "T": 4096,
+          "E": 64,
+          "K": 8
+        },
+        "eager_ms": 0.0717,
+        "compile_ms": 0.0645,
+        "compile_available": true,
+        "candidate_ms": 0.0645,
+        "speedup_vs_eager": 1.112,
+        "speedup_vs_compile": 1.0,
+        "effective_bw_gb_s": 19.31,
+        "effective_tflops": 0.0259,
+        "roofline_pct": 8.01,
+        "bottleneck": "memory_bound"
+      },
+      {
+        "shape": {
+          "T": 8192,
+          "E": 128,
+          "K": 8
+        },
+        "eager_ms": 0.2345,
+        "compile_ms": 0.2007,
+        "compile_available": true,
+        "candidate_ms": 0.2007,
+        "speedup_vs_eager": 1.168,
+        "speedup_vs_compile": 1.0,
+        "effective_bw_gb_s": 22.86,
+        "effective_tflops": 0.0323,
+        "roofline_pct": 9.48,
+        "bottleneck": "memory_bound"
+      },
+      {
+        "shape": {
+          "T": 4096,
+          "E": 256,
+          "K": 8
+        },
+        "eager_ms": 0.2278,
+        "compile_ms": 0.2038,
+        "compile_available": true,
+        "candidate_ms": 0.2038,
+        "speedup_vs_eager": 1.118,
+        "speedup_vs_compile": 1.0,
+        "effective_bw_gb_s": 21.55,
+        "effective_tflops": 0.0314,
+        "roofline_pct": 8.93,
+        "bottleneck": "memory_bound"
+      }
+    ],
+    "evaluated_at": "2026-11-29T02:48:17.734453+00:00"
+  },
+  "fused_int4_dequant_gemv": {
+    "task_id": "fused_int4_dequant_gemv",
+    "candidate_id": "baseline",
+    "passed": true,
+    "score": 1.0,
+    "primary_metric": 0.8031,
+    "baseline_eager_ms": 5.5081,
+    "baseline_compile_ms": 0.8031,
+    "speedup_vs_eager": 7.2189,
+    "speedup_vs_compile": 1.0,
+    "roofline_pct": 7.6,
+    "effective_bw_gb_s": 18.32,
+    "effective_tflops": 0.1993,
+    "max_abs_err": 0.0,
+    "max_rel_err": 0.0,
+    "niche_key": "memory_bound:rf_low:baseline",
+    "bottleneck": "memory_bound",
+    "diagnostics": "Severely memory-bound (16.5/241.1 GB/s = 6.9% roofline). Check uncoalesced loads, redundant DRAM passes, register spills, or sub-optimal BLOCK_SIZE/num_warps.",
+    "error": null,
+    "shape_results": [
+      {
+        "shape": {
+          "M": 1,
+          "N": 4096,
+          "K": 4096,
+          "G": 128
+        },
+        "eager_ms": 3.1887,
+        "compile_ms": 0.4055,
+        "compile_available": true,
+        "candidate_ms": 0.4055,
+        "speedup_vs_eager": 7.864,
+        "speedup_vs_compile": 1.0,
+        "effective_bw_gb_s": 22.02,
+        "effective_tflops": 0.1655,
+        "roofline_pct": 9.13,
+        "bottleneck": "memory_bound"
+      },
+      {
+        "shape": {
+          "M": 1,
+          "N": 11008,
+          "K": 4096,
+          "G": 128
+        },
+        "eager_ms": 9.218,
+        "compile_ms": 1.4607,
+        "compile_available": true,
+        "candidate_ms": 1.4607,
+        "speedup_vs_eager": 6.311,
+        "speedup_vs_compile": 1.0,
+        "effective_bw_gb_s": 16.42,
+        "effective_tflops": 0.1235,
+        "roofline_pct": 6.81,
+        "bottleneck": "memory_bound"
+      },
+      {
+        "shape": {
+          "M": 4,
+          "N": 4096,
+          "K": 4096,
+          "G": 128
+        },
+        "eager_ms": 4.1175,
+        "compile_ms": 0.5432,
+        "compile_available": true,
+        "candidate_ms": 0.5432,
+        "speedup_vs_eager": 7.58,
+        "speedup_vs_compile": 1.0,
+        "effective_bw_gb_s": 16.53,
+        "effective_tflops": 0.3089,
+        "roofline_pct": 6.85,
+        "bottleneck": "memory_bound"
+      }
+    ],
+    "evaluated_at": "2026-11-29T02:48:23.727901+00:00"
+  },
+  "kb_l2_14_gemm_div_sum_scale": {
+    "task_id": "kb_l2_14_gemm_div_sum_scale",
+    "candidate_id": "baseline",
+    "passed": true,
+    "score": 1.0,
+    "primary_metric": 1.8133,
+    "baseline_eager_ms": 1.8976,
+    "baseline_compile_ms": 1.8133,
+    "speedup_vs_eager": 1.03,
+    "speedup_vs_compile": 1.0,
+    "roofline_pct": 10.96,
+    "effective_bw_gb_s": 36.26,
+    "effective_tflops": 0.0212,
+    "max_abs_err": 0.0,
+    "max_rel_err": 0.0,
+    "niche_key": "memory_bound:rf_low:baseline",
+    "bottleneck": "memory_bound",
+    "diagnostics": "Severely memory-bound (17.9/331.0 GB/s = 5.4% roofline). Check uncoalesced loads, redundant DRAM passes, register spills, or sub-optimal BLOCK_SIZE/num_warps.",
+    "error": null,
+    "shape_results": [
+      {
+        "shape": {
+          "M": 1024,
+          "K": 4096,
+          "N": 4096
+        },
+        "eager_ms": 1.239,
+        "compile_ms": 1.3824,
+        "compile_available": true,
+        "candidate_ms": 1.3824,
+        "speedup_vs_eager": 0.896,
+        "speedup_vs_compile": 1.0,
+        "effective_bw_gb_s": 30.34,
+        "effective_tflops": 0.0182,
+        "roofline_pct": 9.17,
+        "bottleneck": "memory_bound"
+      },
+      {
+        "shape": {
+          "M": 512,
+          "K": 8192,
+          "N": 4096
+        },
+        "eager_ms": 1.3993,
+        "compile_ms": 1.2472,
+        "compile_available": true,
+        "candidate_ms": 1.2472,
+        "speedup_vs_eager": 1.122,
+        "speedup_vs_compile": 1.0,
+        "effective_bw_gb_s": 60.53,
+        "effective_tflops": 0.0336,
+        "roofline_pct": 18.29,
+        "bottleneck": "memory_bound"
+      },
+      {
+        "shape": {
+          "M": 2048,
+          "K": 4096,
+          "N": 4096
+        },
+        "eager_ms": 3.0546,
+        "compile_ms": 2.8104,
+        "compile_available": true,
+        "candidate_ms": 2.8104,
+        "speedup_vs_eager": 1.087,
+        "speedup_vs_compile": 1.0,
+        "effective_bw_gb_s": 17.91,
+        "effective_tflops": 0.0119,
+        "roofline_pct": 5.41,
+        "bottleneck": "memory_bound"
+      }
+    ],
+    "evaluated_at": "2026-11-29T03:38:17.272901+00:00"
+  },
+  "kb_l2_22_matmul_scale_res_clamp_lse_mish": {
+    "task_id": "kb_l2_22_matmul_scale_res_clamp_lse_mish",
+    "candidate_id": "baseline",
+    "passed": true,
+    "score": 1.0,
+    "primary_metric": 1.4372,
+    "baseline_eager_ms": 2.1069,
+    "baseline_compile_ms": 1.4372,
+    "speedup_vs_eager": 1.4378,
+    "speedup_vs_compile": 1.0,
+    "roofline_pct": 100.0,
+    "effective_bw_gb_s": 31.79,
+    "effective_tflops": 23.9982,
+    "max_abs_err": 0.0,
+    "max_rel_err": 0.0,
+    "niche_key": "compute_bound:rf_high:baseline",
+    "bottleneck": "compute_bound",
+    "diagnostics": "Compute-bound (25.66/21.65 TFLOPs = 100.0% roofline). Maximize Tensor Core utilization (tl.dot), tune M/N/K tile shapes, and overlap loads with compute.",
+    "error": null,
+    "shape_results": [
+      {
+        "shape": {
+          "M": 1024,
+          "K": 4096,
+          "N": 4096
+        },
+        "eager_ms": 1.7244,
+        "compile_ms": 1.5073,
+        "compile_available": true,
+        "candidate_ms": 1.5073,
+        "speedup_vs_eager": 1.144,
+        "speedup_vs_compile": 1.0,
+        "effective_bw_gb_s": 27.83,
+        "effective_tflops": 22.8178,
+        "roofline_pct": 100.0,
+        "bottleneck": "compute_bound"
+      },
+      {
+        "shape": {
+          "M": 512,
+          "K": 4096,
+          "N": 8192
+        },
+        "eager_ms": 1.8729,
+        "compile_ms": 1.4628,
+        "compile_available": true,
+        "candidate_ms": 1.4628,
+        "speedup_vs_eager": 1.28,
+        "speedup_vs_compile": 1.0,
+        "effective_bw_gb_s": 48.76,
+        "effective_tflops": 23.512,
+        "roofline_pct": 100.0,
+        "bottleneck": "compute_bound"
+      },
+      {
+        "shape": {
+          "M": 2048,
+          "K": 2048,
+          "N": 4096
+        },
+        "eager_ms": 2.7234,
+        "compile_ms": 1.3414,
+        "compile_available": true,
+        "candidate_ms": 1.3414,
+        "speedup_vs_eager": 2.03,
+        "speedup_vs_compile": 1.0,
+        "effective_bw_gb_s": 18.77,
+        "effective_tflops": 25.6649,
+        "roofline_pct": 100.0,
+        "bottleneck": "compute_bound"
+      }
+    ],
+    "evaluated_at": "2026-11-29T03:38:22.801071+00:00"
+  },
+  "kb_l2_37_matmul_swish_bias_groupnorm": {
+    "task_id": "kb_l2_37_matmul_swish_bias_groupnorm",
+    "candidate_id": "baseline",
+    "passed": true,
+    "score": 1.0,
+    "primary_metric": 0.9375,
+    "baseline_eager_ms": 1.9439,
+    "baseline_compile_ms": 0.9375,
+    "speedup_vs_eager": 2.0237,
+    "speedup_vs_compile": 1.0,
+    "roofline_pct": 87.23,
+    "effective_bw_gb_s": 32.15,
+    "effective_tflops": 18.885,
+    "max_abs_err": 0.0,
+    "max_rel_err": 0.0,
+    "niche_key": "compute_bound:rf_high:baseline",
+    "bottleneck": "compute_bound",
+    "diagnostics": "Compute-bound (20.08/21.65 TFLOPs = 92.7% roofline). Maximize Tensor Core utilization (tl.dot), tune M/N/K tile shapes, and overlap loads with compute.",
+    "error": null,
+    "shape_results": [
+      {
+        "shape": {
+          "M": 2048,
+          "K": 1024,
+          "N": 4096,
+          "G": 64
+        },
+        "eager_ms": 2.2723,
+        "compile_ms": 0.7997,
+        "compile_available": true,
+        "candidate_ms": 0.7997,
+        "speedup_vs_eager": 2.841,
+        "speedup_vs_compile": 1.0,
+        "effective_bw_gb_s": 36.75,
+        "effective_tflops": 21.6088,
+        "roofline_pct": 99.81,
+        "bottleneck": "compute_bound"
+      },
+      {
+        "shape": {
+          "M": 4096,
+          "K": 1024,
+          "N": 2048,
+          "G": 32
+        },
+        "eager_ms": 2.3066,
+        "compile_ms": 1.1546,
+        "compile_available": true,
+        "candidate_ms": 1.1546,
+        "speedup_vs_eager": 1.998,
+        "speedup_vs_compile": 1.0,
+        "effective_bw_gb_s": 25.44,
+        "effective_tflops": 14.9667,
+        "roofline_pct": 69.13,
+        "bottleneck": "compute_bound"
+      },
+      {
+        "shape": {
+          "M": 1024,
+          "K": 2048,
+          "N": 4096,
+          "G": 64
+        },
+        "eager_ms": 1.2529,
+        "compile_ms": 0.8581,
+        "compile_available": true,
+        "candidate_ms": 0.8581,
+        "speedup_vs_eager": 1.46,
+        "speedup_vs_compile": 1.0,
+        "effective_bw_gb_s": 34.25,
+        "effective_tflops": 20.0795,
+        "roofline_pct": 92.75,
+        "bottleneck": "compute_bound"
+      }
+    ],
+    "evaluated_at": "2026-11-29T03:38:29.331375+00:00"
+  },
+  "kb_l2_56_matmul_sigmoid_sum": {
+    "task_id": "kb_l2_56_matmul_sigmoid_sum",
+    "candidate_id": "baseline",
+    "passed": true,
+    "score": 1.0,
+    "primary_metric": 0.3478,
+    "baseline_eager_ms": 0.3857,
+    "baseline_compile_ms": 0.3478,
+    "speedup_vs_eager": 1.1228,
+    "speedup_vs_compile": 1.0,
+    "roofline_pct": 98.34,
+    "effective_bw_gb_s": 214.93,
+    "effective_tflops": 25.6909,
+    "max_abs_err": 0.0,
+    "max_rel_err": 0.0,
+    "niche_key": "memory_bound:rf_high:baseline",
+    "bottleneck": "memory_bound",
+    "diagnostics": "Near speed-of-light (314.5/331.0 GB/s = 95.0% roofline, 1.00x vs compile). Remaining headroom requires PTX/inline asm, async TMA, or algorithmic fusion.",
+    "error": null,
+    "shape_results": [
+      {
+        "shape": {
+          "M": 128,
+          "K": 4096,
+          "N": 8192
+        },
+        "eager_ms": 0.342,
+        "compile_ms": 0.3482,
+        "compile_available": true,
+        "candidate_ms": 0.3482,
+        "speedup_vs_eager": 0.982,
+        "speedup_vs_compile": 1.0,
+        "effective_bw_gb_s": 195.79,
+        "effective_tflops": 24.6846,
+        "roofline_pct": 100.0,
+        "bottleneck": "compute_bound"
+      },
+      {
+        "shape": {
+          "M": 256,
+          "K": 4096,
+          "N": 4096
+        },
+        "eager_ms": 0.3666,
+        "compile_ms": 0.2652,
+        "compile_available": true,
+        "candidate_ms": 0.2652,
+        "speedup_vs_eager": 1.382,
+        "speedup_vs_compile": 1.0,
+        "effective_bw_gb_s": 134.47,
+        "effective_tflops": 32.4102,
+        "roofline_pct": 100.0,
+        "bottleneck": "compute_bound"
+      },
+      {
+        "shape": {
+          "M": 64,
+          "K": 8192,
+          "N": 8192
+        },
+        "eager_ms": 0.4485,
+        "compile_ms": 0.4301,
+        "compile_available": true,
+        "candidate_ms": 0.4301,
+        "speedup_vs_eager": 1.043,
+        "speedup_vs_compile": 1.0,
+        "effective_bw_gb_s": 314.54,
+        "effective_tflops": 19.978,
+        "roofline_pct": 95.02,
+        "bottleneck": "memory_bound"
+      }
+    ],
+    "evaluated_at": "2026-11-29T03:38:33.677386+00:00"
+  },
+  "kb_l2_95_matmul_add_swish_tanh_gelu_hardtanh": {
+    "task_id": "kb_l2_95_matmul_add_swish_tanh_gelu_hardtanh",
+    "candidate_id": "baseline",
+    "passed": true,
+    "score": 1.0,
+    "primary_metric": 0.699,
+    "baseline_eager_ms": 0.904,
+    "baseline_compile_ms": 0.699,
+    "speedup_vs_eager": 1.2582,
+    "speedup_vs_compile": 1.0,
+    "roofline_pct": 100.0,
+    "effective_bw_gb_s": 70.53,
+    "effective_tflops": 24.7145,
+    "max_abs_err": 0.0,
+    "max_rel_err": 0.0,
+    "niche_key": "compute_bound:rf_high:baseline",
+    "bottleneck": "compute_bound",
+    "diagnostics": "Compute-bound (26.52/21.65 TFLOPs = 100.0% roofline). Maximize Tensor Core utilization (tl.dot), tune M/N/K tile shapes, and overlap loads with compute.",
+    "error": null,
+    "shape_results": [
+      {
+        "shape": {
+          "M": 512,
+          "K": 4096,
+          "N": 4096
+        },
+        "eager_ms": 0.6538,
+        "compile_ms": 0.727,
+        "compile_available": true,
+        "candidate_ms": 0.727,
+        "speedup_vs_eager": 0.899,
+        "speedup_vs_compile": 1.0,
+        "effective_bw_gb_s": 57.72,
+        "effective_tflops": 23.6831,
+        "roofline_pct": 100.0,
+        "bottleneck": "compute_bound"
+      },
+      {
+        "shape": {
+          "M": 1024,
+          "K": 2048,
+          "N": 4096
+        },
+        "eager_ms": 1.1786,
+        "compile_ms": 0.7208,
+        "compile_available": true,
+        "candidate_ms": 0.7208,
+        "speedup_vs_eager": 1.635,
+        "speedup_vs_compile": 1.0,
+        "effective_bw_gb_s": 40.76,
+        "effective_tflops": 23.9392,
+        "roofline_pct": 100.0,
+        "bottleneck": "compute_bound"
+      },
+      {
+        "shape": {
+          "M": 256,
+          "K": 4096,
+          "N": 8192
+        },
+        "eager_ms": 0.8796,
+        "compile_ms": 0.6492,
+        "compile_available": true,
+        "candidate_ms": 0.6492,
+        "speedup_vs_eager": 1.355,
+        "speedup_vs_compile": 1.0,
+        "effective_bw_gb_s": 113.11,
+        "effective_tflops": 26.5213,
+        "roofline_pct": 100.0,
+        "bottleneck": "compute_bound"
+      }
+    ],
+    "evaluated_at": "2026-11-29T03:38:39.235799+00:00"
+  },
+  "kb_l2_99_matmul_gelu_softmax": {
+    "task_id": "kb_l2_99_matmul_gelu_softmax",
+    "candidate_id": "baseline",
+    "passed": true,
+    "score": 1.0,
+    "primary_metric": 0.6965,
+    "baseline_eager_ms": 0.7627,
+    "baseline_compile_ms": 0.6965,
+    "speedup_vs_eager": 1.0867,
+    "speedup_vs_compile": 1.0,
+    "roofline_pct": 100.0,
+    "effective_bw_gb_s": 68.57,
+    "effective_tflops": 24.8026,
+    "max_abs_err": 0.0,
+    "max_rel_err": 0.0,
+    "niche_key": "compute_bound:rf_high:baseline",
+    "bottleneck": "compute_bound",
+    "diagnostics": "Compute-bound (24.08/21.65 TFLOPs = 100.0% roofline). Maximize Tensor Core utilization (tl.dot), tune M/N/K tile shapes, and overlap loads with compute.",
+    "error": null,
+    "shape_results": [
+      {
+        "shape": {
+          "M": 512,
+          "K": 4096,
+          "N": 4096
+        },
+        "eager_ms": 0.6574,
+        "compile_ms": 0.7316,
+        "compile_available": true,
+        "candidate_ms": 0.7316,
+        "speedup_vs_eager": 0.899,
+        "speedup_vs_compile": 1.0,
+        "effective_bw_gb_s": 57.34,
+        "effective_tflops": 23.5227,
+        "roofline_pct": 100.0,
+        "bottleneck": "compute_bound"
+      },
+      {
+        "shape": {
+          "M": 1024,
+          "K": 2048,
+          "N": 4096
+        },
+        "eager_ms": 0.9078,
+        "compile_ms": 0.643,
+        "compile_available": true,
+        "candidate_ms": 0.643,
+        "speedup_vs_eager": 1.412,
+        "speedup_vs_compile": 1.0,
+        "effective_bw_gb_s": 45.67,
+        "effective_tflops": 26.8096,
+        "roofline_pct": 100.0,
+        "bottleneck": "compute_bound"
+      },
+      {
+        "shape": {
+          "M": 256,
+          "K": 4096,
+          "N": 8192
+        },
+        "eager_ms": 0.7229,
+        "compile_ms": 0.7148,
+        "compile_available": true,
+        "candidate_ms": 0.7148,
+        "speedup_vs_eager": 1.011,
+        "speedup_vs_compile": 1.0,
+        "effective_bw_gb_s": 102.71,
+        "effective_tflops": 24.0756,
+        "roofline_pct": 100.0,
+        "bottleneck": "compute_bound"
+      }
+    ],
+    "evaluated_at": "2026-11-29T03:38:44.540134+00:00"
+  },
+  "kb_l3_43_mingpt_causal_attention": {
+    "task_id": "kb_l3_43_mingpt_causal_attention",
+    "candidate_id": "baseline",
+    "passed": true,
+    "score": 1.0,
+    "primary_metric": 2.9771,
+    "baseline_eager_ms": 7.567,
+    "baseline_compile_ms": 2.9771,
+    "speedup_vs_eager": 2.3228,
+    "speedup_vs_compile": 1.0,
+    "roofline_pct": 39.3,
+    "effective_bw_gb_s": 6.4,
+    "effective_tflops": 8.5076,
+    "max_abs_err": 0.0,
+    "max_rel_err": 0.0,
+    "niche_key": "compute_bound:rf_low:baseline",
+    "bottleneck": "compute_bound",
+    "diagnostics": "Compute-bound (5.71/21.65 TFLOPs = 26.4% roofline). Maximize Tensor Core utilization (tl.dot), tune M/N/K tile shapes, and overlap loads with compute.",
+    "error": null,
+    "shape_results": [
+      {
+        "shape": {
+          "B": 8,
+          "T": 512,
+          "C": 768,
+          "H": 12
+        },
+        "eager_ms": 5.6417,
+        "compile_ms": 1.833,
+        "compile_available": true,
+        "candidate_ms": 1.833,
+        "speedup_vs_eager": 3.078,
+        "speedup_vs_compile": 1.0,
+        "effective_bw_gb_s": 9.44,
+        "effective_tflops": 12.3015,
+        "roofline_pct": 56.82,
+        "bottleneck": "compute_bound"
+      },
+      {
+        "shape": {
+          "B": 4,
+          "T": 1024,
+          "C": 768,
+          "H": 12
+        },
+        "eager_ms": 13.1697,
+        "compile_ms": 3.4289,
+        "compile_available": true,
+        "candidate_ms": 3.4289,
+        "speedup_vs_eager": 3.841,
+        "speedup_vs_compile": 1.0,
+        "effective_bw_gb_s": 5.05,
+        "effective_tflops": 7.5155,
+        "roofline_pct": 34.71,
+        "bottleneck": "compute_bound"
+      },
+      {
+        "shape": {
+          "B": 16,
+          "T": 256,
+          "C": 768,
+          "H": 12
+        },
+        "eager_ms": 3.8897,
+        "compile_ms": 3.6695,
+        "compile_available": true,
+        "candidate_ms": 3.6695,
+        "speedup_vs_eager": 1.06,
+        "speedup_vs_compile": 1.0,
+        "effective_bw_gb_s": 4.72,
+        "effective_tflops": 5.7059,
+        "roofline_pct": 26.36,
+        "bottleneck": "compute_bound"
+      }
+    ],
+    "evaluated_at": "2026-11-29T03:38:52.375218+00:00"
+  },
+  "kb_l3_44_minigpt_block": {
+    "task_id": "kb_l3_44_minigpt_block",
+    "candidate_id": "baseline",
+    "passed": true,
+    "score": 1.0,
+    "primary_metric": 5.9189,
+    "baseline_eager_ms": 12.3365,
+    "baseline_compile_ms": 5.9189,
+    "speedup_vs_eager": 2.1741,
+    "speedup_vs_compile": 1.0,
+    "roofline_pct": 53.9,
+    "effective_bw_gb_s": 5.11,
+    "effective_tflops": 11.6706,
+    "max_abs_err": 0.0,
+    "max_rel_err": 0.0,
+    "niche_key": "compute_bound:rf_mid:baseline",
+    "bottleneck": "compute_bound",
+    "diagnostics": "Compute-bound (14.18/21.65 TFLOPs = 65.5% roofline). Maximize Tensor Core utilization (tl.dot), tune M/N/K tile shapes, and overlap loads with compute.",
+    "error": null,
+    "shape_results": [
+      {
+        "shape": {
+          "B": 8,
+          "T": 512,
+          "C": 768,
+          "H": 12
+        },
+        "eager_ms": 11.8293,
+        "compile_ms": 4.4477,
+        "compile_available": true,
+        "candidate_ms": 4.4477,
+        "speedup_vs_eager": 2.66,
+        "speedup_vs_compile": 1.0,
+        "effective_bw_gb_s": 6.02,
+        "effective_tflops": 13.7607,
+        "roofline_pct": 63.56,
+        "bottleneck": "compute_bound"
+      },
+      {
+        "shape": {
+          "B": 4,
+          "T": 1024,
+          "C": 768,
+          "H": 12
+        },
+        "eager_ms": 15.852,
+        "compile_ms": 9.1049,
+        "compile_available": true,
+        "candidate_ms": 9.1049,
+        "speedup_vs_eager": 1.741,
+        "speedup_vs_compile": 1.0,
+        "effective_bw_gb_s": 2.94,
+        "effective_tflops": 7.0758,
+        "roofline_pct": 32.68,
+        "bottleneck": "compute_bound"
+      },
+      {
+        "shape": {
+          "B": 16,
+          "T": 256,
+          "C": 768,
+          "H": 12
+        },
+        "eager_ms": 9.3281,
+        "compile_ms": 4.204,
+        "compile_available": true,
+        "candidate_ms": 4.204,
+        "speedup_vs_eager": 2.219,
+        "speedup_vs_compile": 1.0,
+        "effective_bw_gb_s": 6.37,
+        "effective_tflops": 14.1752,
+        "roofline_pct": 65.47,
+        "bottleneck": "compute_bound"
+      }
+    ],
+    "evaluated_at": "2026-11-29T03:39:02.488874+00:00"
+  },
+  "kb_l3_50_relu_self_attention": {
+    "task_id": "kb_l3_50_relu_self_attention",
+    "candidate_id": "baseline",
+    "passed": true,
+    "score": 1.0,
+    "primary_metric": 1.8804,
+    "baseline_eager_ms": 5.6096,
+    "baseline_compile_ms": 1.8804,
+    "speedup_vs_eager": 2.8144,
+    "speedup_vs_compile": 1.0,
+    "roofline_pct": 47.77,
+    "effective_bw_gb_s": 9.44,
+    "effective_tflops": 10.3419,
+    "max_abs_err": 0.0,
+    "max_rel_err": 0.0,
+    "niche_key": "compute_bound:rf_mid:baseline",
+    "bottleneck": "compute_bound",
+    "diagnostics": "Compute-bound (12.68/21.65 TFLOPs = 58.6% roofline). Maximize Tensor Core utilization (tl.dot), tune M/N/K tile shapes, and overlap loads with compute.",
+    "error": null,
+    "shape_results": [
+      {
+        "shape": {
+          "B": 8,
+          "T": 512,
+          "C": 768,
+          "H": 12
+        },
+        "eager_ms": 4.906,
+        "compile_ms": 1.6752,
+        "compile_available": true,
+        "candidate_ms": 1.6752,
+        "speedup_vs_eager": 2.929,
+        "speedup_vs_compile": 1.0,
+        "effective_bw_gb_s": 9.63,
+        "effective_tflops": 10.5759,
+        "roofline_pct": 48.85,
+        "bottleneck": "compute_bound"
+      },
+      {
+        "shape": {
+          "B": 4,
+          "T": 1024,
+          "C": 768,
+          "H": 12
+        },
+        "eager_ms": 9.0409,
+        "compile_ms": 2.6962,
+        "compile_available": true,
+        "candidate_ms": 2.6962,
+        "speedup_vs_eager": 3.353,
+        "speedup_vs_compile": 1.0,
+        "effective_bw_gb_s": 5.98,
+        "effective_tflops": 7.7657,
+        "roofline_pct": 35.87,
+        "bottleneck": "compute_bound"
+      },
+      {
+        "shape": {
+          "B": 16,
+          "T": 256,
+          "C": 768,
+          "H": 12
+        },
+        "eager_ms": 2.882,
+        "compile_ms": 1.2698,
+        "compile_available": true,
+        "candidate_ms": 1.2698,
+        "speedup_vs_eager": 2.27,
+        "speedup_vs_compile": 1.0,
+        "effective_bw_gb_s": 12.7,
+        "effective_tflops": 12.684,
+        "roofline_pct": 58.59,
+        "bottleneck": "compute_bound"
+      }
+    ],
+    "evaluated_at": "2026-11-29T03:39:09.035900+00:00"
+  },
+  "kb_l3_31_vision_attention": {
+    "task_id": "kb_l3_31_vision_attention",
+    "candidate_id": "baseline",
+    "passed": true,
+    "score": 1.0,
+    "primary_metric": 1.1243,
+    "baseline_eager_ms": 2.8883,
+    "baseline_compile_ms": 1.1243,
+    "speedup_vs_eager": 2.5064,
+    "speedup_vs_compile": 1.0,
+    "roofline_pct": 27.76,
+    "effective_bw_gb_s": 4.84,
+    "effective_tflops": 6.0094,
+    "max_abs_err": 0.0,
+    "max_rel_err": 0.0,
+    "niche_key": "compute_bound:rf_low:baseline",
+    "bottleneck": "compute_bound",
+    "diagnostics": "Compute-bound (7.92/21.65 TFLOPs = 36.6% roofline). Maximize Tensor Core utilization (tl.dot), tune M/N/K tile shapes, and overlap loads with compute.",
+    "error": null,
+    "shape_results": [
+      {
+        "shape": {
+          "B": 4,
+          "C": 256,
+          "H": 32,
+          "W": 32,
+          "NH": 8
+        },
+        "eager_ms": 3.7964,
+        "compile_ms": 1.155,
+        "compile_available": true,
+        "candidate_ms": 1.155,
+        "speedup_vs_eager": 3.287,
+        "speedup_vs_compile": 1.0,
+        "effective_bw_gb_s": 4.09,
+        "effective_tflops": 5.5779,
+        "roofline_pct": 25.76,
+        "bottleneck": "compute_bound"
+      },
+      {
+        "shape": {
+          "B": 8,
+          "C": 256,
+          "H": 24,
+          "W": 24,
+          "NH": 8
+        },
+        "eager_ms": 2.6235,
+        "compile_ms": 1.1336,
+        "compile_available": true,
+        "candidate_ms": 1.1336,
+        "speedup_vs_eager": 2.314,
+        "speedup_vs_compile": 1.0,
+        "effective_bw_gb_s": 4.63,
+        "effective_tflops": 4.5288,
+        "roofline_pct": 20.92,
+        "bottleneck": "compute_bound"
+      },
+      {
+        "shape": {
+          "B": 2,
+          "C": 512,
+          "H": 32,
+          "W": 32,
+          "NH": 8
+        },
+        "eager_ms": 2.2451,
+        "compile_ms": 1.0844,
+        "compile_available": true,
+        "candidate_ms": 1.0844,
+        "speedup_vs_eager": 2.07,
+        "speedup_vs_compile": 1.0,
+        "effective_bw_gb_s": 5.81,
+        "effective_tflops": 7.9214,
+        "roofline_pct": 36.59,
+        "bottleneck": "compute_bound"
+      }
+    ],
+    "evaluated_at": "2026-11-29T03:39:20.503267+00:00"
+  }
+}

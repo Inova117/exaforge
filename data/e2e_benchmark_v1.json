@@ -1,0 +1,108 @@
+{
+  "schema_version": "exaforge_e2e_benchmark_v1",
+  "generated_at_utc": "2026-11-29T04:56:13.639964+00:00",
+  "device_name": "NVIDIA GeForce RTX 5060 Laptop GPU",
+  "compute_capability": "12.0",
+  "model_config": {
+    "architecture": "Qwen3/DeepSeek-mini MoE+INT4 Decoder",
+    "num_layers": 8,
+    "hidden_size": 4096,
+    "num_heads": 32,
+    "head_dim": 128,
+    "shared_inter": 4096,
+    "routed_inter": 11008,
+    "num_experts": 128,
+    "top_k": 8,
+    "group_size": 128,
+    "kv_seq_len": 256,
+    "int4_parameters": 1660944384,
+    "model_vram_mb": 865.6
+  },
+  "verifier_protocol": {
+    "reference_precision": "exact_fp32_tf32_off",
+    "speed_baselines_tf32": true,
+    "l2_flush_mb": 64
+  },
+  "acceleration_report": {
+    "replaced_count": 104,
+    "fallback_count": 0,
+    "ops_accelerated": [
+      "fused_int4_dequant_gemv",
+      "fused_moe_router_topk",
+      "fused_rmsnorm_swiglu",
+      "fused_rope_qknorm"
+    ]
+  },
+  "benchmarks": [
+    {
+      "batch_size": 1,
+      "kv_seq_len": 256,
+      "accuracy": {
+        "passed": true,
+        "max_abs_err": 0.001953,
+        "max_rel_err": 0.095552,
+        "cosine_similarity": 1.0
+      },
+      "eager_ms": 368.1885,
+      "compile_ms": 46.314,
+      "exaforge_ms": 3.7908,
+      "eager_tokens_per_sec": 2.72,
+      "compile_tokens_per_sec": 21.59,
+      "exaforge_tokens_per_sec": 263.8,
+      "speedup_vs_eager": 97.127,
+      "speedup_vs_compile": 12.217,
+      "timing_details": {
+        "eager": {
+          "median_ms": 368.1885,
+          "p10_ms": 341.804,
+          "p90_ms": 404.0705
+        },
+        "compile": {
+          "median_ms": 46.314,
+          "p10_ms": 42.5247,
+          "p90_ms": 73.9317
+        },
+        "exaforge": {
+          "median_ms": 3.7908,
+          "p10_ms": 3.668,
+          "p90_ms": 4.5179
+        }
+      }
+    },
+    {
+      "batch_size": 4,
+      "kv_seq_len": 256,
+      "accuracy": {
+        "passed": true,
+        "max_abs_err": 0.001953,
+        "max_rel_err": 3.765968,
+        "cosine_similarity": 1.0
+      },
+      "eager_ms": 365.5065,
+      "compile_ms": 54.0365,
+      "exaforge_ms": 5.1108,
+      "eager_tokens_per_sec": 10.94,
+      "compile_tokens_per_sec": 74.02,
+      "exaforge_tokens_per_sec": 782.66,
+      "speedup_vs_eager": 71.516,
+      "speedup_vs_compile": 10.573,
+      "timing_details": {
+        "eager": {
+          "median_ms": 365.5065,
+          "p10_ms": 353.2238,
+          "p90_ms": 388.697
+        },
+        "compile": {
+          "median_ms": 54.0365,
+          "p10_ms": 48.5089,
+          "p90_ms": 94.1517
+        },
+        "exaforge": {
+          "median_ms": 5.1108,
+          "p10_ms": 5.0678,
+          "p90_ms": 5.5951
+        }
+      }
+    }
+  ]
+}

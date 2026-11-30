@@ -1,0 +1,1421 @@
+{
+  "schema_version": "exaforge_verified_report_v1",
+  "generated_at_utc": "2026-11-30T18:35:59.649530+00:00",
+  "elapsed_seconds": 83.29,
+  "git_commit": "b09951c",
+  "environment": {
+    "os": "Linux-7.0.11-76070011-generic-x86_64-with-glibc2.35",
+    "python": "3.10.12",
+    "torch": "2.11.0+cu128",
+    "triton": "3.6.0",
+    "cuda": "12.8"
+  },
+  "verifier_config": {
+    "isolated_subprocess": true,
+    "reference_precision": "exact_fp32_tf32_off",
+    "baseline_speed_tf32": true,
+    "l2_flush_mb": 64,
+    "ood_tests_per_task": 18
+  },
+  "public_reference_sota": {
+    "benchmark": "KernelBench-Verified (Public Frontier LLMs)",
+    "mean_roofline_pct": 23.5,
+    "geomean_speedup_vs_compile": 0.88
+  },
+  "hardware_profile": {
+    "device_name": "NVIDIA GeForce RTX 5060 Laptop GPU",
+    "compute_capability": "12.0",
+    "vram_gb": 7.5,
+    "measured_bw_gb_s": 331.04,
+    "measured_fp16_tflops": 21.65,
+    "measured_tf32_tflops": 9.72,
+    "ridge_point_fp16": 65.4,
+    "measured_at": "2026-11-29T03:01:49.832358+00:00"
+  },
+  "summaries": {
+    "all_15": {
+      "tasks_total": 15,
+      "tasks_passed": 15,
+      "pass_rate": 1.0,
+      "geomean_speedup_vs_compile": 2.0498,
+      "geomean_speedup_vs_eager": 5.3933,
+      "mean_roofline_pct": 90.65,
+      "median_roofline_pct": 98.26,
+      "tasks_beating_compile": 12
+    },
+    "core_5": {
+      "tasks_total": 5,
+      "tasks_passed": 5,
+      "pass_rate": 1.0,
+      "geomean_speedup_vs_compile": 2.8014,
+      "geomean_speedup_vs_eager": 16.3428,
+      "mean_roofline_pct": 79.49,
+      "median_roofline_pct": 95.77,
+      "tasks_beating_compile": 5
+    },
+    "kernelbench_10": {
+      "tasks_total": 10,
+      "tasks_passed": 10,
+      "pass_rate": 1.0,
+      "geomean_speedup_vs_compile": 1.7534,
+      "geomean_speedup_vs_eager": 3.0983,
+      "mean_roofline_pct": 96.23,
+      "median_roofline_pct": 100.0,
+      "tasks_beating_compile": 7
+    },
+    "kernelbench_l2_6": {
+      "tasks_total": 6,
+      "tasks_passed": 6,
+      "pass_rate": 1.0,
+      "geomean_speedup_vs_compile": 1.5312,
+      "geomean_speedup_vs_eager": 2.0198,
+      "mean_roofline_pct": 99.7,
+      "median_roofline_pct": 100.0,
+      "tasks_beating_compile": 3
+    },
+    "kernelbench_l3_4": {
+      "tasks_total": 4,
+      "tasks_passed": 4,
+      "pass_rate": 1.0,
+      "geomean_speedup_vs_compile": 2.1487,
+      "geomean_speedup_vs_eager": 5.8862,
+      "mean_roofline_pct": 91.02,
+      "median_roofline_pct": 98.26,
+      "tasks_beating_compile": 4
+    }
+  },
+  "milestone_checks": {
+    "hito1": {
+      "fused_int4_dequant_gemv": {
+        "passed_ood": true,
+        "speedup_vs_compile": 8.885,
+        "target_compile_gt_8_5x": true,
+        "effective_bw_gb_s": 186.74,
+        "target_bw_gt_220": false,
+        "roofline_pct": 56.41,
+        "target_roofline_gt_66": false
+      },
+      "fused_moe_router_topk": {
+        "passed_ood": true,
+        "speedup_vs_compile": 7.463,
+        "target_compile_gt_8_0x": false,
+        "effective_bw_gb_s": 164.2,
+        "target_bw_gt_200": false,
+        "roofline_pct": 49.6,
+        "target_roofline_gt_60": false
+      }
+    },
+    "hito2": {
+      "tasks_passed_ge_9": true,
+      "geomean_compile_ge_1_5x": true,
+      "geomean_eager_ge_3_0x": true,
+      "mean_roofline_gt_55": true
+    }
+  },
+  "primitives_count": 10,
+  "primitives": [
+    {
+      "name": "partition_fn_cancellation_moe",
+      "domain": "gpu_kernels",
+      "description": "In softmax->topK->renormalize routing, global partition function Z cancels algebraically: renorm(topK(softmax(l))) == softmax(topK(l)). Eliminates E-way exp() and full-row reduction.",
+      "observed_gain_pct": 304.0,
+      "source_candidate_id": "fused_moe_router_topk_g003_i0",
+      "tags": [
+        "moe",
+        "algebraic_invariant",
+        "register_only",
+        "softmax"
+      ],
+      "created_at": "2026-11-29T02:51:55.993873+00:00"
+    },
+    {
+      "name": "vec32_8nibble_int4_streaming",
+      "domain": "gpu_kernels",
+      "description": "Reinterpret packed INT4 weights as int32 (8 nibbles/load) for 4x wider coalesced GDDR7 reads + register bit-unpacking + algebraic scale/zero-point hoisting.",
+      "observed_gain_pct": 7.9,
+      "source_candidate_id": "fused_int4_dequant_gemv_g007_i1",
+      "tags": [
+        "int4",
+        "vectorized_load",
+        "algebraic_hoist",
+        "blackwell"
+      ],
+      "created_at": "2026-11-29T03:02:32.852669+00:00"
+    },
+    {
+      "name": "k_permuted_mma_hoisted_int4_splitk",
+      "domain": "gpu_kernels",
+      "description": "Commutative K-permutation isomorphism maps 128-bit streaming uint4 INT4 weights directly into Tensor Core mma.sync.m16n8k16 (f32.f16.f16.f32) with zero shuffles/SMEM, hoisting exact-FP32 group scale & zero-point outside MMA + in-CTA Split-K=8 SMEM reduction. Makes M=1..8 decode run at identical ~300 GB/s speed.",
+      "observed_gain_pct": 96.6,
+      "source_candidate_id": "fused_int4_dequant_gemv_g020_i3",
+      "tags": [
+        "int4",
+        "tensor_core",
+        "mma_sync",
+        "k_permutation",
+        "split_k",
+        "exact_fp32_hoist",
+        "nvrtc"
+      ],
+      "created_at": "2026-11-29T03:24:45.888467+00:00"
+    },
+    {
+      "name": "redux_shiftsort_bitonic_moe_topk",
+      "domain": "gpu_kernels",
+      "description": "Order-preserving IEEE-754 float<->u32 bijection + hardware redux.sync.max.u32 + O(1) register shift-sort network (cuts SHFLs 10x) + 2-warp cooperative Split-E 4-step parallel bitonic merge (E=256 at 307 GB/s = 92.8% roofline) + 8-lane quarter-warp 100%-coalesced store (E=64).",
+      "observed_gain_pct": 86.4,
+      "source_candidate_id": "fused_moe_router_topk_g008_i3",
+      "tags": [
+        "moe",
+        "redux_sync",
+        "bitonic_merge",
+        "ieee754_bijection",
+        "quarter_warp",
+        "nvrtc"
+      ],
+      "created_at": "2026-11-29T03:34:13.342335+00:00"
+    },
+    {
+      "name": "algebraic_linearity_colsum_gemv",
+      "domain": "gpu_kernels",
+      "description": "Associative matrix-vector factoring transforms sum_j(X @ W^T) from O(MNK) GEMM into O(NK + MK) column-sum + fused uint4 CUDA NVRTC GEMV (11.24x compile, 341.5 GB/s, 100% Roofline).",
+      "observed_gain_pct": 1024.0,
+      "source_candidate_id": "kb_l2_14_gemm_div_sum_scale_g006_i2",
+      "tags": [
+        "algebraic",
+        "cuda_nvrtc",
+        "memory_bound",
+        "kernelbench_l2"
+      ],
+      "created_at": "2026-11-29T04:10:07.361207+00:00"
+    },
+    {
+      "name": "tile_aligned_gemm_groupnorm_fusion",
+      "domain": "gpu_kernels",
+      "description": "Align GEMM output tile BLOCK_N == GroupSize so each Tensor Core CTA holds a complete GroupNorm group in registers, fusing Matmul+Swish+AddBias+GroupNorm with zero intermediate (M,N) DRAM traffic (1.22x compile, 2.63x eager, 100% Roofline).",
+      "observed_gain_pct": 22.0,
+      "source_candidate_id": "kb_l2_37_matmul_swish_bias_groupnorm_g003_i1",
+      "tags": [
+        "tensor_core",
+        "fusion",
+        "triton",
+        "kernelbench_l2"
+      ],
+      "created_at": "2026-11-29T04:10:07.464817+00:00"
+    },
+    {
+      "name": "zero_copy_split_causal_flash_attn2",
+      "domain": "gpu_kernels",
+      "description": "Zero-copy strided reads directly from fused QKV buffer + reverse-wave causal CTA scheduling + mask-free interior K/V loop + FP16-matched QK^T semantics (2.29x compile, 5.18x eager, 99.2% Roofline).",
+      "observed_gain_pct": 129.0,
+      "source_candidate_id": "kb_l3_43_mingpt_causal_attention_g007_i1",
+      "tags": [
+        "flash_attention",
+        "causal",
+        "triton",
+        "kernelbench_l3"
+      ],
+      "created_at": "2026-11-29T04:10:07.558735+00:00"
+    },
+    {
+      "name": "split_causal_flash_relu_attention",
+      "domain": "gpu_kernels",
+      "description": "Custom tiled Flash-ReLU-Attention (no softmax state) with reverse-wave causal scheduling, mask-free interior loop, and 128x64 Q-tile reuse halving K/V DRAM reads (2.09x compile, 6.49x eager, 97.0% Roofline).",
+      "observed_gain_pct": 108.9,
+      "source_candidate_id": "kb_l3_50_relu_self_attention_g007_i1",
+      "tags": [
+        "flash_attention",
+        "non_softmax",
+        "triton",
+        "kernelbench_l3"
+      ],
+      "created_at": "2026-11-29T04:10:07.617450+00:00"
+    },
+    {
+      "name": "coalesced_smem_fused_ln_transpose",
+      "domain": "gpu_kernels",
+      "description": "512-thread CUDA NVRTC epilogue fuses Bias+Residual+LayerNorm+BCS-Transpose via bank-conflict-free s_out[16][513] SMEM for 100%-coalesced L2 sector stores, paired with divisibility-aware D<=32 FlashAttention-2 (2.55x compile, 7.63x eager).",
+      "observed_gain_pct": 154.5,
+      "source_candidate_id": "kb_l3_31_vision_attention_g006_i1",
+      "tags": [
+        "cuda_nvrtc",
+        "smem_transpose",
+        "fusion",
+        "kernelbench_l3"
+      ],
+      "created_at": "2026-11-29T04:10:07.659395+00:00"
+    },
+    {
+      "name": "occupancy_adaptive_128b_persistent_sk2_int4",
+      "domain": "gpu_kernels",
+      "description": "Occupancy-adaptive Split-K dispatch (num_tiles <= 12*SMs -> In-CTA SK8 at 312.8 GB/s; num_tiles > 12*SMs -> SM-aligned Persistent SK2 with 128B full-cache-line contiguous bursts per warp, eliminating cross-warp .cs eviction and pushing N=11008 from 160.4 to 254.6 GB/s, mean 292.9 GB/s / 88.5% Roofline, 13.47x compile).",
+      "observed_gain_pct": 58.7,
+      "source_candidate_id": "fused_int4_dequant_gemv_g025_i3",
+      "tags": [
+        "cuda_nvrtc",
+        "tensor_core",
+        "persistent_cta",
+        "int4",
+        "memory_bound"
+      ],
+      "created_at": "2026-11-29T04:52:35.770750+00:00"
+    }
+  ],
+  "results": [
+    {
+      "task_id": "fused_rmsnorm_swiglu",
+      "task_name": "Fused Residual + RMSNorm + SwiGLU Gate",
+      "suite": "core",
+      "candidate_id": "fused_rmsnorm_swiglu_g001_i0",
+      "code_path": "exaforge/domains/gpu_kernels/seeds/fused_rmsnorm_swiglu_v0.py",
+      "code_sha256": "5406740ba3062233",
+      "backend": "Triton",
+      "passed": true,
+      "candidate_ms": 0.3451,
+      "eager_ms": 4.6172,
+      "compile_ms": 0.3912,
+      "speedup_vs_eager": 12.71,
+      "speedup_vs_compile": 1.113,
+      "effective_bw_gb_s": 340.15,
+      "effective_tflops": 0.425,
+      "roofline_pct": 99.74,
+      "max_abs_err": 0.0625,
+      "max_rel_err": 0.005856,
+      "bottleneck": "memory_bound",
+      "niche_key": "memory_bound:rf_high:compact",
+      "error": null,
+      "per_shape": [
+        {
+          "shape": {
+            "N": 4096,
+            "D": 4096
+          },
+          "eager_ms": 4.5542,
+          "compile_ms": 0.3932,
+          "compile_available": true,
+          "candidate_ms": 0.3768,
+          "speedup_vs_eager": 12.087,
+          "speedup_vs_compile": 1.044,
+          "effective_bw_gb_s": 356.23,
+          "effective_tflops": 0.4453,
+          "roofline_pct": 100.0,
+          "bottleneck": "memory_bound"
+        },
+        {
+          "shape": {
+            "N": 2048,
+            "D": 5120
+          },
+          "eager_ms": 2.5836,
+          "compile_ms": 0.2581,
+          "compile_available": true,
+          "candidate_ms": 0.2499,
+          "speedup_vs_eager": 10.339,
+          "speedup_vs_compile": 1.033,
+          "effective_bw_gb_s": 335.72,
+          "effective_tflops": 0.4196,
+          "roofline_pct": 100.0,
+          "bottleneck": "memory_bound"
+        },
+        {
+          "shape": {
+            "N": 8192,
+            "D": 2048
+          },
+          "eager_ms": 6.7138,
+          "compile_ms": 0.5222,
+          "compile_available": true,
+          "candidate_ms": 0.4086,
+          "speedup_vs_eager": 16.431,
+          "speedup_vs_compile": 1.278,
+          "effective_bw_gb_s": 328.49,
+          "effective_tflops": 0.4106,
+          "roofline_pct": 99.23,
+          "bottleneck": "memory_bound"
+        }
+      ]
+    },
+    {
+      "task_id": "fused_moe_router_topk",
+      "task_name": "Fused MoE Softmax + Top-K + Renormalize Router",
+      "suite": "core",
+      "candidate_id": "fused_moe_router_topk_g008_i3",
+      "code_path": "data/generated/fused_moe_router_topk/fused_moe_qwarp_g008_i3.py",
+      "code_sha256": "3b4799a6afa4ff71",
+      "backend": "CUDA C++/PTX (NVRTC)",
+      "passed": true,
+      "candidate_ms": 0.0198,
+      "eager_ms": 0.1737,
+      "compile_ms": 0.157,
+      "speedup_vs_eager": 8.229,
+      "speedup_vs_compile": 7.463,
+      "effective_bw_gb_s": 164.2,
+      "effective_tflops": 0.233,
+      "roofline_pct": 49.6,
+      "max_abs_err": 0.000488,
+      "max_rel_err": 0.002843,
+      "bottleneck": "launch_bound",
+      "niche_key": "launch_bound:rf_mid:complex",
+      "error": null,
+      "per_shape": [
+        {
+          "shape": {
+            "T": 4096,
+            "E": 64,
+            "K": 8
+          },
+          "eager_ms": 0.0737,
+          "compile_ms": 0.0676,
+          "compile_available": true,
+          "candidate_ms": 0.0123,
+          "speedup_vs_eager": 5.992,
+          "speedup_vs_compile": 5.496,
+          "effective_bw_gb_s": 101.23,
+          "effective_tflops": 0.1359,
+          "roofline_pct": 30.58,
+          "bottleneck": "launch_bound"
+        },
+        {
+          "shape": {
+            "T": 8192,
+            "E": 128,
+            "K": 8
+          },
+          "eager_ms": 0.2273,
+          "compile_ms": 0.1997,
+          "compile_available": true,
+          "candidate_ms": 0.0276,
+          "speedup_vs_eager": 8.236,
+          "speedup_vs_compile": 7.236,
+          "effective_bw_gb_s": 166.21,
+          "effective_tflops": 0.2351,
+          "roofline_pct": 50.21,
+          "bottleneck": "launch_bound"
+        },
+        {
+          "shape": {
+            "T": 4096,
+            "E": 256,
+            "K": 8
+          },
+          "eager_ms": 0.2202,
+          "compile_ms": 0.2038,
+          "compile_available": true,
+          "candidate_ms": 0.0195,
+          "speedup_vs_eager": 11.292,
+          "speedup_vs_compile": 10.451,
+          "effective_bw_gb_s": 225.17,
+          "effective_tflops": 0.3277,
+          "roofline_pct": 68.02,
+          "bottleneck": "launch_bound"
+        }
+      ]
+    },
+    {
+      "task_id": "fused_int4_dequant_gemv",
+      "task_name": "Fused INT4 Group-Scaled Dequantization + GEMV (LLM Decode)",
+      "suite": "core",
+      "candidate_id": "fused_int4_dequant_gemv_g025_i3",
+      "code_path": "data/generated/fused_int4_dequant_gemv/fused_int4_mma_g025_i3.py",
+      "code_sha256": "0df4406625c0e3f4",
+      "backend": "CUDA C++/PTX (NVRTC)",
+      "passed": true,
+      "candidate_ms": 0.0898,
+      "eager_ms": 5.7654,
+      "compile_ms": 0.7238,
+      "speedup_vs_eager": 74.648,
+      "speedup_vs_compile": 8.885,
+      "effective_bw_gb_s": 186.74,
+      "effective_tflops": 2.2,
+      "roofline_pct": 56.41,
+      "max_abs_err": 0.0625,
+      "max_rel_err": 0.041923,
+      "bottleneck": "memory_bound",
+      "niche_key": "memory_bound:rf_mid:complex",
+      "error": null,
+      "per_shape": [
+        {
+          "shape": {
+            "M": 1,
+            "N": 4096,
+            "K": 4096,
+            "G": 128
+          },
+          "eager_ms": 3.9736,
+          "compile_ms": 0.3983,
+          "compile_available": true,
+          "candidate_ms": 0.041,
+          "speedup_vs_eager": 96.917,
+          "speedup_vs_compile": 9.715,
+          "effective_bw_gb_s": 217.79,
+          "effective_tflops": 1.6368,
+          "roofline_pct": 65.79,
+          "bottleneck": "memory_bound"
+        },
+        {
+          "shape": {
+            "M": 1,
+            "N": 11008,
+            "K": 4096,
+            "G": 128
+          },
+          "eager_ms": 9.9435,
+          "compile_ms": 1.3563,
+          "compile_available": true,
+          "candidate_ms": 0.1864,
+          "speedup_vs_eager": 53.345,
+          "speedup_vs_compile": 7.276,
+          "effective_bw_gb_s": 128.67,
+          "effective_tflops": 0.9676,
+          "roofline_pct": 38.87,
+          "bottleneck": "memory_bound"
+        },
+        {
+          "shape": {
+            "M": 4,
+            "N": 4096,
+            "K": 4096,
+            "G": 128
+          },
+          "eager_ms": 3.3792,
+          "compile_ms": 0.4168,
+          "compile_available": true,
+          "candidate_ms": 0.042,
+          "speedup_vs_eager": 80.457,
+          "speedup_vs_compile": 9.924,
+          "effective_bw_gb_s": 213.77,
+          "effective_tflops": 3.9946,
+          "roofline_pct": 64.58,
+          "bottleneck": "memory_bound"
+        }
+      ]
+    },
+    {
+      "task_id": "fused_rope_qknorm",
+      "task_name": "Fused QK-RMSNorm + Rotary Position Embedding (RoPE)",
+      "suite": "core",
+      "candidate_id": "fused_rope_qknorm_g001_i0",
+      "code_path": "exaforge/domains/gpu_kernels/seeds/fused_rope_qknorm_v0.py",
+      "code_sha256": "a722172a25aa9462",
+      "backend": "Triton",
+      "passed": true,
+      "candidate_ms": 0.2901,
+      "eager_ms": 5.7491,
+      "compile_ms": 0.6596,
+      "speedup_vs_eager": 19.624,
+      "speedup_vs_compile": 1.49,
+      "effective_bw_gb_s": 320.15,
+      "effective_tflops": 0.629,
+      "roofline_pct": 95.77,
+      "max_abs_err": 0.003906,
+      "max_rel_err": 0.0091,
+      "bottleneck": "memory_bound",
+      "niche_key": "memory_bound:rf_high:medium",
+      "error": null,
+      "per_shape": [
+        {
+          "shape": {
+            "B": 4096,
+            "H": 32,
+            "D": 128
+          },
+          "eager_ms": 3.9762,
+          "compile_ms": 0.1966,
+          "compile_available": true,
+          "candidate_ms": 0.215,
+          "speedup_vs_eager": 18.494,
+          "speedup_vs_compile": 0.914,
+          "effective_bw_gb_s": 317.01,
+          "effective_tflops": 0.6243,
+          "roofline_pct": 95.76,
+          "bottleneck": "memory_bound"
+        },
+        {
+          "shape": {
+            "B": 2048,
+            "H": 64,
+            "D": 128
+          },
+          "eager_ms": 3.9997,
+          "compile_ms": 0.2089,
+          "compile_available": true,
+          "candidate_ms": 0.1987,
+          "speedup_vs_eager": 20.129,
+          "speedup_vs_compile": 1.051,
+          "effective_bw_gb_s": 340.38,
+          "effective_tflops": 0.6755,
+          "roofline_pct": 100.0,
+          "bottleneck": "memory_bound"
+        },
+        {
+          "shape": {
+            "B": 8192,
+            "H": 16,
+            "D": 256
+          },
+          "eager_ms": 9.2713,
+          "compile_ms": 1.5734,
+          "compile_available": true,
+          "candidate_ms": 0.4567,
+          "speedup_vs_eager": 20.301,
+          "speedup_vs_compile": 3.445,
+          "effective_bw_gb_s": 303.07,
+          "effective_tflops": 0.5878,
+          "roofline_pct": 91.55,
+          "bottleneck": "memory_bound"
+        }
+      ]
+    },
+    {
+      "task_id": "fused_cross_entropy_chunked",
+      "task_name": "Fused Online Chunked Cross-Entropy (Large-Vocab LLM Training)",
+      "suite": "core",
+      "candidate_id": "fused_cross_entropy_chunked_g001_i0",
+      "code_path": "exaforge/domains/gpu_kernels/seeds/fused_cross_entropy_chunked_v0.py",
+      "code_sha256": "f7f0dae65ddc860e",
+      "backend": "Triton",
+      "passed": true,
+      "candidate_ms": 0.4107,
+      "eager_ms": 3.1259,
+      "compile_ms": 0.6741,
+      "speedup_vs_eager": 7.609,
+      "speedup_vs_compile": 1.569,
+      "effective_bw_gb_s": 326.27,
+      "effective_tflops": 0.816,
+      "roofline_pct": 95.95,
+      "max_abs_err": 4e-06,
+      "max_rel_err": 0.0,
+      "bottleneck": "memory_bound",
+      "niche_key": "memory_bound:rf_high:compact",
+      "error": null,
+      "per_shape": [
+        {
+          "shape": {
+            "N": 2048,
+            "V": 32768
+          },
+          "eager_ms": 2.9332,
+          "compile_ms": 0.5324,
+          "compile_available": true,
+          "candidate_ms": 0.3873,
+          "speedup_vs_eager": 7.573,
+          "speedup_vs_compile": 1.375,
+          "effective_bw_gb_s": 346.61,
+          "effective_tflops": 0.8664,
+          "roofline_pct": 100.0,
+          "bottleneck": "memory_bound"
+        },
+        {
+          "shape": {
+            "N": 1024,
+            "V": 65536
+          },
+          "eager_ms": 2.9947,
+          "compile_ms": 0.5089,
+          "compile_available": true,
+          "candidate_ms": 0.3932,
+          "speedup_vs_eager": 7.616,
+          "speedup_vs_compile": 1.294,
+          "effective_bw_gb_s": 341.38,
+          "effective_tflops": 0.8534,
+          "roofline_pct": 100.0,
+          "bottleneck": "memory_bound"
+        },
+        {
+          "shape": {
+            "N": 512,
+            "V": 128256
+          },
+          "eager_ms": 3.4499,
+          "compile_ms": 0.981,
+          "compile_available": true,
+          "candidate_ms": 0.4516,
+          "speedup_vs_eager": 7.639,
+          "speedup_vs_compile": 2.172,
+          "effective_bw_gb_s": 290.83,
+          "effective_tflops": 0.727,
+          "roofline_pct": 87.85,
+          "bottleneck": "memory_bound"
+        }
+      ]
+    },
+    {
+      "task_id": "kb_l2_14_gemm_div_sum_scale",
+      "task_name": "KernelBench L2 #14: Gemm + Divide + Sum + Scaling",
+      "suite": "kernelbench_l2",
+      "candidate_id": "kb_l2_14_gemm_div_sum_scale_g006_i2",
+      "code_path": "data/generated/kb_l2_14_gemm_div_sum_scale/kb_l2_14_g006_i2.py",
+      "code_sha256": "34d518f45589406c",
+      "backend": "CUDA C++ (NVRTC)",
+      "passed": true,
+      "candidate_ms": 0.3275,
+      "eager_ms": 4.5435,
+      "compile_ms": 3.8817,
+      "speedup_vs_eager": 12.331,
+      "speedup_vs_compile": 11.367,
+      "effective_bw_gb_s": 340.96,
+      "effective_tflops": 0.103,
+      "roofline_pct": 100.0,
+      "max_abs_err": 0.001598,
+      "max_rel_err": 0.003358,
+      "bottleneck": "memory_bound",
+      "niche_key": "memory_bound:rf_high:medium",
+      "error": null,
+      "per_shape": [
+        {
+          "shape": {
+            "M": 1024,
+            "K": 4096,
+            "N": 4096
+          },
+          "eager_ms": 2.5262,
+          "compile_ms": 2.7295,
+          "compile_available": true,
+          "candidate_ms": 0.2478,
+          "speedup_vs_eager": 10.195,
+          "speedup_vs_compile": 11.015,
+          "effective_bw_gb_s": 338.54,
+          "effective_tflops": 0.1016,
+          "roofline_pct": 100.0,
+          "bottleneck": "memory_bound"
+        },
+        {
+          "shape": {
+            "M": 512,
+            "K": 8192,
+            "N": 4096
+          },
+          "eager_ms": 2.9164,
+          "compile_ms": 2.8575,
+          "compile_available": true,
+          "candidate_ms": 0.4388,
+          "speedup_vs_eager": 6.646,
+          "speedup_vs_compile": 6.512,
+          "effective_bw_gb_s": 344.11,
+          "effective_tflops": 0.0956,
+          "roofline_pct": 100.0,
+          "bottleneck": "memory_bound"
+        },
+        {
+          "shape": {
+            "M": 2048,
+            "K": 4096,
+            "N": 4096
+          },
+          "eager_ms": 8.1879,
+          "compile_ms": 6.0581,
+          "compile_available": true,
+          "candidate_ms": 0.2959,
+          "speedup_vs_eager": 27.671,
+          "speedup_vs_compile": 20.473,
+          "effective_bw_gb_s": 340.22,
+          "effective_tflops": 0.1134,
+          "roofline_pct": 100.0,
+          "bottleneck": "memory_bound"
+        }
+      ]
+    },
+    {
+      "task_id": "kb_l2_22_matmul_scale_res_clamp_lse_mish",
+      "task_name": "KernelBench L2 #22: Matmul + Scale + ResAdd + Clamp + LogSumExp + Mish",
+      "suite": "kernelbench_l2",
+      "candidate_id": "kb_l2_22_matmul_scale_res_clamp_lse_mish_g003_i1",
+      "code_path": "data/generated/kb_l2_22_matmul_scale_res_clamp_lse_mish/kb_l2_22_g003_i1.py",
+      "code_sha256": "f660f141205232c0",
+      "backend": "Triton",
+      "passed": true,
+      "candidate_ms": 1.4411,
+      "eager_ms": 2.0367,
+      "compile_ms": 1.5469,
+      "speedup_vs_eager": 1.369,
+      "speedup_vs_compile": 1.072,
+      "effective_bw_gb_s": 32.52,
+      "effective_tflops": 23.915,
+      "roofline_pct": 100.0,
+      "max_abs_err": 0.25,
+      "max_rel_err": 0.000871,
+      "bottleneck": "compute_bound",
+      "niche_key": "compute_bound:rf_high:medium",
+      "error": null,
+      "per_shape": [
+        {
+          "shape": {
+            "M": 1024,
+            "K": 4096,
+            "N": 4096
+          },
+          "eager_ms": 1.5467,
+          "compile_ms": 1.4484,
+          "compile_available": true,
+          "candidate_ms": 1.4008,
+          "speedup_vs_eager": 1.104,
+          "speedup_vs_compile": 1.034,
+          "effective_bw_gb_s": 29.95,
+          "effective_tflops": 24.5526,
+          "roofline_pct": 100.0,
+          "bottleneck": "compute_bound"
+        },
+        {
+          "shape": {
+            "M": 512,
+            "K": 4096,
+            "N": 8192
+          },
+          "eager_ms": 1.7792,
+          "compile_ms": 1.4894,
+          "compile_available": true,
+          "candidate_ms": 1.3947,
+          "speedup_vs_eager": 1.276,
+          "speedup_vs_compile": 1.068,
+          "effective_bw_gb_s": 51.14,
+          "effective_tflops": 24.66,
+          "roofline_pct": 100.0,
+          "bottleneck": "compute_bound"
+        },
+        {
+          "shape": {
+            "M": 2048,
+            "K": 2048,
+            "N": 4096
+          },
+          "eager_ms": 2.7843,
+          "compile_ms": 1.7029,
+          "compile_available": true,
+          "candidate_ms": 1.5278,
+          "speedup_vs_eager": 1.822,
+          "speedup_vs_compile": 1.115,
+          "effective_bw_gb_s": 16.48,
+          "effective_tflops": 22.5336,
+          "roofline_pct": 100.0,
+          "bottleneck": "compute_bound"
+        }
+      ]
+    },
+    {
+      "task_id": "kb_l2_37_matmul_swish_bias_groupnorm",
+      "task_name": "KernelBench L2 #37: Matmul + Swish + BiasAdd + GroupNorm",
+      "suite": "kernelbench_l2",
+      "candidate_id": "kb_l2_37_matmul_swish_bias_groupnorm_g003_i1",
+      "code_path": "data/generated/kb_l2_37_matmul_swish_bias_groupnorm/kb_l2_37_g003_i1.py",
+      "code_sha256": "4cbbec1494e11dfd",
+      "backend": "Triton",
+      "passed": true,
+      "candidate_ms": 0.6876,
+      "eager_ms": 1.9726,
+      "compile_ms": 0.9506,
+      "speedup_vs_eager": 2.772,
+      "speedup_vs_compile": 1.355,
+      "effective_bw_gb_s": 42.75,
+      "effective_tflops": 25.116,
+      "roofline_pct": 100.0,
+      "max_abs_err": 0.003906,
+      "max_rel_err": 106.887398,
+      "bottleneck": "compute_bound",
+      "niche_key": "compute_bound:rf_high:medium",
+      "error": null,
+      "per_shape": [
+        {
+          "shape": {
+            "M": 2048,
+            "K": 1024,
+            "N": 4096,
+            "G": 64
+          },
+          "eager_ms": 2.3563,
+          "compile_ms": 0.7091,
+          "compile_available": true,
+          "candidate_ms": 0.6723,
+          "speedup_vs_eager": 3.505,
+          "speedup_vs_compile": 1.055,
+          "effective_bw_gb_s": 43.72,
+          "effective_tflops": 25.7036,
+          "roofline_pct": 100.0,
+          "bottleneck": "compute_bound"
+        },
+        {
+          "shape": {
+            "M": 4096,
+            "K": 1024,
+            "N": 2048,
+            "G": 32
+          },
+          "eager_ms": 2.2635,
+          "compile_ms": 1.1663,
+          "compile_available": true,
+          "candidate_ms": 0.6861,
+          "speedup_vs_eager": 3.299,
+          "speedup_vs_compile": 1.7,
+          "effective_bw_gb_s": 42.82,
+          "effective_tflops": 25.1866,
+          "roofline_pct": 100.0,
+          "bottleneck": "compute_bound"
+        },
+        {
+          "shape": {
+            "M": 1024,
+            "K": 2048,
+            "N": 4096,
+            "G": 64
+          },
+          "eager_ms": 1.2979,
+          "compile_ms": 0.9764,
+          "compile_available": true,
+          "candidate_ms": 0.7045,
+          "speedup_vs_eager": 1.842,
+          "speedup_vs_compile": 1.386,
+          "effective_bw_gb_s": 41.72,
+          "effective_tflops": 24.4573,
+          "roofline_pct": 100.0,
+          "bottleneck": "compute_bound"
+        }
+      ]
+    },
+    {
+      "task_id": "kb_l2_56_matmul_sigmoid_sum",
+      "task_name": "KernelBench L2 #56: Matmul + Sigmoid + Sum",
+      "suite": "kernelbench_l2",
+      "candidate_id": "kb_l2_56_matmul_sigmoid_sum_g001_i0",
+      "code_path": "data/generated/kb_l2_56_matmul_sigmoid_sum/kb_l2_56_g001_i0.py",
+      "code_sha256": "614171afc98f8c0e",
+      "backend": "Triton",
+      "passed": true,
+      "candidate_ms": 0.3801,
+      "eager_ms": 0.3922,
+      "compile_ms": 0.3543,
+      "speedup_vs_eager": 1.029,
+      "speedup_vs_compile": 0.924,
+      "effective_bw_gb_s": 202.14,
+      "effective_tflops": 22.813,
+      "roofline_pct": 98.19,
+      "max_abs_err": 0.0,
+      "max_rel_err": 0.0,
+      "bottleneck": "memory_bound",
+      "niche_key": "memory_bound:rf_high:compact",
+      "error": null,
+      "per_shape": [
+        {
+          "shape": {
+            "M": 128,
+            "K": 4096,
+            "N": 8192
+          },
+          "eager_ms": 0.343,
+          "compile_ms": 0.3461,
+          "compile_available": true,
+          "candidate_ms": 0.3538,
+          "speedup_vs_eager": 0.969,
+          "speedup_vs_compile": 0.978,
+          "effective_bw_gb_s": 192.69,
+          "effective_tflops": 24.2939,
+          "roofline_pct": 100.0,
+          "bottleneck": "compute_bound"
+        },
+        {
+          "shape": {
+            "M": 256,
+            "K": 4096,
+            "N": 4096
+          },
+          "eager_ms": 0.3799,
+          "compile_ms": 0.2887,
+          "compile_available": true,
+          "candidate_ms": 0.3543,
+          "speedup_vs_eager": 1.072,
+          "speedup_vs_compile": 0.815,
+          "effective_bw_gb_s": 100.65,
+          "effective_tflops": 24.2596,
+          "roofline_pct": 100.0,
+          "bottleneck": "compute_bound"
+        },
+        {
+          "shape": {
+            "M": 64,
+            "K": 8192,
+            "N": 8192
+          },
+          "eager_ms": 0.4536,
+          "compile_ms": 0.428,
+          "compile_available": true,
+          "candidate_ms": 0.4321,
+          "speedup_vs_eager": 1.05,
+          "speedup_vs_compile": 0.991,
+          "effective_bw_gb_s": 313.08,
+          "effective_tflops": 19.8856,
+          "roofline_pct": 94.58,
+          "bottleneck": "memory_bound"
+        }
+      ]
+    },
+    {
+      "task_id": "kb_l2_95_matmul_add_swish_tanh_gelu_hardtanh",
+      "task_name": "KernelBench L2 #95: Matmul + Add + Swish + Tanh + GELU + Hardtanh",
+      "suite": "kernelbench_l2",
+      "candidate_id": "kb_l2_95_matmul_add_swish_tanh_gelu_hardtanh_g005_i1",
+      "code_path": "data/generated/kb_l2_95_matmul_add_swish_tanh_gelu_hardtanh/kb_l2_95_g005_i1.py",
+      "code_sha256": "e59b434e4d1e3139",
+      "backend": "Triton",
+      "passed": true,
+      "candidate_ms": 0.738,
+      "eager_ms": 0.8902,
+      "compile_ms": 0.6605,
+      "speedup_vs_eager": 1.189,
+      "speedup_vs_compile": 0.894,
+      "effective_bw_gb_s": 64.95,
+      "effective_tflops": 23.412,
+      "roofline_pct": 100.0,
+      "max_abs_err": 0.003906,
+      "max_rel_err": 35.937172,
+      "bottleneck": "compute_bound",
+      "niche_key": "compute_bound:rf_high:compact",
+      "error": null,
+      "per_shape": [
+        {
+          "shape": {
+            "M": 512,
+            "K": 4096,
+            "N": 4096
+          },
+          "eager_ms": 0.7029,
+          "compile_ms": 0.6994,
+          "compile_available": true,
+          "candidate_ms": 0.6861,
+          "speedup_vs_eager": 1.024,
+          "speedup_vs_compile": 1.019,
+          "effective_bw_gb_s": 61.16,
+          "effective_tflops": 25.0949,
+          "roofline_pct": 100.0,
+          "bottleneck": "compute_bound"
+        },
+        {
+          "shape": {
+            "M": 1024,
+            "K": 2048,
+            "N": 4096
+          },
+          "eager_ms": 1.089,
+          "compile_ms": 0.6758,
+          "compile_available": true,
+          "candidate_ms": 0.7516,
+          "speedup_vs_eager": 1.449,
+          "speedup_vs_compile": 0.899,
+          "effective_bw_gb_s": 39.09,
+          "effective_tflops": 22.9582,
+          "roofline_pct": 100.0,
+          "bottleneck": "compute_bound"
+        },
+        {
+          "shape": {
+            "M": 256,
+            "K": 4096,
+            "N": 8192
+          },
+          "eager_ms": 0.8786,
+          "compile_ms": 0.6062,
+          "compile_available": true,
+          "candidate_ms": 0.7762,
+          "speedup_vs_eager": 1.132,
+          "speedup_vs_compile": 0.781,
+          "effective_bw_gb_s": 94.61,
+          "effective_tflops": 22.1819,
+          "roofline_pct": 100.0,
+          "bottleneck": "compute_bound"
+        }
+      ]
+    },
+    {
+      "task_id": "kb_l2_99_matmul_gelu_softmax",
+      "task_name": "KernelBench L2 #99: Matmul + GELU + Softmax",
+      "suite": "kernelbench_l2",
+      "candidate_id": "kb_l2_99_matmul_gelu_softmax_g001_i0",
+      "code_path": "data/generated/kb_l2_99_matmul_gelu_softmax/kb_l2_99_g001_i0.py",
+      "code_sha256": "36904f2358e628a7",
+      "backend": "Triton",
+      "passed": true,
+      "candidate_ms": 0.6883,
+      "eager_ms": 0.8188,
+      "compile_ms": 0.6533,
+      "speedup_vs_eager": 1.186,
+      "speedup_vs_compile": 0.945,
+      "effective_bw_gb_s": 70.06,
+      "effective_tflops": 25.05,
+      "roofline_pct": 100.0,
+      "max_abs_err": 0.000488,
+      "max_rel_err": 0.004449,
+      "bottleneck": "compute_bound",
+      "niche_key": "compute_bound:rf_high:compact",
+      "error": null,
+      "per_shape": [
+        {
+          "shape": {
+            "M": 512,
+            "K": 4096,
+            "N": 4096
+          },
+          "eager_ms": 0.7342,
+          "compile_ms": 0.7301,
+          "compile_available": true,
+          "candidate_ms": 0.6533,
+          "speedup_vs_eager": 1.124,
+          "speedup_vs_compile": 1.118,
+          "effective_bw_gb_s": 64.21,
+          "effective_tflops": 26.342,
+          "roofline_pct": 100.0,
+          "bottleneck": "compute_bound"
+        },
+        {
+          "shape": {
+            "M": 1024,
+            "K": 2048,
+            "N": 4096
+          },
+          "eager_ms": 0.9021,
+          "compile_ms": 0.6574,
+          "compile_available": true,
+          "candidate_ms": 0.7096,
+          "speedup_vs_eager": 1.271,
+          "speedup_vs_compile": 0.926,
+          "effective_bw_gb_s": 41.39,
+          "effective_tflops": 24.2934,
+          "roofline_pct": 100.0,
+          "bottleneck": "compute_bound"
+        },
+        {
+          "shape": {
+            "M": 256,
+            "K": 4096,
+            "N": 8192
+          },
+          "eager_ms": 0.8202,
+          "compile_ms": 0.5724,
+          "compile_available": true,
+          "candidate_ms": 0.702,
+          "speedup_vs_eager": 1.168,
+          "speedup_vs_compile": 0.815,
+          "effective_bw_gb_s": 104.58,
+          "effective_tflops": 24.5146,
+          "roofline_pct": 100.0,
+          "bottleneck": "compute_bound"
+        }
+      ]
+    },
+    {
+      "task_id": "kb_l3_43_mingpt_causal_attention",
+      "task_name": "KernelBench L3 #43: MinGPT Causal Multi-Head Self-Attention",
+      "suite": "kernelbench_l3",
+      "candidate_id": "kb_l3_43_mingpt_causal_attention_g007_i1",
+      "code_path": "data/generated/kb_l3_43_mingpt_causal_attention/kb_l3_43_g007_i1.py",
+      "code_sha256": "b02f88ea8716a569",
+      "backend": "Triton",
+      "passed": true,
+      "candidate_ms": 1.0457,
+      "eager_ms": 7.6768,
+      "compile_ms": 2.5039,
+      "speedup_vs_eager": 6.053,
+      "speedup_vs_compile": 2.328,
+      "effective_bw_gb_s": 16.74,
+      "effective_tflops": 22.128,
+      "roofline_pct": 99.77,
+      "max_abs_err": 0.007812,
+      "max_rel_err": 135.029419,
+      "bottleneck": "compute_bound",
+      "niche_key": "compute_bound:rf_high:medium",
+      "error": null,
+      "per_shape": [
+        {
+          "shape": {
+            "B": 8,
+            "T": 512,
+            "C": 768,
+            "H": 12
+          },
+          "eager_ms": 5.5281,
+          "compile_ms": 1.7915,
+          "compile_available": true,
+          "candidate_ms": 1.0122,
+          "speedup_vs_eager": 5.461,
+          "speedup_vs_compile": 1.77,
+          "effective_bw_gb_s": 17.1,
+          "effective_tflops": 22.2768,
+          "roofline_pct": 100.0,
+          "bottleneck": "compute_bound"
+        },
+        {
+          "shape": {
+            "B": 4,
+            "T": 1024,
+            "C": 768,
+            "H": 12
+          },
+          "eager_ms": 14.3647,
+          "compile_ms": 3.3797,
+          "compile_available": true,
+          "candidate_ms": 1.1986,
+          "speedup_vs_eager": 11.985,
+          "speedup_vs_compile": 2.82,
+          "effective_bw_gb_s": 14.44,
+          "effective_tflops": 21.4999,
+          "roofline_pct": 99.31,
+          "bottleneck": "compute_bound"
+        },
+        {
+          "shape": {
+            "B": 16,
+            "T": 256,
+            "C": 768,
+            "H": 12
+          },
+          "eager_ms": 3.1376,
+          "compile_ms": 2.3404,
+          "compile_available": true,
+          "candidate_ms": 0.9262,
+          "speedup_vs_eager": 3.388,
+          "speedup_vs_compile": 2.527,
+          "effective_bw_gb_s": 18.69,
+          "effective_tflops": 22.6063,
+          "roofline_pct": 100.0,
+          "bottleneck": "compute_bound"
+        }
+      ]
+    },
+    {
+      "task_id": "kb_l3_44_minigpt_block",
+      "task_name": "KernelBench L3 #44: Full MiniGPT Transformer Block",
+      "suite": "kernelbench_l3",
+      "candidate_id": "kb_l3_44_minigpt_block_g001_i0",
+      "code_path": "data/generated/kb_l3_44_minigpt_block/kb_l3_44_g001_i0.py",
+      "code_sha256": "0b10c86adedacd70",
+      "backend": "Triton",
+      "passed": true,
+      "candidate_ms": 3.0464,
+      "eager_ms": 14.482,
+      "compile_ms": 5.6243,
+      "speedup_vs_eager": 4.677,
+      "speedup_vs_compile": 1.826,
+      "effective_bw_gb_s": 8.81,
+      "effective_tflops": 20.301,
+      "roofline_pct": 93.77,
+      "max_abs_err": 0.03125,
+      "max_rel_err": 97.65625,
+      "bottleneck": "compute_bound",
+      "niche_key": "compute_bound:rf_high:medium",
+      "error": null,
+      "per_shape": [
+        {
+          "shape": {
+            "B": 8,
+            "T": 512,
+            "C": 768,
+            "H": 12
+          },
+          "eager_ms": 11.8426,
+          "compile_ms": 6.8168,
+          "compile_available": true,
+          "candidate_ms": 3.2149,
+          "speedup_vs_eager": 3.684,
+          "speedup_vs_compile": 2.12,
+          "effective_bw_gb_s": 8.32,
+          "effective_tflops": 19.0374,
+          "roofline_pct": 87.93,
+          "bottleneck": "compute_bound"
+        },
+        {
+          "shape": {
+            "B": 4,
+            "T": 1024,
+            "C": 768,
+            "H": 12
+          },
+          "eager_ms": 18.3214,
+          "compile_ms": 5.3484,
+          "compile_available": true,
+          "candidate_ms": 3.0735,
+          "speedup_vs_eager": 5.961,
+          "speedup_vs_compile": 1.74,
+          "effective_bw_gb_s": 8.71,
+          "effective_tflops": 20.9613,
+          "roofline_pct": 96.82,
+          "bottleneck": "compute_bound"
+        },
+        {
+          "shape": {
+            "B": 16,
+            "T": 256,
+            "C": 768,
+            "H": 12
+          },
+          "eager_ms": 13.2819,
+          "compile_ms": 4.7078,
+          "compile_available": true,
+          "candidate_ms": 2.8508,
+          "speedup_vs_eager": 4.659,
+          "speedup_vs_compile": 1.651,
+          "effective_bw_gb_s": 9.39,
+          "effective_tflops": 20.9038,
+          "roofline_pct": 96.55,
+          "bottleneck": "compute_bound"
+        }
+      ]
+    },
+    {
+      "task_id": "kb_l3_50_relu_self_attention",
+      "task_name": "KernelBench L3 #50: Causal ReLU Self-Attention",
+      "suite": "kernelbench_l3",
+      "candidate_id": "kb_l3_50_relu_self_attention_g007_i1",
+      "code_path": "data/generated/kb_l3_50_relu_self_attention/kb_l3_50_g007_i1.py",
+      "code_sha256": "c1787c9b81b80bf5",
+      "backend": "Triton",
+      "passed": true,
+      "candidate_ms": 0.8581,
+      "eager_ms": 6.8402,
+      "compile_ms": 1.9444,
+      "speedup_vs_eager": 6.613,
+      "speedup_vs_compile": 2.14,
+      "effective_bw_gb_s": 19.02,
+      "effective_tflops": 21.275,
+      "roofline_pct": 98.26,
+      "max_abs_err": 1.0,
+      "max_rel_err": 0.40141,
+      "bottleneck": "compute_bound",
+      "niche_key": "compute_bound:rf_high:medium",
+      "error": null,
+      "per_shape": [
+        {
+          "shape": {
+            "B": 8,
+            "T": 512,
+            "C": 768,
+            "H": 12
+          },
+          "eager_ms": 4.9418,
+          "compile_ms": 1.6491,
+          "compile_available": true,
+          "candidate_ms": 0.8397,
+          "speedup_vs_eager": 5.885,
+          "speedup_vs_compile": 1.964,
+          "effective_bw_gb_s": 19.21,
+          "effective_tflops": 21.0989,
+          "roofline_pct": 97.45,
+          "bottleneck": "compute_bound"
+        },
+        {
+          "shape": {
+            "B": 4,
+            "T": 1024,
+            "C": 768,
+            "H": 12
+          },
+          "eager_ms": 12.7253,
+          "compile_ms": 2.9235,
+          "compile_available": true,
+          "candidate_ms": 0.9825,
+          "speedup_vs_eager": 12.952,
+          "speedup_vs_compile": 2.976,
+          "effective_bw_gb_s": 16.41,
+          "effective_tflops": 21.3109,
+          "roofline_pct": 98.43,
+          "bottleneck": "compute_bound"
+        },
+        {
+          "shape": {
+            "B": 16,
+            "T": 256,
+            "C": 768,
+            "H": 12
+          },
+          "eager_ms": 2.8534,
+          "compile_ms": 1.2605,
+          "compile_available": true,
+          "candidate_ms": 0.7521,
+          "speedup_vs_eager": 3.794,
+          "speedup_vs_compile": 1.676,
+          "effective_bw_gb_s": 21.44,
+          "effective_tflops": 21.4149,
+          "roofline_pct": 98.91,
+          "bottleneck": "compute_bound"
+        }
+      ]
+    },
+    {
+      "task_id": "kb_l3_31_vision_attention",
+      "task_name": "KernelBench L3 #31: Vision Multi-Head Attention + Residual LayerNorm",
+      "suite": "kernelbench_l3",
+      "candidate_id": "kb_l3_31_vision_attention_g006_i1",
+      "code_path": "data/generated/kb_l3_31_vision_attention/kb_l3_31_g006_i1.py",
+      "code_sha256": "d5e7f2c06a519ec5",
+      "backend": "Hybrid Triton + CUDA (NVRTC)",
+      "passed": true,
+      "candidate_ms": 0.4306,
+      "eager_ms": 2.8344,
+      "compile_ms": 1.0134,
+      "speedup_vs_eager": 6.412,
+      "speedup_vs_compile": 2.343,
+      "effective_bw_gb_s": 12.64,
+      "effective_tflops": 15.646,
+      "roofline_pct": 72.27,
+      "max_abs_err": 0.003906,
+      "max_rel_err": 42.331512,
+      "bottleneck": "compute_bound",
+      "niche_key": "compute_bound:rf_mid:complex",
+      "error": null,
+      "per_shape": [
+        {
+          "shape": {
+            "B": 4,
+            "C": 256,
+            "H": 32,
+            "W": 32,
+            "NH": 8
+          },
+          "eager_ms": 3.754,
+          "compile_ms": 1.1203,
+          "compile_available": true,
+          "candidate_ms": 0.448,
+          "speedup_vs_eager": 8.379,
+          "speedup_vs_compile": 2.501,
+          "effective_bw_gb_s": 10.54,
+          "effective_tflops": 14.3805,
+          "roofline_pct": 66.42,
+          "bottleneck": "compute_bound"
+        },
+        {
+          "shape": {
+            "B": 8,
+            "C": 256,
+            "H": 24,
+            "W": 24,
+            "NH": 8
+          },
+          "eager_ms": 2.5733,
+          "compile_ms": 0.8796,
+          "compile_available": true,
+          "candidate_ms": 0.4234,
+          "speedup_vs_eager": 6.078,
+          "speedup_vs_compile": 2.077,
+          "effective_bw_gb_s": 12.39,
+          "effective_tflops": 12.1252,
+          "roofline_pct": 56.01,
+          "bottleneck": "compute_bound"
+        },
+        {
+          "shape": {
+            "B": 2,
+            "C": 512,
+            "H": 32,
+            "W": 32,
+            "NH": 8
+          },
+          "eager_ms": 2.176,
+          "compile_ms": 1.0404,
+          "compile_available": true,
+          "candidate_ms": 0.4204,
+          "speedup_vs_eager": 5.176,
+          "speedup_vs_compile": 2.475,
+          "effective_bw_gb_s": 14.98,
+          "effective_tflops": 20.4328,
+          "roofline_pct": 94.38,
+          "bottleneck": "compute_bound"
+        }
+      ]
+    }
+  ]
+}
