@@ -1,0 +1,93 @@
+================================================================================
+EXAFORGE PHASE 1: DATACENTER INT4 SOTA SWEEP (vs Marlin, tinygemm, torchao, bnb)
+================================================================================
+name, compute_cap, memory.total [MiB], driver_version
+NVIDIA A100-SXM4-80GB, 8.0, 81920 MiB, 580.82.07
+[1/5] Setting up .venv...
+  /content/exaforge/.venv/lib/python3.13/site-packages/setuptools/command/editable_wheel.py:352: BuildBackendWarning: Editable installation.
+  !!
+  
+          ********************************************************************************
+          Please be careful with folders in your working directory with the same
+          name as your package as they may take precedence during imports.
+          ********************************************************************************
+  
+  !!
+    with strategy, WheelFile(wheel_path, "w") as wheel_obj:
+[2/5] Best-effort build of official IST-DASLab/marlin (for real SOTA comparison)...
+Cloning into '/tmp/marlin_src'...
+Processing ./.
+  Preparing metadata (pyproject.toml): started
+  Preparing metadata (pyproject.toml): finished with status 'done'
+Building wheels for collected packages: marlin
+  Building wheel for marlin (pyproject.toml): started
+  error: subprocess-exited-with-error
+  
+  × Building wheel for marlin (pyproject.toml) did not run successfully.
+  │ exit code: 1
+  ╰─> No available output.
+  
+  note: This error originates from a subprocess, and is likely not a problem with pip.
+  Building wheel for marlin (pyproject.toml): finished with status 'error'
+  ERROR: Failed building wheel for marlin
+Failed to build marlin
+error: failed-wheel-build-for-install
+
+× Failed to build installable wheels for some pyproject.toml based projects
+╰─> marlin
+[3/5] Running Datacenter INT4 SOTA Sweep (24 EXAFORGE kernels vs Marlin / tinygemm / torchao / bnb / cuBLAS)...
+====================================================================================================================
+EXAFORGE DATACENTER INT4 SOTA SWEEP | NVIDIA A100-SXM4-80GB (108 SMs, sm_80) | Empirical BW=1658.72 GB/s
+Protocol: 64 MB L2 flush EVERY iter | BOTH Eager Single-Call AND CUDA-Graphed Pure-Silicon modes
+====================================================================================================================
+
+--- Shape M=1, N= 4096, K=4096, G=128 | Physics Floor = 0.0054 ms (1658.7 GB/s) ---
+  BEST EXAFORGE: exa_g29_sk8                | Graph=0.0205ms (  436.0 GB/s,  26.3% RF) | Eager=0.0225ms (  396.3 GB/s)
+  vs aten_tinygemm_int4       | Graph=0.0246ms (  363.3 GB/s, EXA=1.20x)       | Eager=0.0256ms (EXA=1.14x)
+  vs torchao_int4_compile     | Graph=0.0205ms (  436.0 GB/s, EXA=1.00x)       | Eager=0.2069ms (EXA=9.18x)
+  vs bitsandbytes_nf4         | Graph=0.0277ms (  322.9 GB/s, EXA=1.35x)       | Eager=0.1249ms (EXA=5.55x)
+  vs cublas_fp16_linear       | Graph=0.0399ms (  840.5 GB/s, EXA=1.95x)       | Eager=0.0491ms (EXA=2.18x)
+
+--- Shape M=1, N=11008, K=4096, G=128 | Physics Floor = 0.0145 ms (1658.7 GB/s) ---
+  BEST EXAFORGE: exa_g29_sk8                | Graph=0.0338ms (  709.8 GB/s,  42.8% RF) | Eager=0.0369ms (  650.7 GB/s)
+  vs aten_tinygemm_int4       | Graph=0.0476ms (  503.6 GB/s, EXA=1.41x)       | Eager=0.0768ms (EXA=2.08x)
+  vs torchao_int4_compile     | Graph=0.0317ms (  755.6 GB/s, EXA=0.94x)       | Eager=0.2007ms (EXA=5.44x)
+  vs bitsandbytes_nf4         | Graph=0.0451ms (  532.3 GB/s, EXA=1.33x)       | Eager=0.1382ms (EXA=3.75x)
+  vs cublas_fp16_linear       | Graph=0.0758ms ( 1190.4 GB/s, EXA=2.24x)       | Eager=0.0911ms (EXA=2.47x)
+
+--- Shape M=4, N= 4096, K=4096, G=128 | Physics Floor = 0.0054 ms (1658.7 GB/s) ---
+  BEST EXAFORGE: exa_g29_sk8                | Graph=0.0184ms (  487.2 GB/s,  29.4% RF) | Eager=0.0225ms (  398.5 GB/s)
+  vs aten_tinygemm_int4       | Graph=0.0256ms (  350.7 GB/s, EXA=1.39x)       | Eager=0.0256ms (EXA=1.14x)
+  vs torchao_int4_compile     | Graph=0.0225ms (  398.5 GB/s, EXA=1.22x)       | Eager=0.2181ms (EXA=9.68x)
+  vs bitsandbytes_nf4         | Graph=0.0594ms (  151.2 GB/s, EXA=3.22x)       | Eager=0.1475ms (EXA=6.55x)
+  vs cublas_fp16_linear       | Graph=0.0379ms (  887.3 GB/s, EXA=2.06x)       | Eager=0.0532ms (EXA=2.36x)
+
+--- Shape M=4, N=11008, K=4096, G=128 | Physics Floor = 0.0145 ms (1658.7 GB/s) ---
+  BEST EXAFORGE: exa_g25_default            | Graph=0.0317ms (  758.5 GB/s,  45.7% RF) | Eager=0.0543ms (  443.6 GB/s)
+  vs aten_tinygemm_int4       | Graph=0.0451ms (  534.3 GB/s, EXA=1.42x)       | Eager=0.0461ms (EXA=0.85x)
+  vs torchao_int4_compile     | Graph=0.0358ms (  671.7 GB/s, EXA=1.13x)       | Eager=0.2212ms (EXA=4.08x)
+  vs bitsandbytes_nf4         | Graph=0.0993ms (  242.4 GB/s, EXA=3.13x)       | Eager=0.1925ms (EXA=3.55x)
+  vs cublas_fp16_linear       | Graph=0.0758ms ( 1191.6 GB/s, EXA=2.39x)       | Eager=0.0922ms (EXA=1.70x)
+
+====================================================================================================================
+SWEEP COMPLETE | BEST EXAFORGE PURE-SILICON (CUDA GRAPH): 597.9 GB/s (36.0% of 1658.7 GB/s Roofline)
+  Geomean Speedup (CUDA-Graphed Pure Silicon): {'aten_tinygemm_int4': 1.351, 'torchao_int4_eager': 1.201, 'torchao_int4_compile': 1.067, 'bitsandbytes_nf4': 2.064, 'cublas_fp16_linear': 2.153}
+  Geomean Speedup (Eager Single-Call):         {'aten_tinygemm_int4': 1.229, 'torchao_int4_eager': 5.357, 'torchao_int4_compile': 6.664, 'bitsandbytes_nf4': 4.688, 'cublas_fp16_linear': 2.157}
+Saved to: data/datacenter_int4_sweep_nvidia_a100_sxm4_80gb.json
+====================================================================================================================
+[4/5] Running E2E 8-Layer MoE+INT4 Decoder (including CUDA Graphs vs torch.compile reduce-overhead)...
+==============================================================================================
+EXAFORGE END-TO-END DEMO: 8-Layer MoE + INT4 Transformer Decode (NVIDIA A100-SXM4-80GB)
+==============================================================================================
+Model built: 8 layers | 1.66B INT4 params | 865.6 MB VRAM
+exaforge.accelerate(model): replaced 104 modules (safe fallback on 0 non-target ops)
+[Batch M=1] Acc=PASS (cos=1.000000, max_abs=9.77e-04) | Eager=77.38ms (12.9) | Compile=11.23ms (89.0) | CompileCG=10.50ms (95.2 tok/s) | EXAFORGE=11.47ms (87.2) | EXAFORGE+CG=1.91ms (522.8 tok/s -> 5.49x vs best compile / 40.45x vs eager)
+[Batch M=4] Acc=PASS (cos=1.000000, max_abs=9.77e-04) | Eager=78.78ms (50.8) | Compile=13.05ms (306.5) | CompileCG=11.69ms (342.0 tok/s) | EXAFORGE=11.75ms (340.3) | EXAFORGE+CG=2.20ms (1819.4 tok/s -> 5.32x vs best compile / 35.84x vs eager)
+==============================================================================================
+Saved audited E2E MoE+INT4 benchmark to: data/e2e_cg_nvidia_a100_sxm4_80gb.json
+==============================================================================================
+[5/5] Packaging audited datacenter results...
+updating: datacenter_int4_sweep_nvidia_a100_sxm4_80gb.json (deflated 90%)
+updating: e2e_cg_nvidia_a100_sxm4_80gb.json (deflated 71%)
+updating: hardware_profile.json (deflated 30%)
+updating: phase1_run.log

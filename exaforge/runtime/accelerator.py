@@ -22,8 +22,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 # Verified elite kernel registry (matches scripts/reproduce_all.py)
 ELITE_KERNEL_PATHS: dict[str, tuple[str, str, str]] = {
     "fused_int4_dequant_gemv": (
-        "fused_int4_dequant_gemv_g025_i3",
-        "data/generated/fused_int4_dequant_gemv/fused_int4_mma_g025_i3.py",
+        "fused_int4_dequant_gemv_g029_i3",
+        "data/generated/fused_int4_dequant_gemv/fused_int4_marlin_killer_g029_i3.py",
         "CUDA C++/PTX (NVRTC)",
     ),
     "fused_moe_router_topk": (
