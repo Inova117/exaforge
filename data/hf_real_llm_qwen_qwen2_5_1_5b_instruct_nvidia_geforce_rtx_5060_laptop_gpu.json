@@ -1,0 +1,141 @@
+{
+  "schema_version": "exaforge_hf_real_llm_v1",
+  "generated_at_utc": "2026-12-01T00:53:19.286609+00:00",
+  "model_id": "Qwen/Qwen2.5-1.5B-Instruct",
+  "gpu_name": "NVIDIA GeForce RTX 5060 Laptop GPU",
+  "compute_capability": "12.0",
+  "batch_size": 1,
+  "max_new_tokens": 128,
+  "group_size": 128,
+  "exaforge_cg_speedups": {
+    "vs_hf_fp16_eager": 2.589,
+    "vs_hf_fp16_cudagraph": 2.385,
+    "vs_bnb_nf4_eager": 2.737,
+    "vs_bnb_nf4_cudagraph": 1.411,
+    "vs_torchao_int4_eager": 2.426,
+    "vs_torchao_int4_cudagraph": 1.027
+  },
+  "backends": {
+    "hf_fp16": {
+      "vram_mb": 2945.3,
+      "perplexity": 39.0585,
+      "logit_cosine_vs_fp16": 1.0,
+      "eager": {
+        "prompt_tokens": 28,
+        "generated_tokens": 128,
+        "ttft_ms": 17.59,
+        "decode_total_ms": 2503.45,
+        "tpot_ms": 19.712,
+        "decode_tok_per_sec": 50.73,
+        "cudagraph_active": false,
+        "cudagraph_error": null
+      },
+      "cudagraph": {
+        "prompt_tokens": 28,
+        "generated_tokens": 128,
+        "ttft_ms": 15.59,
+        "decode_total_ms": 2306.22,
+        "tpot_ms": 18.159,
+        "decode_tok_per_sec": 55.07,
+        "cudagraph_active": true,
+        "cudagraph_error": null
+      },
+      "sample_output": " \n- INT4 quantization reduces the number of bits required to represent weights, leading to faster memory access and lower latency.\n- INT4 quantization uses fewer memory bandwidth and cache misses, reducing the time spent on memory operations.\n- INT4 quantization allows for more efficient use of GPU resources, enabling "
+    },
+    "exaforge_int4": {
+      "vram_mb": 1172.2,
+      "acceleration_report": {
+        "replaced_layers": 196,
+        "replaced_rmsnorms": 57,
+        "skipped_layers": 1,
+        "original_weight_mb": 2499.0,
+        "quantized_weight_mb": 663.8,
+        "compression_ratio": 3.76,
+        "group_size": 128,
+        "skipped_names": [
+          "lm_head"
+        ]
+      },
+      "perplexity": 45.2967,
+      "ppl_delta_vs_fp16": 6.2382,
+      "logit_cosine_vs_fp16": 0.975327,
+      "last_token_top1_match_fp16": true,
+      "cudagraph_exact_token_match": true,
+      "eager": {
+        "prompt_tokens": 28,
+        "generated_tokens": 128,
+        "ttft_ms": 145.98,
+        "decode_total_ms": 1908.83,
+        "tpot_ms": 15.03,
+        "decode_tok_per_sec": 66.53,
+        "cudagraph_active": false,
+        "cudagraph_error": null
+      },
+      "cudagraph": {
+        "prompt_tokens": 28,
+        "generated_tokens": 128,
+        "ttft_ms": 154.76,
+        "decode_total_ms": 967.07,
+        "tpot_ms": 7.615,
+        "decode_tok_per_sec": 131.32,
+        "cudagraph_active": true,
+        "cudagraph_error": null
+      },
+      "sample_output": " 1) INT4 quantization reduces the number of bits required to represent weights, thereby decreasing the amount of memory needed; 2) This reduction in memory usage allows for faster weight updates during decoding; 3) Additionally, INT4 quantization enables more efficient memory access patterns, leading to faster data tra"
+    },
+    "hf_bitsandbytes_nf4": {
+      "available": true,
+      "vram_mb": 1137.1,
+      "perplexity": 43.8719,
+      "ppl_delta_vs_fp16": 4.8134,
+      "logit_cosine_vs_fp16": 0.988587,
+      "eager": {
+        "prompt_tokens": 28,
+        "generated_tokens": 128,
+        "ttft_ms": 24.49,
+        "decode_total_ms": 2646.73,
+        "tpot_ms": 20.84,
+        "decode_tok_per_sec": 47.98,
+        "cudagraph_active": false,
+        "cudagraph_error": null
+      },
+      "cudagraph": {
+        "prompt_tokens": 28,
+        "generated_tokens": 128,
+        "ttft_ms": 26.45,
+        "decode_total_ms": 1364.12,
+        "tpot_ms": 10.741,
+        "decode_tok_per_sec": 93.1,
+        "cudagraph_active": true,
+        "cudagraph_error": null
+      }
+    },
+    "hf_torchao_int4": {
+      "available": true,
+      "vram_mb": 1496.6,
+      "perplexity": 51.5812,
+      "ppl_delta_vs_fp16": 12.5227,
+      "logit_cosine_vs_fp16": 0.968268,
+      "eager": {
+        "prompt_tokens": 28,
+        "generated_tokens": 128,
+        "ttft_ms": 24.26,
+        "decode_total_ms": 2346.67,
+        "tpot_ms": 18.478,
+        "decode_tok_per_sec": 54.12,
+        "cudagraph_active": false,
+        "cudagraph_error": null
+      },
+      "cudagraph": {
+        "prompt_tokens": 28,
+        "generated_tokens": 128,
+        "ttft_ms": 22.59,
+        "decode_total_ms": 992.96,
+        "tpot_ms": 7.819,
+        "decode_tok_per_sec": 127.9,
+        "cudagraph_active": true,
+        "cudagraph_error": null
+      }
+    }
+  }
+}

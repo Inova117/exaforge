@@ -137,7 +137,7 @@ __device__ __forceinline__ void process_chunk_lop3_mma(
 }
 
 // ============================================================================
-// KERNEL A: Fast Non-Persistent In-CTA Split-K (<=60 regs, 0 spill)
+// KERNEL A: Fast Non-Persistent In-CTA Split-K (<=60 regs, 0 spill, optional fused bias)
 // ============================================================================
 template <int SPLIT_K>
 __device__ __forceinline__ void int4_lop3_mma_splitk_core(
@@ -145,6 +145,7 @@ __device__ __forceinline__ void int4_lop3_mma_splitk_core(
     const u8* __restrict__ QW,
     const half* __restrict__ SC,
     const half* __restrict__ ZP,
+    const half* __restrict__ BIAS,
     half* __restrict__ OUT,
     int M, int N, int K, int G
 ) {
@@ -228,13 +229,14 @@ __device__ __forceinline__ void int4_lop3_mma_splitk_core(
             float sum = 0.0f;
             #pragma unroll
             for (int sk = 0; sk < SPLIT_K; ++sk) sum += s_reduce[sk][r_local][m_local];
+            if (BIAS != nullptr) sum += __half2float(__ldg(BIAS + n_out));
             OUT[(size_t)m_local * N + n_out] = __float2half(sum);
         }
     }
 }
 
 // ============================================================================
-// KERNEL B: Persistent 128B Burst LOP3-MMA (<=62 regs, 0 spill)
+// KERNEL B: Persistent 128B Burst LOP3-MMA (<=62 regs, 0 spill, optional fused bias)
 // ============================================================================
 template <int SPLIT_K>
 __device__ __forceinline__ void int4_lop3_mma_128b_pers_core(
@@ -242,6 +244,7 @@ __device__ __forceinline__ void int4_lop3_mma_128b_pers_core(
     const u8* __restrict__ QW,
     const half* __restrict__ SC,
     const half* __restrict__ ZP,
+    const half* __restrict__ BIAS,
     half* __restrict__ OUT,
     int M, int N, int K, int G
 ) {
@@ -326,6 +329,7 @@ __device__ __forceinline__ void int4_lop3_mma_128b_pers_core(
                 float sum = 0.0f;
                 #pragma unroll
                 for (int sk = 0; sk < SPLIT_K; ++sk) sum += s_reduce[sk][r_local][m_local];
+                if (BIAS != nullptr) sum += __half2float(__ldg(BIAS + n_out));
                 OUT[(size_t)m_local * N + n_out] = __float2half(sum);
             }
         }
@@ -479,22 +483,37 @@ __device__ __forceinline__ void int4_lop3_mma_global_splitk_core(
 extern "C" __global__ void int4_lop3_sk8(
     const half* X, const u8* QW, const half* SC, const half* ZP, half* OUT,
     int M, int N, int K, int G
-) { int4_lop3_mma_splitk_core<8>(X, QW, SC, ZP, OUT, M, N, K, G); }
+) { int4_lop3_mma_splitk_core<8>(X, QW, SC, ZP, nullptr, OUT, M, N, K, G); }
+
+extern "C" __global__ void int4_lop3_sk8_bias(
+    const half* X, const u8* QW, const half* SC, const half* ZP, const half* BIAS, half* OUT,
+    int M, int N, int K, int G
+) { int4_lop3_mma_splitk_core<8>(X, QW, SC, ZP, BIAS, OUT, M, N, K, G); }
 
 extern "C" __global__ void int4_lop3_sk4(
     const half* X, const u8* QW, const half* SC, const half* ZP, half* OUT,
     int M, int N, int K, int G
-) { int4_lop3_mma_splitk_core<4>(X, QW, SC, ZP, OUT, M, N, K, G); }
+) { int4_lop3_mma_splitk_core<4>(X, QW, SC, ZP, nullptr, OUT, M, N, K, G); }
+
+extern "C" __global__ void int4_lop3_sk4_bias(
+    const half* X, const u8* QW, const half* SC, const half* ZP, const half* BIAS, half* OUT,
+    int M, int N, int K, int G
+) { int4_lop3_mma_splitk_core<4>(X, QW, SC, ZP, BIAS, OUT, M, N, K, G); }
 
 extern "C" __global__ void int4_lop3_sk2_pers(
     const half* X, const u8* QW, const half* SC, const half* ZP, half* OUT,
     int M, int N, int K, int G
-) { int4_lop3_mma_128b_pers_core<2>(X, QW, SC, ZP, OUT, M, N, K, G); }
+) { int4_lop3_mma_128b_pers_core<2>(X, QW, SC, ZP, nullptr, OUT, M, N, K, G); }
+
+extern "C" __global__ void int4_lop3_sk2_pers_bias(
+    const half* X, const u8* QW, const half* SC, const half* ZP, const half* BIAS, half* OUT,
+    int M, int N, int K, int G
+) { int4_lop3_mma_128b_pers_core<2>(X, QW, SC, ZP, BIAS, OUT, M, N, K, G); }
 
 extern "C" __global__ void int4_lop3_sk4_pers(
     const half* X, const u8* QW, const half* SC, const half* ZP, half* OUT,
     int M, int N, int K, int G
-) { int4_lop3_mma_128b_pers_core<4>(X, QW, SC, ZP, OUT, M, N, K, G); }
+) { int4_lop3_mma_128b_pers_core<4>(X, QW, SC, ZP, nullptr, OUT, M, N, K, G); }
 
 extern "C" __global__ void int4_lop3_gsk_in2(
     const half* X, const u8* QW, const half* SC, const half* ZP, half* OUT,
@@ -578,7 +597,7 @@ def _get_workspace(device: torch.device, num_tiles: int) -> tuple[torch.Tensor, 
     return _WS_CACHE[device]
 
 
-def run_kernel(x, qweight, scales, zeros, group_size: int):
+def run_kernel(x, qweight, scales, zeros, group_size: int, bias=None):
     x_c = x if x.is_contiguous() else x.contiguous()
     qw_c = qweight if qweight.is_contiguous() else qweight.contiguous()
     sc_c = scales if scales.is_contiguous() else scales.contiguous()
@@ -590,25 +609,36 @@ def run_kernel(x, qweight, scales, zeros, group_size: int):
     if (K & 127) == 0 and group_size >= 128 and (group_size & 127) == 0 and 1 <= M <= 8:
         num_tiles = (N + 15) // 16
         _get_fn("int4_lop3_sk8")  # ensure _NUM_SMS initialized
+        has_bias = bias is not None
+        b_c = (bias if bias.is_contiguous() else bias.contiguous()) if has_bias else None
+
         # Empirical cross-silicon winner (verified on 108-SM A100-SXM4-80GB & 26-SM Blackwell):
-        # On high-SM datacenter GPUs (>=64 SMs), non-persistent In-CTA Split-K=8 with 128B dual-load
-        # LOP3-MMA achieves zero atomic overhead and beats tinygemm (1.35x) & compiled torchao (1.07x)!
         if _NUM_SMS >= 64 and K >= 2048:
-            fn = _get_fn("int4_lop3_sk8")
-            fn((num_tiles,), (256,), x_c, qw_c, sc_c, zp_c, out, M, N, K, group_size)
+            if has_bias:
+                _get_fn("int4_lop3_sk8_bias")((num_tiles,), (256,), x_c, qw_c, sc_c, zp_c, b_c, out, M, N, K, group_size)
+            else:
+                _get_fn("int4_lop3_sk8")((num_tiles,), (256,), x_c, qw_c, sc_c, zp_c, out, M, N, K, group_size)
         elif num_tiles > _NUM_SMS * 12 and K >= 2048:
-            fn = _get_fn("int4_lop3_sk2_pers")
             grid_x = min(num_tiles, _NUM_SMS * 16)
-            fn((grid_x,), (64,), x_c, qw_c, sc_c, zp_c, out, M, N, K, group_size)
-        elif K >= 2048:
-            fn = _get_fn("int4_lop3_sk8")
-            fn((num_tiles,), (256,), x_c, qw_c, sc_c, zp_c, out, M, N, K, group_size)
+            if has_bias:
+                _get_fn("int4_lop3_sk2_pers_bias")((grid_x,), (64,), x_c, qw_c, sc_c, zp_c, b_c, out, M, N, K, group_size)
+            else:
+                _get_fn("int4_lop3_sk2_pers")((grid_x,), (64,), x_c, qw_c, sc_c, zp_c, out, M, N, K, group_size)
+        elif K >= 1024:
+            if has_bias:
+                _get_fn("int4_lop3_sk8_bias")((num_tiles,), (256,), x_c, qw_c, sc_c, zp_c, b_c, out, M, N, K, group_size)
+            else:
+                _get_fn("int4_lop3_sk8")((num_tiles,), (256,), x_c, qw_c, sc_c, zp_c, out, M, N, K, group_size)
         else:
-            fn = _get_fn("int4_lop3_sk4")
-            fn((num_tiles,), (128,), x_c, qw_c, sc_c, zp_c, out, M, N, K, group_size)
+            if has_bias:
+                _get_fn("int4_lop3_sk4_bias")((num_tiles,), (128,), x_c, qw_c, sc_c, zp_c, b_c, out, M, N, K, group_size)
+            else:
+                _get_fn("int4_lop3_sk4")((num_tiles,), (128,), x_c, qw_c, sc_c, zp_c, out, M, N, K, group_size)
     else:
         warps_per_block = 4
         grid_x = (N + warps_per_block - 1) // warps_per_block
         fn = _get_fn("int4_gemv_generic")
         fn((grid_x, M), (warps_per_block * 32,), x_c, qw_c, sc_c, zp_c, out, M, N, K, group_size)
+        if bias is not None:
+            out.add_(bias)
     return out

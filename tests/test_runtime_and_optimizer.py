@@ -81,6 +81,46 @@ def test_accelerate_replacement_fallback_and_accuracy() -> None:
     assert torch.equal(cg_idx2.to(torch.int64), fast_idx.to(torch.int64))
 
 
+def test_accelerate_hf_quantize_and_decode_parity() -> None:
+    if not torch.cuda.is_available():
+        return
+    from exaforge.runtime.hf_accelerator import ExaforgeHFInt4Linear, accelerate_hf
+
+    class _MiniHF(nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.q_proj = nn.Linear(512, 512, bias=True, dtype=torch.float16, device="cuda")
+            self.down_proj = nn.Linear(512, 256, bias=False, dtype=torch.float16, device="cuda")
+            self.lm_head = nn.Linear(256, 128, bias=False, dtype=torch.float16, device="cuda")
+
+        def forward(self, x: torch.Tensor) -> torch.Tensor:
+            return self.lm_head(self.down_proj(self.q_proj(x)))
+
+    torch.manual_seed(11)
+    m = _MiniHF().eval()
+    x_dec = torch.randn(1, 1, 512, dtype=torch.float16, device="cuda") * 0.2
+    x_pre = torch.randn(1, 24, 512, dtype=torch.float16, device="cuda") * 0.2
+    with torch.no_grad():
+        ref_dec = m(x_dec)
+        ref_pre = m(x_pre)
+
+    m_acc, rep = accelerate_hf(m, group_size=128)
+    assert rep.replaced_layers == 2
+    assert rep.skipped_layers == 1
+    assert isinstance(m_acc.q_proj, ExaforgeHFInt4Linear)
+    assert isinstance(m_acc.lm_head, nn.Linear)
+
+    with torch.no_grad():
+        out_dec = m_acc(x_dec)
+        out_pre = m_acc(x_pre)
+        torch.cuda.synchronize()
+
+    cos_dec = float(torch.nn.functional.cosine_similarity(out_dec.float().flatten(), ref_dec.float().flatten(), dim=0))
+    cos_pre = float(torch.nn.functional.cosine_similarity(out_pre.float().flatten(), ref_pre.float().flatten(), dim=0))
+    assert cos_dec > 0.99, f"HF decode cosine too low: {cos_dec}"
+    assert cos_pre > 0.99, f"HF prefill cosine too low: {cos_pre}"
+
+
 def test_optimizer_has_zero_hardcoded_demo_templates() -> None:
     """Hostile-diligence guard: optimizer.py must never contain demo-specific generators."""
     opt_src = (REPO_ROOT / "exaforge" / "core" / "optimizer.py").read_text(encoding="utf-8")
