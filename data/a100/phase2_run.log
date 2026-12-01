@@ -1,0 +1,101 @@
+================================================================================
+EXAFORGE PHASE 2: REAL QWEN2.5-7B-INSTRUCT + 70B / vLLM MARLIN SHOWDOWN
+================================================================================
+name, compute_cap, memory.total [MiB], driver_version
+NVIDIA A100-SXM4-40GB, 8.0, 40960 MiB, 580.82.07
+[1/5] Setting up .venv...
+created virtual environment CPython3.13.16.final.0-64-x86_64 in 356ms
+  creator CPython3Posix(dest=/content/exaforge/.venv, clear=False, no_vcs_ignore=False, venv_redirect=None, global=False)
+  seeder FromAppData(download=False, pip=bundle, via=copy, app_data_dir=/root/.cache/virtualenv)
+    added seed packages: pip==26.3
+  activators BashActivator,CShellActivator,FishActivator,NushellActivator,PowerShellActivator,PythonActivator,XonshActivator
+  /content/exaforge/.venv/lib/python3.13/site-packages/setuptools/command/editable_wheel.py:352: BuildBackendWarning: Editable installation.
+  !!
+  
+          ********************************************************************************
+          Please be careful with folders in your working directory with the same
+          name as your package as they may take precedence during imports.
+          ********************************************************************************
+  
+  !!
+    with strategy, WheelFile(wheel_path, "w") as wheel_obj:
+[2/5] Best-effort install of vLLM Marlin kernel (separate check without clobbering cu128 torch)...
+[3/5] Running 7B/8B/70B Pure-Silicon Showdown (EXAFORGE vs vLLM Marlin / tinygemm / torchao / bnb / cuBLAS)...
+====================================================================================================================
+EXAFORGE PHASE 2 — 7B/8B/70B & vLLM MARLIN SHOWDOWN | NVIDIA A100-SXM4-40GB (108 SMs) | BW=1347.65 GB/s
+====================================================================================================================
+Qwen2.5-7B QKV       | EXA=0.0205ms ( 333.9GB/s,  24.8%RF) | Marlin=N/A                 | tinygemm= 290.4GB/s (1.15x)  | torchao= 303.5GB/s (1.10x)  | cuBLAS= 643.6GB/s (1.95x)
+Qwen2.5-7B FFN       | EXA=0.0502ms ( 719.7GB/s,  53.4%RF) | Marlin=N/A                 | tinygemm= 526.4GB/s (1.37x)  | torchao= 578.2GB/s (1.25x)  | cuBLAS= 968.2GB/s (2.80x)
+Llama-3-8B FFN       | EXA=0.0389ms ( 616.4GB/s,  45.7%RF) | Marlin=N/A                 | tinygemm= 509.2GB/s (1.21x)  | torchao= 600.5GB/s (1.03x)  | cuBLAS= 957.5GB/s (2.42x)
+Llama-3-8B FFN M=4   | EXA=0.0410ms ( 587.8GB/s,  43.6%RF) | Marlin=N/A                 | tinygemm= 435.3GB/s (1.35x)  | torchao= 534.3GB/s (1.10x)  | cuBLAS= 969.1GB/s (2.27x)
+Llama-3-70B Attn     | EXA=0.0584ms ( 611.4GB/s,  45.4%RF) | Marlin=N/A                 | tinygemm= 528.0GB/s (1.16x)  | torchao= 645.3GB/s (0.95x)  | cuBLAS= 971.1GB/s (2.37x)
+Llama-3-70B FFN      | EXA=0.1352ms ( 923.7GB/s,  68.5%RF) | Marlin=N/A                 | tinygemm= 725.8GB/s (1.27x)  | torchao= 991.3GB/s (0.93x)  | cuBLAS=1188.7GB/s (2.92x)
+Llama-3-70B FFN M=4  | EXA=0.1311ms ( 954.3GB/s,  70.8%RF) | Marlin=N/A                 | tinygemm= 714.3GB/s (1.34x)  | torchao= 836.6GB/s (1.14x)  | cuBLAS=1177.0GB/s (3.05x)
+====================================================================================================================
+7B/70B SHOWDOWN COMPLETE | PEAK EXAFORGE: 954.3 GB/s (70.8% of 1347.7 GB/s Roofline)
+  Geomean EXAFORGE Speedup (CUDA-Graphed Pure Silicon): {'aten_tinygemm_int4': 1.261, 'torchao_int4_compile': 1.065, 'bitsandbytes_nf4': 1.784, 'cublas_fp16_linear': 2.513}
+Saved to: data/marlin_70b_showdown_nvidia_a100_sxm4_40gb.json
+====================================================================================================================
+[4/5] Running REAL Open-Weight HuggingFace LLM Benchmark (Qwen/Qwen2.5-7B-Instruct, M=1 & M=4)...
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+====================================================================================================
+EXAFORGE PHASE 2 — REAL HUGGINGFACE LLM BENCHMARK
+Model: Qwen/Qwen2.5-7B-Instruct | GPU: NVIDIA A100-SXM4-40GB (sm_80) | Batch=1 | Tokens=128
+====================================================================================================
+
+[1/4] Loading Real HuggingFace FP16 baseline...
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Fetching 4 files:   0%|          | 0/4 [00:00<?, ?it/s]Fetching 4 files:  25%|██▌       | 1/4 [00:42<02:08, 42.95s/it]Fetching 4 files: 100%|██████████| 4/4 [00:42<00:00, 10.74s/it]
+Loading weights:   0%|          | 0/339 [00:00<?, ?it/s]Loading weights:   0%|          | 1/339 [00:00<01:30,  3.72it/s]Loading weights:  12%|█▏        | 40/339 [00:00<00:02, 122.49it/s]Loading weights:  19%|█▉        | 64/339 [00:00<00:01, 144.95it/s]Loading weights:  26%|██▌       | 88/339 [00:00<00:01, 165.42it/s]Loading weights:  32%|███▏      | 107/339 [00:00<00:01, 166.80it/s]Loading weights:  37%|███▋      | 126/339 [00:00<00:01, 166.04it/s]Loading weights:  44%|████▎     | 148/339 [00:00<00:01, 175.85it/s]Loading weights:  51%|█████     | 172/339 [00:01<00:00, 185.61it/s]Loading weights:  57%|█████▋    | 192/339 [00:01<00:00, 187.33it/s]Loading weights:  63%|██████▎   | 212/339 [00:01<00:00, 177.44it/s]Loading weights:  68%|██████▊   | 232/339 [00:01<00:00, 169.09it/s]Loading weights:  76%|███████▌  | 256/339 [00:01<00:00, 179.23it/s]Loading weights:  83%|████████▎ | 280/339 [00:01<00:00, 181.81it/s]Loading weights:  90%|████████▉ | 304/339 [00:01<00:00, 189.15it/s]Loading weights:  97%|█████████▋| 328/339 [00:01<00:00, 181.96it/s]Loading weights: 100%|██████████| 339/339 [00:01<00:00, 171.26it/s]
+/content/exaforge/.venv/lib/python3.13/site-packages/torch/nn/modules/module.py:1790: FutureWarning: `past_key_values` is deprecated and will be removed in version 5.40.0 for `Qwen2ForCausalLM.forward`. Use `cache` instead.
+  return forward_call(*args, **kwargs)
+  HF FP16      | VRAM=14568.6 MB | PPL=27.389 | Eager=  26.1 tok/s (38.24ms) | CG=  66.9 tok/s (14.96ms, active=True)
+
+[2/4] Accelerating real weights with exaforge.accelerate_hf(model, group_size=128)...
+/content/exaforge/.venv/lib/python3.13/site-packages/torch/nn/modules/module.py:1790: FutureWarning: `past_key_values` is deprecated and will be removed in version 5.40.0 for `Qwen2ForCausalLM.forward`. Use `cache` instead.
+  return forward_call(*args, **kwargs)
+  EXAFORGE INT4| VRAM= 5470.1 MB (196 layers) | PPL=26.749 (Δ=-0.640, cos=0.94111) | Eager=  24.2 tok/s | CG= 140.8 tok/s (7.10ms, active=True, exact=True)
+
+[3/4] Benchmarking HuggingFace bitsandbytes 4-bit NF4...
+Loading weights:   0%|          | 0/339 [00:00<?, ?it/s]Loading weights:   0%|          | 1/339 [00:00<01:34,  3.58it/s]Loading weights:   1%|          | 2/339 [00:00<01:33,  3.61it/s]Loading weights:   2%|▏         | 6/339 [00:00<00:28, 11.57it/s]Loading weights:   5%|▌         | 18/339 [00:00<00:09, 35.42it/s]Loading weights:   9%|▉         | 30/339 [00:00<00:05, 52.65it/s]Loading weights:  12%|█▏        | 42/339 [00:01<00:04, 64.73it/s]Loading weights:  16%|█▌        | 54/339 [00:01<00:03, 73.36it/s]Loading weights:  19%|█▉        | 66/339 [00:01<00:03, 79.04it/s]Loading weights:  23%|██▎       | 78/339 [00:01<00:03, 83.42it/s]Loading weights:  27%|██▋       | 90/339 [00:01<00:02, 86.49it/s]Loading weights:  30%|███       | 102/339 [00:01<00:02, 88.33it/s]Loading weights:  34%|███▎      | 114/339 [00:01<00:02, 89.86it/s]Loading weights:  37%|███▋      | 126/339 [00:01<00:02, 91.08it/s]Loading weights:  41%|████      | 138/339 [00:02<00:02, 91.67it/s]Loading weights:  44%|████▍     | 150/339 [00:02<00:02, 92.12it/s]Loading weights:  48%|████▊     | 162/339 [00:02<00:01, 92.68it/s]Loading weights:  51%|█████▏    | 174/339 [00:02<00:01, 93.07it/s]Loading weights:  55%|█████▍    | 186/339 [00:02<00:01, 93.21it/s]Loading weights:  58%|█████▊    | 198/339 [00:02<00:01, 93.25it/s]Loading weights:  62%|██████▏   | 210/339 [00:02<00:01, 92.92it/s]Loading weights:  65%|██████▌   | 222/339 [00:02<00:01, 92.90it/s]Loading weights:  69%|██████▉   | 234/339 [00:03<00:01, 92.58it/s]Loading weights:  73%|███████▎  | 246/339 [00:03<00:01, 92.62it/s]Loading weights:  76%|███████▌  | 258/339 [00:03<00:00, 92.48it/s]Loading weights:  80%|███████▉  | 270/339 [00:03<00:00, 92.60it/s]Loading weights:  83%|████████▎ | 282/339 [00:03<00:00, 92.57it/s]Loading weights:  87%|████████▋ | 294/339 [00:03<00:00, 92.70it/s]Loading weights:  90%|█████████ | 306/339 [00:03<00:00, 92.76it/s]Loading weights:  94%|█████████▍| 318/339 [00:04<00:00, 92.78it/s]Loading weights:  97%|█████████▋| 330/339 [00:04<00:00, 92.85it/s]Loading weights: 100%|██████████| 339/339 [00:04<00:00, 81.27it/s]
+  bnb NF4      | VRAM= 5338.7 MB | PPL=28.678 (Δ=+1.289, cos=0.97187) | Eager=  16.7 tok/s | CG=  83.8 tok/s (active=True)
+
+[4/4] Benchmarking HuggingFace torchao INT4 (tile_packed_to_4d)...
+Loading weights:   0%|          | 0/339 [00:00<?, ?it/s]Loading weights: 100%|██████████| 339/339 [00:00<00:00, 5573.62it/s]
+  torchao INT4 | VRAM= 5075.0 MB | PPL=29.466 (Δ=+2.077, cos=0.93953) | Eager=  17.9 tok/s | CG= 119.1 tok/s (active=True)
+
+====================================================================================================
+REAL LLM SUMMARY (Qwen/Qwen2.5-7B-Instruct on NVIDIA A100-SXM4-40GB): EXAFORGE+CG = 140.8 tok/s
+  Speedups: {'vs_hf_fp16_eager': 5.384, 'vs_hf_fp16_cudagraph': 2.106, 'vs_bnb_nf4_eager': 8.431, 'vs_bnb_nf4_cudagraph': 1.68, 'vs_torchao_int4_eager': 7.879, 'vs_torchao_int4_cudagraph': 1.182}
+  EXAFORGE Sample: ' 1. INT4 quantization reduces the number of bits used to represent weights, thereby reducing memory bandwidth requirements and storage needs.\n2. Reduced memory bandwidth and storage requirements lead to faster data acces'
+  Saved to: data/hf_real_llm_qwen25_7b_m1_nvidia_a100_sxm4_40gb.json
+====================================================================================================
+====================================================================================================
+EXAFORGE PHASE 2 — REAL HUGGINGFACE LLM BENCHMARK
+Model: Qwen/Qwen2.5-7B-Instruct | GPU: NVIDIA A100-SXM4-40GB (sm_80) | Batch=4 | Tokens=128
+====================================================================================================
+
+[1/4] Loading Real HuggingFace FP16 baseline...
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Loading weights:   0%|          | 0/339 [00:00<?, ?it/s]Loading weights:   0%|          | 1/339 [00:00<02:28,  2.28it/s]Loading weights:  19%|█▉        | 64/339 [00:00<00:01, 141.76it/s]Loading weights:  27%|██▋       | 91/339 [00:00<00:01, 148.65it/s]Loading weights:  33%|███▎      | 113/339 [00:00<00:01, 161.12it/s]Loading weights:  40%|████      | 136/339 [00:00<00:01, 172.13it/s]Loading weights:  47%|████▋     | 160/339 [00:01<00:01, 170.72it/s]Loading weights:  54%|█████▍    | 184/339 [00:01<00:00, 171.53it/s]Loading weights:  61%|██████▏   | 208/339 [00:01<00:00, 177.83it/s]Loading weights:  68%|██████▊   | 232/339 [00:01<00:00, 174.40it/s]Loading weights:  75%|███████▍  | 253/339 [00:01<00:00, 182.96it/s]Loading weights:  81%|████████  | 273/339 [00:01<00:00, 180.89it/s]Loading weights:  86%|████████▋ | 293/339 [00:01<00:00, 172.81it/s]Loading weights:  93%|█████████▎| 316/339 [00:01<00:00, 175.03it/s]Loading weights: 100%|██████████| 339/339 [00:02<00:00, 164.39it/s]
+/content/exaforge/.venv/lib/python3.13/site-packages/torch/nn/modules/module.py:1790: FutureWarning: `past_key_values` is deprecated and will be removed in version 5.40.0 for `Qwen2ForCausalLM.forward`. Use `cache` instead.
+  return forward_call(*args, **kwargs)
+  HF FP16      | VRAM=14568.6 MB | PPL=27.389 | Eager= 102.1 tok/s (39.19ms) | CG= 259.7 tok/s (15.40ms, active=True)
+
+[2/4] Accelerating real weights with exaforge.accelerate_hf(model, group_size=128)...
+/content/exaforge/.venv/lib/python3.13/site-packages/torch/nn/modules/module.py:1790: FutureWarning: `past_key_values` is deprecated and will be removed in version 5.40.0 for `Qwen2ForCausalLM.forward`. Use `cache` instead.
+  return forward_call(*args, **kwargs)
+  EXAFORGE INT4| VRAM= 5470.1 MB (196 layers) | PPL=26.749 (Δ=-0.640, cos=0.94111) | Eager=  96.8 tok/s | CG= 536.5 tok/s (7.46ms, active=True, exact=True)
+
+====================================================================================================
+REAL LLM SUMMARY (Qwen/Qwen2.5-7B-Instruct on NVIDIA A100-SXM4-40GB): EXAFORGE+CG = 536.5 tok/s
+  Speedups: {'vs_hf_fp16_eager': 5.256, 'vs_hf_fp16_cudagraph': 2.066}
+  EXAFORGE Sample: ' 1. INT4 quantization reduces the number of bits used to represent weights, thereby reducing memory bandwidth requirements and storage needs.\n2. Reduced memory bandwidth and storage requirements lead to faster data acces'
+  Saved to: data/hf_real_llm_qwen25_7b_m4_nvidia_a100_sxm4_40gb.json
+====================================================================================================
+[5/5] Packaging audited Phase 2 datacenter results...
+  adding: marlin_70b_showdown_nvidia_a100_sxm4_40gb.json (deflated 86%)
+  adding: hf_real_llm_qwen25_7b_m1_nvidia_a100_sxm4_40gb.json (deflated 72%)
+  adding: hf_real_llm_qwen25_7b_m4_nvidia_a100_sxm4_40gb.json (deflated 64%)
+  adding: hardware_profile.json (deflated 31%)
+  adding: phase2_run.log

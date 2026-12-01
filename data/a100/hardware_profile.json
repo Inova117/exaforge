@@ -1,10 +1,10 @@
 {
-  "device_name": "NVIDIA A100-SXM4-80GB",
+  "device_name": "NVIDIA A100-SXM4-40GB",
   "compute_capability": "8.0",
-  "vram_gb": 79.25,
-  "measured_bw_gb_s": 1658.72,
-  "measured_fp16_tflops": 251.85,
-  "measured_tf32_tflops": 126.28,
-  "ridge_point_fp16": 151.83,
-  "measured_at": "2026-12-01T00:34:48.559796+00:00"
+  "vram_gb": 39.49,
+  "measured_bw_gb_s": 1347.65,
+  "measured_fp16_tflops": 210.61,
+  "measured_tf32_tflops": 105.34,
+  "ridge_point_fp16": 156.28,
+  "measured_at": "2026-12-01T01:05:26.026444+00:00"
 }

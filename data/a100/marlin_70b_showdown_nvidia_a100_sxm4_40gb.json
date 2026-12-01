@@ -1,0 +1,487 @@
+{
+  "schema_version": "exaforge_marlin_70b_showdown_v1",
+  "generated_at_utc": "2026-12-01T01:05:38.946455+00:00",
+  "hardware_profile": {
+    "device_name": "NVIDIA A100-SXM4-40GB",
+    "compute_capability": "8.0",
+    "vram_gb": 39.49,
+    "measured_bw_gb_s": 1347.65,
+    "measured_fp16_tflops": 210.61,
+    "measured_tf32_tflops": 105.34,
+    "ridge_point_fp16": 156.28,
+    "measured_at": "2026-12-01T01:05:26.026444+00:00"
+  },
+  "num_sms": 108,
+  "peak_exaforge_bw_gb_s": 954.26,
+  "peak_exaforge_rf_pct": 70.81,
+  "geomean_exaforge_speedup_vs": {
+    "aten_tinygemm_int4": 1.261,
+    "torchao_int4_compile": 1.065,
+    "bitsandbytes_nf4": 1.784,
+    "cublas_fp16_linear": 2.513
+  },
+  "shapes": [
+    {
+      "spec": {
+        "label": "Qwen2.5-7B QKV",
+        "M": 1,
+        "N": 3584,
+        "K": 3584,
+        "G": 128
+      },
+      "int4_bytes": 6838272,
+      "physics_floor_ms": 0.00507,
+      "best_exaforge_kernel": "exaforge_g29_sk8",
+      "best_exaforge": {
+        "available": true,
+        "graph_ms": 0.02048,
+        "bw_gb_s": 333.9,
+        "roofline_pct": 24.78
+      },
+      "backends": {
+        "exaforge_g29_sk8": {
+          "available": true,
+          "graph_ms": 0.02048,
+          "bw_gb_s": 333.9,
+          "roofline_pct": 24.78
+        },
+        "exaforge_g29_sk2_pers": {
+          "available": true,
+          "graph_ms": 0.02867,
+          "bw_gb_s": 238.52,
+          "roofline_pct": 17.7
+        },
+        "vllm_marlin_int4": {
+          "available": false,
+          "error": "ModuleNotFoundError(\"No module named 'requests'\")"
+        },
+        "aten_tinygemm_int4": {
+          "available": true,
+          "graph_ms": 0.02355,
+          "bw_gb_s": 290.37,
+          "roofline_pct": 21.55
+        },
+        "torchao_int4_compile": {
+          "available": true,
+          "graph_ms": 0.02253,
+          "bw_gb_s": 303.52,
+          "roofline_pct": 22.52
+        },
+        "bitsandbytes_nf4": {
+          "available": true,
+          "graph_ms": 0.02662,
+          "bw_gb_s": 256.88,
+          "roofline_pct": 19.06
+        },
+        "cublas_fp16_linear": {
+          "available": true,
+          "graph_ms": 0.03994,
+          "bw_gb_s": 643.58,
+          "roofline_pct": 47.76
+        }
+      },
+      "exaforge_speedup_vs": {
+        "aten_tinygemm_int4": 1.15,
+        "torchao_int4_compile": 1.1,
+        "bitsandbytes_nf4": 1.3,
+        "cublas_fp16_linear": 1.95
+      }
+    },
+    {
+      "spec": {
+        "label": "Qwen2.5-7B FFN",
+        "M": 1,
+        "N": 18944,
+        "K": 3584,
+        "G": 128
+      },
+      "int4_bytes": 36114432,
+      "physics_floor_ms": 0.0268,
+      "best_exaforge_kernel": "exaforge_g29_sk8",
+      "best_exaforge": {
+        "available": true,
+        "graph_ms": 0.05018,
+        "bw_gb_s": 719.7,
+        "roofline_pct": 53.4
+      },
+      "backends": {
+        "exaforge_g29_sk8": {
+          "available": true,
+          "graph_ms": 0.05018,
+          "bw_gb_s": 719.7,
+          "roofline_pct": 53.4
+        },
+        "exaforge_g29_sk2_pers": {
+          "available": true,
+          "graph_ms": 0.05427,
+          "bw_gb_s": 665.46,
+          "roofline_pct": 49.38
+        },
+        "vllm_marlin_int4": {
+          "available": false,
+          "error": "ModuleNotFoundError(\"No module named 'requests'\")"
+        },
+        "aten_tinygemm_int4": {
+          "available": true,
+          "graph_ms": 0.06861,
+          "bw_gb_s": 526.37,
+          "roofline_pct": 39.06
+        },
+        "torchao_int4_compile": {
+          "available": true,
+          "graph_ms": 0.06246,
+          "bw_gb_s": 578.2,
+          "roofline_pct": 42.9
+        },
+        "bitsandbytes_nf4": {
+          "available": true,
+          "graph_ms": 0.08192,
+          "bw_gb_s": 440.85,
+          "roofline_pct": 32.71
+        },
+        "cublas_fp16_linear": {
+          "available": true,
+          "graph_ms": 0.14029,
+          "bw_gb_s": 968.25,
+          "roofline_pct": 71.85
+        }
+      },
+      "exaforge_speedup_vs": {
+        "aten_tinygemm_int4": 1.367,
+        "torchao_int4_compile": 1.245,
+        "bitsandbytes_nf4": 1.633,
+        "cublas_fp16_linear": 2.796
+      }
+    },
+    {
+      "spec": {
+        "label": "Llama-3-8B FFN",
+        "M": 1,
+        "N": 11008,
+        "K": 4096,
+        "G": 128
+      },
+      "int4_bytes": 23983616,
+      "physics_floor_ms": 0.0178,
+      "best_exaforge_kernel": "exaforge_g29_sk8",
+      "best_exaforge": {
+        "available": true,
+        "graph_ms": 0.03891,
+        "bw_gb_s": 616.39,
+        "roofline_pct": 45.74
+      },
+      "backends": {
+        "exaforge_g29_sk8": {
+          "available": true,
+          "graph_ms": 0.03891,
+          "bw_gb_s": 616.39,
+          "roofline_pct": 45.74
+        },
+        "exaforge_g29_sk2_pers": {
+          "available": true,
+          "graph_ms": 0.03994,
+          "bw_gb_s": 600.49,
+          "roofline_pct": 44.56
+        },
+        "vllm_marlin_int4": {
+          "available": false,
+          "error": "ModuleNotFoundError(\"No module named 'requests'\")"
+        },
+        "aten_tinygemm_int4": {
+          "available": true,
+          "graph_ms": 0.0471,
+          "bw_gb_s": 509.21,
+          "roofline_pct": 37.79
+        },
+        "torchao_int4_compile": {
+          "available": true,
+          "graph_ms": 0.03994,
+          "bw_gb_s": 600.49,
+          "roofline_pct": 44.56
+        },
+        "bitsandbytes_nf4": {
+          "available": true,
+          "graph_ms": 0.05632,
+          "bw_gb_s": 425.85,
+          "roofline_pct": 31.6
+        },
+        "cublas_fp16_linear": {
+          "available": true,
+          "graph_ms": 0.09421,
+          "bw_gb_s": 957.52,
+          "roofline_pct": 71.05
+        }
+      },
+      "exaforge_speedup_vs": {
+        "aten_tinygemm_int4": 1.21,
+        "torchao_int4_compile": 1.026,
+        "bitsandbytes_nf4": 1.447,
+        "cublas_fp16_linear": 2.421
+      }
+    },
+    {
+      "spec": {
+        "label": "Llama-3-8B FFN M=4",
+        "M": 4,
+        "N": 11008,
+        "K": 4096,
+        "G": 128
+      },
+      "int4_bytes": 24074240,
+      "physics_floor_ms": 0.01786,
+      "best_exaforge_kernel": "exaforge_g29_sk8",
+      "best_exaforge": {
+        "available": true,
+        "graph_ms": 0.04096,
+        "bw_gb_s": 587.75,
+        "roofline_pct": 43.61
+      },
+      "backends": {
+        "exaforge_g29_sk8": {
+          "available": true,
+          "graph_ms": 0.04096,
+          "bw_gb_s": 587.75,
+          "roofline_pct": 43.61
+        },
+        "exaforge_g29_sk2_pers": {
+          "available": true,
+          "graph_ms": 0.04198,
+          "bw_gb_s": 573.47,
+          "roofline_pct": 42.55
+        },
+        "vllm_marlin_int4": {
+          "available": false,
+          "error": "ModuleNotFoundError(\"No module named 'requests'\")"
+        },
+        "aten_tinygemm_int4": {
+          "available": true,
+          "graph_ms": 0.0553,
+          "bw_gb_s": 435.34,
+          "roofline_pct": 32.3
+        },
+        "torchao_int4_compile": {
+          "available": true,
+          "graph_ms": 0.04506,
+          "bw_gb_s": 534.27,
+          "roofline_pct": 39.64
+        },
+        "bitsandbytes_nf4": {
+          "available": true,
+          "graph_ms": 0.12493,
+          "bw_gb_s": 192.7,
+          "roofline_pct": 14.3
+        },
+        "cublas_fp16_linear": {
+          "available": true,
+          "graph_ms": 0.09318,
+          "bw_gb_s": 969.07,
+          "roofline_pct": 71.91
+        }
+      },
+      "exaforge_speedup_vs": {
+        "aten_tinygemm_int4": 1.35,
+        "torchao_int4_compile": 1.1,
+        "bitsandbytes_nf4": 3.05,
+        "cublas_fp16_linear": 2.275
+      }
+    },
+    {
+      "spec": {
+        "label": "Llama-3-70B Attn",
+        "M": 1,
+        "N": 8192,
+        "K": 8192,
+        "G": 128
+      },
+      "int4_bytes": 35684352,
+      "physics_floor_ms": 0.02648,
+      "best_exaforge_kernel": "exaforge_g29_sk8",
+      "best_exaforge": {
+        "available": true,
+        "graph_ms": 0.05837,
+        "bw_gb_s": 611.35,
+        "roofline_pct": 45.36
+      },
+      "backends": {
+        "exaforge_g29_sk8": {
+          "available": true,
+          "graph_ms": 0.05837,
+          "bw_gb_s": 611.35,
+          "roofline_pct": 45.36
+        },
+        "exaforge_g29_sk2_pers": {
+          "available": true,
+          "graph_ms": 0.06349,
+          "bw_gb_s": 562.05,
+          "roofline_pct": 41.71
+        },
+        "vllm_marlin_int4": {
+          "available": false,
+          "error": "ModuleNotFoundError(\"No module named 'requests'\")"
+        },
+        "aten_tinygemm_int4": {
+          "available": true,
+          "graph_ms": 0.06758,
+          "bw_gb_s": 528.03,
+          "roofline_pct": 39.18
+        },
+        "torchao_int4_compile": {
+          "available": true,
+          "graph_ms": 0.0553,
+          "bw_gb_s": 645.29,
+          "roofline_pct": 47.88
+        },
+        "bitsandbytes_nf4": {
+          "available": true,
+          "graph_ms": 0.07987,
+          "bw_gb_s": 446.78,
+          "roofline_pct": 33.15
+        },
+        "cublas_fp16_linear": {
+          "available": true,
+          "graph_ms": 0.13824,
+          "bw_gb_s": 971.14,
+          "roofline_pct": 72.06
+        }
+      },
+      "exaforge_speedup_vs": {
+        "aten_tinygemm_int4": 1.158,
+        "torchao_int4_compile": 0.947,
+        "bitsandbytes_nf4": 1.368,
+        "cublas_fp16_linear": 2.368
+      }
+    },
+    {
+      "spec": {
+        "label": "Llama-3-70B FFN",
+        "M": 1,
+        "N": 28672,
+        "K": 8192,
+        "G": 128
+      },
+      "int4_bytes": 124854272,
+      "physics_floor_ms": 0.09265,
+      "best_exaforge_kernel": "exaforge_g29_sk8",
+      "best_exaforge": {
+        "available": true,
+        "graph_ms": 0.13517,
+        "bw_gb_s": 923.68,
+        "roofline_pct": 68.54
+      },
+      "backends": {
+        "exaforge_g29_sk8": {
+          "available": true,
+          "graph_ms": 0.13517,
+          "bw_gb_s": 923.68,
+          "roofline_pct": 68.54
+        },
+        "exaforge_g29_sk2_pers": {
+          "available": true,
+          "graph_ms": 0.1577,
+          "bw_gb_s": 791.72,
+          "roofline_pct": 58.75
+        },
+        "vllm_marlin_int4": {
+          "available": false,
+          "error": "ModuleNotFoundError(\"No module named 'requests'\")"
+        },
+        "aten_tinygemm_int4": {
+          "available": true,
+          "graph_ms": 0.17203,
+          "bw_gb_s": 725.77,
+          "roofline_pct": 53.85
+        },
+        "torchao_int4_compile": {
+          "available": true,
+          "graph_ms": 0.12595,
+          "bw_gb_s": 991.3,
+          "roofline_pct": 73.56
+        },
+        "bitsandbytes_nf4": {
+          "available": true,
+          "graph_ms": 0.18125,
+          "bw_gb_s": 688.85,
+          "roofline_pct": 51.11
+        },
+        "cublas_fp16_linear": {
+          "available": true,
+          "graph_ms": 0.39526,
+          "bw_gb_s": 1188.68,
+          "roofline_pct": 88.2
+        }
+      },
+      "exaforge_speedup_vs": {
+        "aten_tinygemm_int4": 1.273,
+        "torchao_int4_compile": 0.932,
+        "bitsandbytes_nf4": 1.341,
+        "cublas_fp16_linear": 2.924
+      }
+    },
+    {
+      "spec": {
+        "label": "Llama-3-70B FFN M=4",
+        "M": 4,
+        "N": 28672,
+        "K": 8192,
+        "G": 128
+      },
+      "int4_bytes": 125075456,
+      "physics_floor_ms": 0.09281,
+      "best_exaforge_kernel": "exaforge_g29_sk8",
+      "best_exaforge": {
+        "available": true,
+        "graph_ms": 0.13107,
+        "bw_gb_s": 954.26,
+        "roofline_pct": 70.81
+      },
+      "backends": {
+        "exaforge_g29_sk8": {
+          "available": true,
+          "graph_ms": 0.13107,
+          "bw_gb_s": 954.26,
+          "roofline_pct": 70.81
+        },
+        "exaforge_g29_sk2_pers": {
+          "available": true,
+          "graph_ms": 0.15053,
+          "bw_gb_s": 830.9,
+          "roofline_pct": 61.66
+        },
+        "vllm_marlin_int4": {
+          "available": false,
+          "error": "ModuleNotFoundError(\"No module named 'requests'\")"
+        },
+        "aten_tinygemm_int4": {
+          "available": true,
+          "graph_ms": 0.1751,
+          "bw_gb_s": 714.31,
+          "roofline_pct": 53.0
+        },
+        "torchao_int4_compile": {
+          "available": true,
+          "graph_ms": 0.1495,
+          "bw_gb_s": 836.63,
+          "roofline_pct": 62.08
+        },
+        "bitsandbytes_nf4": {
+          "available": true,
+          "graph_ms": 0.4393,
+          "bw_gb_s": 284.72,
+          "roofline_pct": 21.13
+        },
+        "cublas_fp16_linear": {
+          "available": true,
+          "graph_ms": 0.39936,
+          "bw_gb_s": 1177.03,
+          "roofline_pct": 87.34
+        }
+      },
+      "exaforge_speedup_vs": {
+        "aten_tinygemm_int4": 1.336,
+        "torchao_int4_compile": 1.141,
+        "bitsandbytes_nf4": 3.352,
+        "cublas_fp16_linear": 3.047
+      }
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+{
+  "schema_version": "exaforge_hf_real_llm_v1",
+  "generated_at_utc": "2026-12-01T01:08:01.398385+00:00",
+  "model_id": "Qwen/Qwen2.5-7B-Instruct",
+  "gpu_name": "NVIDIA A100-SXM4-40GB",
+  "compute_capability": "8.0",
+  "batch_size": 4,
+  "max_new_tokens": 128,
+  "group_size": 128,
+  "exaforge_cg_speedups": {
+    "vs_hf_fp16_eager": 5.256,
+    "vs_hf_fp16_cudagraph": 2.066
+  },
+  "backends": {
+    "hf_fp16": {
+      "vram_mb": 14568.6,
+      "perplexity": 27.3892,
+      "logit_cosine_vs_fp16": 1.0,
+      "eager": {
+        "prompt_tokens": 28,
+        "generated_tokens": 128,
+        "ttft_ms": 38.07,
+        "decode_total_ms": 4976.85,
+        "tpot_ms": 39.188,
+        "decode_tok_per_sec": 102.07,
+        "cudagraph_active": false,
+        "cudagraph_error": null
+      },
+      "cudagraph": {
+        "prompt_tokens": 28,
+        "generated_tokens": 128,
+        "ttft_ms": 39.35,
+        "decode_total_ms": 1955.86,
+        "tpot_ms": 15.4,
+        "decode_tok_per_sec": 259.73,
+        "cudagraph_active": true,
+        "cudagraph_error": null
+      },
+      "sample_output": " 1. Reduces memory bandwidth usage\n2. Decreases computational complexity\n3. Optimizes GPU cache utilization\n4. Enhances parallel processing efficiency\n1. Reduces memory bandwidth usage by storing and processing weights with fewer bits.\n2. Decreases computational complexity by simplifying arithmetic operations with lowe"
+    },
+    "exaforge_int4": {
+      "vram_mb": 5470.1,
+      "acceleration_report": {
+        "replaced_layers": 196,
+        "replaced_rmsnorms": 57,
+        "skipped_layers": 1,
+        "original_weight_mb": 12446.0,
+        "quantized_weight_mb": 3305.97,
+        "compression_ratio": 3.76,
+        "group_size": 128,
+        "skipped_names": [
+          "lm_head"
+        ]
+      },
+      "perplexity": 26.749,
+      "ppl_delta_vs_fp16": -0.6402,
+      "logit_cosine_vs_fp16": 0.941112,
+      "last_token_top1_match_fp16": true,
+      "cudagraph_exact_token_match": true,
+      "eager": {
+        "prompt_tokens": 28,
+        "generated_tokens": 128,
+        "ttft_ms": 229.73,
+        "decode_total_ms": 5249.78,
+        "tpot_ms": 41.337,
+        "decode_tok_per_sec": 96.77,
+        "cudagraph_active": false,
+        "cudagraph_error": null
+      },
+      "cudagraph": {
+        "prompt_tokens": 28,
+        "generated_tokens": 128,
+        "ttft_ms": 238.93,
+        "decode_total_ms": 946.86,
+        "tpot_ms": 7.456,
+        "decode_tok_per_sec": 536.51,
+        "cudagraph_active": true,
+        "cudagraph_error": null
+      },
+      "sample_output": " 1. INT4 quantization reduces the number of bits used to represent weights, thereby reducing memory bandwidth requirements and storage needs.\n2. Reduced memory bandwidth and storage requirements lead to faster data access and lower memory latency.\n3. Modern NVIDIA GPUs are optimized for INT4 operations, allowing for mo"
+    }
+  }
+}

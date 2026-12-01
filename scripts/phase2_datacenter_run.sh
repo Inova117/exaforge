@@ -33,7 +33,7 @@ fi
 .venv/bin/pip install --quiet "setuptools>=68,<82" numpy packaging
 .venv/bin/pip install --quiet --index-url https://download.pytorch.org/whl/cu128 torch
 .venv/bin/pip install --quiet triton nvidia-cuda-nvrtc-cu12 nvidia-cuda-runtime-cu12 cuda-bindings
-.venv/bin/pip install --quiet transformers accelerate safetensors huggingface_hub tokenizers
+.venv/bin/pip install --quiet transformers accelerate safetensors huggingface_hub tokenizers requests psutil pydantic
 .venv/bin/pip install --quiet --no-deps torchao bitsandbytes || true
 .venv/bin/pip install --quiet --no-build-isolation --no-deps -e "$REPO_ROOT"
 
