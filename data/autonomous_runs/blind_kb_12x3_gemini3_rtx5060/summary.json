@@ -1,0 +1,1057 @@
+{
+  "schema_version": "exaforge_autonomous_blind_run_v1",
+  "run_id": "blind_kb_12x3_gemini3_rtx5060",
+  "generated_at_utc": "2026-12-01T03:19:27.536745+00:00",
+  "source_dataset": "ScalingIntelligence/KernelBench",
+  "selection_seed": 2026,
+  "backend": "llm",
+  "model": "gemini-3-flash-preview,gemini-3.1-flash-lite",
+  "generations_per_task": 3,
+  "device_name": "NVIDIA GeForce RTX 5060 Laptop GPU",
+  "wall_clock_seconds": 628.4,
+  "totals": {
+    "attempted_tasks": 12,
+    "executable_tasks": 9,
+    "oom_on_gpu_count": 3,
+    "oom_on_gpu_tasks": [
+      "kb_blind_l1_029",
+      "kb_blind_l2_016",
+      "kb_blind_l1_041"
+    ],
+    "probe_failed_count": 0,
+    "probe_failed_tasks": [],
+    "passed_count": 8,
+    "pass_rate_pct": 88.9,
+    "custom_kernel_passed_count": 5,
+    "fast_1_eager_count": 5,
+    "fast_1_eager_pct": 55.6,
+    "fast_compile_count": 1,
+    "fast_compile_pct": 11.1,
+    "beats_compile_1_1x_count": 1,
+    "geomean_vs_eager": 1.0273,
+    "geomean_vs_compile": 0.8511,
+    "geomean_vs_compile_custom_only": 0.8387,
+    "mean_roofline_pct": 11.42,
+    "distilled_primitives_count": 1,
+    "distilled_primitives": [
+      "auto_kb_blind_l3_001_kb_blind_l3_001_g002_i1"
+    ],
+    "token_usage": {
+      "prompt_tokens": 75854,
+      "output_tokens": 41396,
+      "thought_tokens": 4646,
+      "total_tokens": 121896
+    }
+  },
+  "per_level": {
+    "level_1": {
+      "executable": 2,
+      "passed": 2,
+      "fast_compile": 0,
+      "geomean_vs_eager": 0.711,
+      "geomean_vs_compile": 0.7649,
+      "mean_roofline_pct": 4.93
+    },
+    "level_2": {
+      "executable": 3,
+      "passed": 2,
+      "fast_compile": 0,
+      "geomean_vs_eager": 1.1267,
+      "geomean_vs_compile": 0.9385,
+      "mean_roofline_pct": 9.69
+    },
+    "level_3": {
+      "executable": 4,
+      "passed": 4,
+      "fast_compile": 1,
+      "geomean_vs_eager": 1.1792,
+      "geomean_vs_compile": 0.8549,
+      "mean_roofline_pct": 15.53
+    }
+  },
+  "generation_curve": [
+    {
+      "generation": 1,
+      "executable_tasks": 9,
+      "passed_count": 5,
+      "pass_rate_pct": 55.6,
+      "custom_kernel_passed_count": 3,
+      "fast_1_eager_count": 4,
+      "fast_1_eager_pct": 44.4,
+      "fast_compile_count": 1,
+      "fast_compile_pct": 11.1,
+      "geomean_vs_eager": 0.9727,
+      "geomean_vs_compile": 0.8223,
+      "mean_roofline_pct": 16.01
+    },
+    {
+      "generation": 2,
+      "executable_tasks": 9,
+      "passed_count": 5,
+      "pass_rate_pct": 55.6,
+      "custom_kernel_passed_count": 4,
+      "fast_1_eager_count": 4,
+      "fast_1_eager_pct": 44.4,
+      "fast_compile_count": 1,
+      "fast_compile_pct": 11.1,
+      "geomean_vs_eager": 1.0754,
+      "geomean_vs_compile": 0.9158,
+      "mean_roofline_pct": 16.69
+    },
+    {
+      "generation": 3,
+      "executable_tasks": 9,
+      "passed_count": 8,
+      "pass_rate_pct": 88.9,
+      "custom_kernel_passed_count": 5,
+      "fast_1_eager_count": 5,
+      "fast_1_eager_pct": 55.6,
+      "fast_compile_count": 1,
+      "fast_compile_pct": 11.1,
+      "geomean_vs_eager": 1.0273,
+      "geomean_vs_compile": 0.8511,
+      "mean_roofline_pct": 11.42
+    }
+  ],
+  "tasks": [
+    {
+      "task_id": "kb_blind_l1_014",
+      "level": 1,
+      "problem_id": 14,
+      "official_name": "14_Matmul_for_upper_triangular_matrices",
+      "status": "completed",
+      "passed": true,
+      "is_custom_kernel": true,
+      "best_candidate_id": "kb_blind_l1_014_g003_i2",
+      "eager_ms": 10.0516,
+      "compile_ms": 10.1028,
+      "candidate_ms": 16.6482,
+      "speedup_vs_eager": 0.604,
+      "speedup_vs_compile": 0.607,
+      "roofline_pct": 3.65,
+      "distilled_primitive": null,
+      "probe_error": null,
+      "history": [
+        {
+          "candidate_id": "kb_blind_l1_014_g001_i0",
+          "island_id": 0,
+          "generation": 1,
+          "hypothesis": "LLM (gemini/gemini-3-flash-preview) gen 1",
+          "passed": false,
+          "error": "AccuracyFail(max_abs=2)",
+          "speedup_vs_compile": 0.0,
+          "speedup_vs_eager": 0.0,
+          "effective_bw_gb_s": 0.0,
+          "roofline_pct": 0.0,
+          "llm_latency_s": 6.7,
+          "usage": {
+            "prompt_tokens": 1704,
+            "output_tokens": 1392,
+            "thought_tokens": 0,
+            "total_tokens": 3096
+          },
+          "code_audit": {
+            "is_custom_kernel": true,
+            "has_triton": true,
+            "has_cuda_nvrtc": false,
+            "has_cuda_inline": false,
+            "uses_torch_compile": false
+          }
+        },
+        {
+          "candidate_id": "kb_blind_l1_014_g002_i1",
+          "island_id": 1,
+          "generation": 2,
+          "hypothesis": "LLM (gemini/gemini-3-flash-preview) gen 2",
+          "passed": false,
+          "error": "SubprocessCrash(exit=1)",
+          "speedup_vs_compile": 0.0,
+          "speedup_vs_eager": 0.0,
+          "effective_bw_gb_s": 0.0,
+          "roofline_pct": 0.0,
+          "llm_latency_s": 6.57,
+          "usage": {
+            "prompt_tokens": 1782,
+            "output_tokens": 1461,
+            "thought_tokens": 0,
+            "total_tokens": 3243
+          },
+          "code_audit": {
+            "is_custom_kernel": true,
+            "has_triton": true,
+            "has_cuda_nvrtc": false,
+            "has_cuda_inline": false,
+            "uses_torch_compile": false
+          }
+        },
+        {
+          "candidate_id": "kb_blind_l1_014_g003_i2",
+          "island_id": 2,
+          "generation": 3,
+          "hypothesis": "LLM (gemini/gemini-3-flash-preview) gen 3",
+          "passed": true,
+          "error": null,
+          "speedup_vs_compile": 0.607,
+          "speedup_vs_eager": 0.604,
+          "effective_bw_gb_s": 12.09,
+          "roofline_pct": 3.65,
+          "llm_latency_s": 6.17,
+          "usage": {
+            "prompt_tokens": 2269,
+            "output_tokens": 1439,
+            "thought_tokens": 0,
+            "total_tokens": 3708
+          },
+          "code_audit": {
+            "is_custom_kernel": true,
+            "has_triton": true,
+            "has_cuda_nvrtc": false,
+            "has_cuda_inline": false,
+            "uses_torch_compile": false
+          }
+        }
+      ]
+    },
+    {
+      "task_id": "kb_blind_l2_001",
+      "level": 2,
+      "problem_id": 1,
+      "official_name": "1_Conv2D_ReLU_BiasAdd",
+      "status": "completed",
+      "passed": true,
+      "is_custom_kernel": true,
+      "best_candidate_id": "kb_blind_l2_001_g001_i0",
+      "eager_ms": 55.0487,
+      "compile_ms": 43.9962,
+      "candidate_ms": 47.0677,
+      "speedup_vs_eager": 1.17,
+      "speedup_vs_compile": 0.935,
+      "roofline_pct": 10.13,
+      "distilled_primitive": null,
+      "probe_error": null,
+      "history": [
+        {
+          "candidate_id": "kb_blind_l2_001_g001_i0",
+          "island_id": 0,
+          "generation": 1,
+          "hypothesis": "LLM (gemini/gemini-3-flash-preview) gen 1",
+          "passed": true,
+          "error": null,
+          "speedup_vs_compile": 0.935,
+          "speedup_vs_eager": 1.17,
+          "effective_bw_gb_s": 33.52,
+          "roofline_pct": 10.13,
+          "llm_latency_s": 6.69,
+          "usage": {
+            "prompt_tokens": 1863,
+            "output_tokens": 1394,
+            "thought_tokens": 0,
+            "total_tokens": 3257
+          },
+          "code_audit": {
+            "is_custom_kernel": true,
+            "has_triton": true,
+            "has_cuda_nvrtc": false,
+            "has_cuda_inline": false,
+            "uses_torch_compile": false
+          }
+        },
+        {
+          "candidate_id": "kb_blind_l2_001_g002_i1",
+          "island_id": 1,
+          "generation": 2,
+          "hypothesis": "LLM (gemini/gemini-3-flash-preview) gen 2",
+          "passed": true,
+          "error": null,
+          "speedup_vs_compile": 0.925,
+          "speedup_vs_eager": 1.143,
+          "effective_bw_gb_s": 32.54,
+          "roofline_pct": 9.83,
+          "llm_latency_s": 6.51,
+          "usage": {
+            "prompt_tokens": 3315,
+            "output_tokens": 1335,
+            "thought_tokens": 0,
+            "total_tokens": 4650
+          },
+          "code_audit": {
+            "is_custom_kernel": true,
+            "has_triton": true,
+            "has_cuda_nvrtc": false,
+            "has_cuda_inline": false,
+            "uses_torch_compile": false
+          }
+        },
+        {
+          "candidate_id": "kb_blind_l2_001_g003_i2",
+          "island_id": 2,
+          "generation": 3,
+          "hypothesis": "LLM (gemini/gemini-3-flash-preview) gen 3",
+          "passed": false,
+          "error": "AccuracyFail(max_abs=2.32)",
+          "speedup_vs_compile": 0.0,
+          "speedup_vs_eager": 0.0,
+          "effective_bw_gb_s": 0.0,
+          "roofline_pct": 0.0,
+          "llm_latency_s": 6.34,
+          "usage": {
+            "prompt_tokens": 3315,
+            "output_tokens": 1361,
+            "thought_tokens": 0,
+            "total_tokens": 4676
+          },
+          "code_audit": {
+            "is_custom_kernel": true,
+            "has_triton": true,
+            "has_cuda_nvrtc": false,
+            "has_cuda_inline": false,
+            "uses_torch_compile": false
+          }
+        }
+      ]
+    },
+    {
+      "task_id": "kb_blind_l3_001",
+      "level": 3,
+      "problem_id": 1,
+      "official_name": "1_MLP",
+      "status": "completed",
+      "passed": true,
+      "is_custom_kernel": true,
+      "best_candidate_id": "kb_blind_l3_001_g002_i1",
+      "eager_ms": 17.9922,
+      "compile_ms": 18.3434,
+      "candidate_ms": 14.5823,
+      "speedup_vs_eager": 1.234,
+      "speedup_vs_compile": 1.258,
+      "roofline_pct": 55.87,
+      "distilled_primitive": "auto_kb_blind_l3_001_kb_blind_l3_001_g002_i1",
+      "probe_error": null,
+      "history": [
+        {
+          "candidate_id": "kb_blind_l3_001_g001_i0",
+          "island_id": 0,
+          "generation": 1,
+          "hypothesis": "LLM (gemini/gemini-3-flash-preview) gen 1",
+          "passed": true,
+          "error": null,
+          "speedup_vs_compile": 1.21,
+          "speedup_vs_eager": 1.102,
+          "effective_bw_gb_s": 181.33,
+          "roofline_pct": 54.78,
+          "llm_latency_s": 6.24,
+          "usage": {
+            "prompt_tokens": 1994,
+            "output_tokens": 1316,
+            "thought_tokens": 0,
+            "total_tokens": 3310
+          },
+          "code_audit": {
+            "is_custom_kernel": true,
+            "has_triton": true,
+            "has_cuda_nvrtc": false,
+            "has_cuda_inline": false,
+            "uses_torch_compile": false
+          }
+        },
+        {
+          "candidate_id": "kb_blind_l3_001_g002_i1",
+          "island_id": 1,
+          "generation": 2,
+          "hypothesis": "LLM (gemini/gemini-3-flash-preview) gen 2",
+          "passed": true,
+          "error": null,
+          "speedup_vs_compile": 1.258,
+          "speedup_vs_eager": 1.234,
+          "effective_bw_gb_s": 184.96,
+          "roofline_pct": 55.87,
+          "llm_latency_s": 6.39,
+          "usage": {
+            "prompt_tokens": 3372,
+            "output_tokens": 1537,
+            "thought_tokens": 0,
+            "total_tokens": 4909
+          },
+          "code_audit": {
+            "is_custom_kernel": true,
+            "has_triton": true,
+            "has_cuda_nvrtc": false,
+            "has_cuda_inline": false,
+            "uses_torch_compile": false
+          }
+        },
+        {
+          "candidate_id": "kb_blind_l3_001_g003_i2",
+          "island_id": 2,
+          "generation": 3,
+          "hypothesis": "LLM (gemini/gemini-3-flash-preview) gen 3",
+          "passed": true,
+          "error": null,
+          "speedup_vs_compile": 1.162,
+          "speedup_vs_eager": 1.085,
+          "effective_bw_gb_s": 186.64,
+          "roofline_pct": 56.38,
+          "llm_latency_s": 6.32,
+          "usage": {
+            "prompt_tokens": 3619,
+            "output_tokens": 1487,
+            "thought_tokens": 0,
+            "total_tokens": 5106
+          },
+          "code_audit": {
+            "is_custom_kernel": true,
+            "has_triton": true,
+            "has_cuda_nvrtc": false,
+            "has_cuda_inline": false,
+            "uses_torch_compile": false
+          }
+        }
+      ]
+    },
+    {
+      "task_id": "kb_blind_l1_016",
+      "level": 1,
+      "problem_id": 16,
+      "official_name": "16_Matmul_with_transposed_A",
+      "status": "completed",
+      "passed": true,
+      "is_custom_kernel": true,
+      "best_candidate_id": "kb_blind_l1_016_g002_i1",
+      "eager_ms": 9.5479,
+      "compile_ms": 10.9942,
+      "candidate_ms": 11.4099,
+      "speedup_vs_eager": 0.837,
+      "speedup_vs_compile": 0.964,
+      "roofline_pct": 6.22,
+      "distilled_primitive": null,
+      "probe_error": null,
+      "history": [
+        {
+          "candidate_id": "kb_blind_l1_016_g001_i0",
+          "island_id": 0,
+          "generation": 1,
+          "hypothesis": "LLM (gemini/gemini-3-flash-preview) gen 1",
+          "passed": true,
+          "error": null,
+          "speedup_vs_compile": 0.593,
+          "speedup_vs_eager": 0.547,
+          "effective_bw_gb_s": 12.89,
+          "roofline_pct": 3.89,
+          "llm_latency_s": 7.18,
+          "usage": {
+            "prompt_tokens": 1593,
+            "output_tokens": 1647,
+            "thought_tokens": 0,
+            "total_tokens": 3240
+          },
+          "code_audit": {
+            "is_custom_kernel": true,
+            "has_triton": true,
+            "has_cuda_nvrtc": false,
+            "has_cuda_inline": false,
+            "uses_torch_compile": false
+          }
+        },
+        {
+          "candidate_id": "kb_blind_l1_016_g002_i1",
+          "island_id": 1,
+          "generation": 2,
+          "hypothesis": "LLM (gemini/gemini-3-flash-preview) gen 2",
+          "passed": true,
+          "error": null,
+          "speedup_vs_compile": 0.964,
+          "speedup_vs_eager": 0.837,
+          "effective_bw_gb_s": 20.59,
+          "roofline_pct": 6.22,
+          "llm_latency_s": 7.06,
+          "usage": {
+            "prompt_tokens": 3312,
+            "output_tokens": 1701,
+            "thought_tokens": 0,
+            "total_tokens": 5013
+          },
+          "code_audit": {
+            "is_custom_kernel": true,
+            "has_triton": true,
+            "has_cuda_nvrtc": false,
+            "has_cuda_inline": false,
+            "uses_torch_compile": false
+          }
+        },
+        {
+          "candidate_id": "kb_blind_l1_016_g003_i2",
+          "island_id": 2,
+          "generation": 3,
+          "hypothesis": "LLM (gemini/gemini-3-flash-preview) gen 3",
+          "passed": true,
+          "error": null,
+          "speedup_vs_compile": 0.583,
+          "speedup_vs_eager": 0.571,
+          "effective_bw_gb_s": 12.16,
+          "roofline_pct": 3.67,
+          "llm_latency_s": 7.1,
+          "usage": {
+            "prompt_tokens": 3370,
+            "output_tokens": 1754,
+            "thought_tokens": 0,
+            "total_tokens": 5124
+          },
+          "code_audit": {
+            "is_custom_kernel": true,
+            "has_triton": true,
+            "has_cuda_nvrtc": false,
+            "has_cuda_inline": false,
+            "uses_torch_compile": false
+          }
+        }
+      ]
+    },
+    {
+      "task_id": "kb_blind_l2_011",
+      "level": 2,
+      "problem_id": 11,
+      "official_name": "11_ConvTranspose2d_BatchNorm_Tanh_MaxPool_GroupNorm",
+      "status": "completed",
+      "passed": false,
+      "is_custom_kernel": false,
+      "best_candidate_id": null,
+      "eager_ms": 30.6495,
+      "compile_ms": 26.5656,
+      "candidate_ms": null,
+      "speedup_vs_eager": 0.0,
+      "speedup_vs_compile": 0.0,
+      "roofline_pct": 0.0,
+      "distilled_primitive": null,
+      "probe_error": null,
+      "history": [
+        {
+          "candidate_id": "kb_blind_l2_011_g001_i0",
+          "island_id": 0,
+          "generation": 1,
+          "hypothesis": "LLM (gemini/gemini-3-flash-preview) gen 1",
+          "passed": false,
+          "error": "AccuracyFail(max_abs=0.0399)",
+          "speedup_vs_compile": 0.0,
+          "speedup_vs_eager": 0.0,
+          "effective_bw_gb_s": 0.0,
+          "roofline_pct": 0.0,
+          "llm_latency_s": 10.37,
+          "usage": {
+            "prompt_tokens": 2086,
+            "output_tokens": 2319,
+            "thought_tokens": 0,
+            "total_tokens": 4405
+          },
+          "code_audit": {
+            "is_custom_kernel": true,
+            "has_triton": true,
+            "has_cuda_nvrtc": false,
+            "has_cuda_inline": false,
+            "uses_torch_compile": true
+          }
+        },
+        {
+          "candidate_id": "kb_blind_l2_011_g002_i1",
+          "island_id": 1,
+          "generation": 2,
+          "hypothesis": "LLM (gemini/gemini-3-flash-preview) gen 2",
+          "passed": false,
+          "error": "SubprocessCrash(exit=1)",
+          "speedup_vs_compile": 0.0,
+          "speedup_vs_eager": 0.0,
+          "effective_bw_gb_s": 0.0,
+          "roofline_pct": 0.0,
+          "llm_latency_s": 16.58,
+          "usage": {
+            "prompt_tokens": 2165,
+            "output_tokens": 2500,
+            "thought_tokens": 1524,
+            "total_tokens": 6189
+          },
+          "code_audit": {
+            "is_custom_kernel": true,
+            "has_triton": true,
+            "has_cuda_nvrtc": false,
+            "has_cuda_inline": false,
+            "uses_torch_compile": false
+          }
+        },
+        {
+          "candidate_id": "kb_blind_l2_011_g003_i2",
+          "island_id": 2,
+          "generation": 3,
+          "hypothesis": "LLM (gemini/gemini-3-flash-preview) gen 3",
+          "passed": false,
+          "error": "SubprocessCrash(exit=1)",
+          "speedup_vs_compile": 0.0,
+          "speedup_vs_eager": 0.0,
+          "effective_bw_gb_s": 0.0,
+          "roofline_pct": 0.0,
+          "llm_latency_s": 11.86,
+          "usage": {
+            "prompt_tokens": 2689,
+            "output_tokens": 2722,
+            "thought_tokens": 0,
+            "total_tokens": 5411
+          },
+          "code_audit": {
+            "is_custom_kernel": true,
+            "has_triton": true,
+            "has_cuda_nvrtc": false,
+            "has_cuda_inline": false,
+            "uses_torch_compile": false
+          }
+        }
+      ]
+    },
+    {
+      "task_id": "kb_blind_l3_007",
+      "level": 3,
+      "problem_id": 7,
+      "official_name": "7_GoogleNetInceptionV1",
+      "status": "completed",
+      "passed": true,
+      "is_custom_kernel": false,
+      "best_candidate_id": "kb_blind_l3_007_g003_i2",
+      "eager_ms": 7.0789,
+      "compile_ms": 4.6956,
+      "candidate_ms": 4.9266,
+      "speedup_vs_eager": 1.437,
+      "speedup_vs_compile": 0.953,
+      "roofline_pct": 2.09,
+      "distilled_primitive": null,
+      "probe_error": null,
+      "history": [
+        {
+          "candidate_id": "kb_blind_l3_007_g001_i0",
+          "island_id": 0,
+          "generation": 1,
+          "hypothesis": "LLM (gemini/gemini-3-flash-preview) gen 1",
+          "passed": false,
+          "error": "AccuracyFail(max_abs=0.0366)",
+          "speedup_vs_compile": 0.0,
+          "speedup_vs_eager": 0.0,
+          "effective_bw_gb_s": 0.0,
+          "roofline_pct": 0.0,
+          "llm_latency_s": 9.37,
+          "usage": {
+            "prompt_tokens": 3581,
+            "output_tokens": 2080,
+            "thought_tokens": 0,
+            "total_tokens": 5661
+          },
+          "code_audit": {
+            "is_custom_kernel": true,
+            "has_triton": true,
+            "has_cuda_nvrtc": false,
+            "has_cuda_inline": false,
+            "uses_torch_compile": false
+          }
+        },
+        {
+          "candidate_id": "kb_blind_l3_007_g002_i1",
+          "island_id": 1,
+          "generation": 2,
+          "hypothesis": "LLM (gemini/gemini-3-flash-preview) gen 2",
+          "passed": false,
+          "error": "AccuracyFail(max_abs=0.0293)",
+          "speedup_vs_compile": 0.0,
+          "speedup_vs_eager": 0.0,
+          "effective_bw_gb_s": 0.0,
+          "roofline_pct": 0.0,
+          "llm_latency_s": 7.05,
+          "usage": {
+            "prompt_tokens": 3660,
+            "output_tokens": 1730,
+            "thought_tokens": 0,
+            "total_tokens": 5390
+          },
+          "code_audit": {
+            "is_custom_kernel": false,
+            "has_triton": false,
+            "has_cuda_nvrtc": false,
+            "has_cuda_inline": false,
+            "uses_torch_compile": false
+          }
+        },
+        {
+          "candidate_id": "kb_blind_l3_007_g003_i2",
+          "island_id": 2,
+          "generation": 3,
+          "hypothesis": "LLM (gemini/gemini-3-flash-preview) gen 3",
+          "passed": true,
+          "error": null,
+          "speedup_vs_compile": 0.953,
+          "speedup_vs_eager": 1.437,
+          "effective_bw_gb_s": 6.91,
+          "roofline_pct": 2.09,
+          "llm_latency_s": 6.13,
+          "usage": {
+            "prompt_tokens": 3743,
+            "output_tokens": 1347,
+            "thought_tokens": 0,
+            "total_tokens": 5090
+          },
+          "code_audit": {
+            "is_custom_kernel": false,
+            "has_triton": false,
+            "has_cuda_nvrtc": false,
+            "has_cuda_inline": false,
+            "uses_torch_compile": true
+          }
+        }
+      ]
+    },
+    {
+      "task_id": "kb_blind_l1_029",
+      "level": 1,
+      "problem_id": 29,
+      "official_name": "29_Softplus",
+      "status": "oom_on_gpu",
+      "passed": false,
+      "is_custom_kernel": false,
+      "best_candidate_id": null,
+      "eager_ms": null,
+      "compile_ms": null,
+      "candidate_ms": null,
+      "speedup_vs_eager": 0.0,
+      "speedup_vs_compile": 0.0,
+      "roofline_pct": 0.0,
+      "distilled_primitive": null,
+      "probe_error": "OutOfMemoryError: CUDA out of memory. Tried to allocate 6.00 GiB. GPU 0 has a total capacity of 7.50 GiB of which 378.50 MiB is free. Including non-PyTorch memory, this process has 6.10 GiB memory in use. Of the allocated memory 6.00 GiB is allocated by PyTorch, and 0 bytes is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)",
+      "history": []
+    },
+    {
+      "task_id": "kb_blind_l2_016",
+      "level": 2,
+      "problem_id": 16,
+      "official_name": "16_ConvTranspose2d_Mish_Add_Hardtanh_Scaling",
+      "status": "oom_on_gpu",
+      "passed": false,
+      "is_custom_kernel": false,
+      "best_candidate_id": null,
+      "eager_ms": null,
+      "compile_ms": null,
+      "candidate_ms": null,
+      "speedup_vs_eager": 0.0,
+      "speedup_vs_compile": 0.0,
+      "roofline_pct": 0.0,
+      "distilled_primitive": null,
+      "probe_error": "OutOfMemoryError: CUDA out of memory. Tried to allocate 2.00 GiB. GPU 0 has a total capacity of 7.50 GiB of which 1.33 GiB is free. Including non-PyTorch memory, this process has 5.13 GiB memory in use. Of the allocated memory 4.56 GiB is allocated by PyTorch, and 451.86 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)",
+      "history": []
+    },
+    {
+      "task_id": "kb_blind_l3_014",
+      "level": 3,
+      "problem_id": 14,
+      "official_name": "14_DenseNet121DenseBlock",
+      "status": "completed",
+      "passed": true,
+      "is_custom_kernel": false,
+      "best_candidate_id": "kb_blind_l3_014_g003_i2",
+      "eager_ms": 71.0882,
+      "compile_ms": 52.8174,
+      "candidate_ms": 71.4916,
+      "speedup_vs_eager": 0.994,
+      "speedup_vs_compile": 0.739,
+      "roofline_pct": 2.17,
+      "distilled_primitive": null,
+      "probe_error": null,
+      "history": [
+        {
+          "candidate_id": "kb_blind_l3_014_g001_i0",
+          "island_id": 0,
+          "generation": 1,
+          "hypothesis": "LLM (gemini/gemini-3.1-flash-lite) gen 1",
+          "passed": false,
+          "error": "SubprocessCrash(exit=1)",
+          "speedup_vs_compile": 0.0,
+          "speedup_vs_eager": 0.0,
+          "effective_bw_gb_s": 0.0,
+          "roofline_pct": 0.0,
+          "llm_latency_s": 25.35,
+          "usage": {
+            "prompt_tokens": 2288,
+            "output_tokens": 972,
+            "thought_tokens": 1078,
+            "total_tokens": 4338
+          },
+          "code_audit": {
+            "is_custom_kernel": false,
+            "has_triton": false,
+            "has_cuda_nvrtc": false,
+            "has_cuda_inline": false,
+            "uses_torch_compile": false
+          }
+        },
+        {
+          "candidate_id": "kb_blind_l3_014_g002_i1",
+          "island_id": 1,
+          "generation": 2,
+          "hypothesis": "LLM (gemini/gemini-3-flash-preview) gen 2",
+          "passed": false,
+          "error": "SubprocessCrash(exit=1)",
+          "speedup_vs_compile": 0.0,
+          "speedup_vs_eager": 0.0,
+          "effective_bw_gb_s": 0.0,
+          "roofline_pct": 0.0,
+          "llm_latency_s": 5.66,
+          "usage": {
+            "prompt_tokens": 2807,
+            "output_tokens": 1195,
+            "thought_tokens": 0,
+            "total_tokens": 4002
+          },
+          "code_audit": {
+            "is_custom_kernel": true,
+            "has_triton": true,
+            "has_cuda_nvrtc": false,
+            "has_cuda_inline": false,
+            "uses_torch_compile": false
+          }
+        },
+        {
+          "candidate_id": "kb_blind_l3_014_g003_i2",
+          "island_id": 2,
+          "generation": 3,
+          "hypothesis": "LLM (gemini/gemini-3-flash-preview) gen 3",
+          "passed": true,
+          "error": null,
+          "speedup_vs_compile": 0.739,
+          "speedup_vs_eager": 0.994,
+          "effective_bw_gb_s": 7.2,
+          "roofline_pct": 2.17,
+          "llm_latency_s": 11.11,
+          "usage": {
+            "prompt_tokens": 3333,
+            "output_tokens": 2178,
+            "thought_tokens": 0,
+            "total_tokens": 5511
+          },
+          "code_audit": {
+            "is_custom_kernel": false,
+            "has_triton": false,
+            "has_cuda_nvrtc": false,
+            "has_cuda_inline": false,
+            "uses_torch_compile": false
+          }
+        }
+      ]
+    },
+    {
+      "task_id": "kb_blind_l1_041",
+      "level": 1,
+      "problem_id": 41,
+      "official_name": "41_Max_Pooling_1D",
+      "status": "oom_on_gpu",
+      "passed": false,
+      "is_custom_kernel": false,
+      "best_candidate_id": null,
+      "eager_ms": null,
+      "compile_ms": null,
+      "candidate_ms": null,
+      "speedup_vs_eager": 0.0,
+      "speedup_vs_compile": 0.0,
+      "roofline_pct": 0.0,
+      "distilled_primitive": null,
+      "probe_error": "OutOfMemoryError: CUDA out of memory. Tried to allocate 6.00 GiB. GPU 0 has a total capacity of 7.50 GiB of which 480.25 MiB is free. Including non-PyTorch memory, this process has 6.10 GiB memory in use. Of the allocated memory 6.00 GiB is allocated by PyTorch, and 0 bytes is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)",
+      "history": []
+    },
+    {
+      "task_id": "kb_blind_l2_033",
+      "level": 2,
+      "problem_id": 33,
+      "official_name": "33_Gemm_Scale_BatchNorm",
+      "status": "completed",
+      "passed": true,
+      "is_custom_kernel": false,
+      "best_candidate_id": "kb_blind_l2_033_g001_i0",
+      "eager_ms": 11.902,
+      "compile_ms": 10.3271,
+      "candidate_ms": 10.9681,
+      "speedup_vs_eager": 1.085,
+      "speedup_vs_compile": 0.942,
+      "roofline_pct": 9.25,
+      "distilled_primitive": null,
+      "probe_error": null,
+      "history": [
+        {
+          "candidate_id": "kb_blind_l2_033_g001_i0",
+          "island_id": 0,
+          "generation": 1,
+          "hypothesis": "LLM (gemini/gemini-3.1-flash-lite) gen 1",
+          "passed": true,
+          "error": null,
+          "speedup_vs_compile": 0.942,
+          "speedup_vs_eager": 1.085,
+          "effective_bw_gb_s": 30.61,
+          "roofline_pct": 9.25,
+          "llm_latency_s": 9.74,
+          "usage": {
+            "prompt_tokens": 1890,
+            "output_tokens": 737,
+            "thought_tokens": 1258,
+            "total_tokens": 3885
+          },
+          "code_audit": {
+            "is_custom_kernel": false,
+            "has_triton": false,
+            "has_cuda_nvrtc": false,
+            "has_cuda_inline": false,
+            "uses_torch_compile": false
+          }
+        },
+        {
+          "candidate_id": "kb_blind_l2_033_g002_i1",
+          "island_id": 1,
+          "generation": 2,
+          "hypothesis": "LLM (gemini/gemini-3-flash-preview) gen 2",
+          "passed": true,
+          "error": null,
+          "speedup_vs_compile": 0.899,
+          "speedup_vs_eager": 0.963,
+          "effective_bw_gb_s": 28.55,
+          "roofline_pct": 8.62,
+          "llm_latency_s": 4.76,
+          "usage": {
+            "prompt_tokens": 2707,
+            "output_tokens": 1005,
+            "thought_tokens": 0,
+            "total_tokens": 3712
+          },
+          "code_audit": {
+            "is_custom_kernel": false,
+            "has_triton": false,
+            "has_cuda_nvrtc": false,
+            "has_cuda_inline": false,
+            "uses_torch_compile": false
+          }
+        },
+        {
+          "candidate_id": "kb_blind_l2_033_g003_i2",
+          "island_id": 2,
+          "generation": 3,
+          "hypothesis": "LLM (gemini/gemini-3-flash-preview) gen 3",
+          "passed": false,
+          "error": "AccuracyFail(max_abs=0.134)",
+          "speedup_vs_compile": 0.0,
+          "speedup_vs_eager": 0.0,
+          "effective_bw_gb_s": 0.0,
+          "roofline_pct": 0.0,
+          "llm_latency_s": 4.97,
+          "usage": {
+            "prompt_tokens": 2707,
+            "output_tokens": 940,
+            "thought_tokens": 0,
+            "total_tokens": 3647
+          },
+          "code_audit": {
+            "is_custom_kernel": false,
+            "has_triton": false,
+            "has_cuda_nvrtc": false,
+            "has_cuda_inline": false,
+            "uses_torch_compile": false
+          }
+        }
+      ]
+    },
+    {
+      "task_id": "kb_blind_l3_019",
+      "level": 3,
+      "problem_id": 19,
+      "official_name": "19_MobileNetV1",
+      "status": "completed",
+      "passed": true,
+      "is_custom_kernel": true,
+      "best_candidate_id": "kb_blind_l3_019_g002_i1",
+      "eager_ms": 3.817,
+      "compile_ms": 2.0992,
+      "candidate_ms": 3.4801,
+      "speedup_vs_eager": 1.097,
+      "speedup_vs_compile": 0.603,
+      "roofline_pct": 2.0,
+      "distilled_primitive": null,
+      "probe_error": null,
+      "history": [
+        {
+          "candidate_id": "kb_blind_l3_019_g001_i0",
+          "island_id": 0,
+          "generation": 1,
+          "hypothesis": "Standard BN folding: W_new = W * gamma / sqrt(var + eps), b_new = (b - mean) * gamma / sqrt(var + eps) + beta",
+          "passed": true,
+          "error": null,
+          "speedup_vs_compile": 0.595,
+          "speedup_vs_eager": 1.138,
+          "effective_bw_gb_s": 6.66,
+          "roofline_pct": 2.01,
+          "llm_latency_s": 33.27,
+          "usage": {
+            "prompt_tokens": 2715,
+            "output_tokens": 1183,
+            "thought_tokens": 0,
+            "total_tokens": 3898
+          },
+          "code_audit": {
+            "is_custom_kernel": false,
+            "has_triton": false,
+            "has_cuda_nvrtc": false,
+            "has_cuda_inline": false,
+            "uses_torch_compile": false
+          }
+        },
+        {
+          "candidate_id": "kb_blind_l3_019_g002_i1",
+          "island_id": 1,
+          "generation": 2,
+          "hypothesis": "LLM (gemini/gemini-3-flash-preview) gen 2",
+          "passed": true,
+          "error": null,
+          "speedup_vs_compile": 0.603,
+          "speedup_vs_eager": 1.097,
+          "effective_bw_gb_s": 6.63,
+          "roofline_pct": 2.0,
+          "llm_latency_s": 15.08,
+          "usage": {
+            "prompt_tokens": 3966,
+            "output_tokens": 1210,
+            "thought_tokens": 0,
+            "total_tokens": 5176
+          },
+          "code_audit": {
+            "is_custom_kernel": true,
+            "has_triton": true,
+            "has_cuda_nvrtc": false,
+            "has_cuda_inline": false,
+            "uses_torch_compile": false
+          }
+        },
+        {
+          "candidate_id": "kb_blind_l3_019_g003_i2",
+          "island_id": 2,
+          "generation": 3,
+          "hypothesis": "Silicon-Physics Hypothesis: MobileNetV1 latency is dominated by DRAM-bound activation storage between 28 sequential Conv-BN-ReLU stages. By folding BatchNorm parameters into Conv weights/biases and utilizing cuDNN-optimized Conv2d execution, we minimize overhead. We further optimize the tail-end by fusing the Global Average Pool (GAP) into the Linear layer via a custom Triton kernel to eliminate intermediate (N, 1024, 7, 7) write-backs.",
+          "passed": true,
+          "error": null,
+          "speedup_vs_compile": 0.592,
+          "speedup_vs_eager": 1.121,
+          "effective_bw_gb_s": 6.62,
+          "roofline_pct": 2.0,
+          "llm_latency_s": 6.56,
+          "usage": {
+            "prompt_tokens": 4009,
+            "output_tokens": 1454,
+            "thought_tokens": 786,
+            "total_tokens": 6249
+          },
+          "code_audit": {
+            "is_custom_kernel": true,
+            "has_triton": true,
+            "has_cuda_nvrtc": false,
+            "has_cuda_inline": false,
+            "uses_torch_compile": false
+          }
+        }
+      ]
+    }
+  ]
+}

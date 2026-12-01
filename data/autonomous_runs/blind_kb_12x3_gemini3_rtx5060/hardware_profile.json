@@ -1,0 +1,10 @@
+{
+  "device_name": "NVIDIA GeForce RTX 5060 Laptop GPU",
+  "compute_capability": "12.0",
+  "vram_gb": 7.5,
+  "measured_bw_gb_s": 331.04,
+  "measured_fp16_tflops": 21.65,
+  "measured_tf32_tflops": 9.72,
+  "ridge_point_fp16": 65.4,
+  "measured_at": "2026-11-29T03:01:49.832358+00:00"
+}

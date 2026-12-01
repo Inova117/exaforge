@@ -1,0 +1,166 @@
+[
+  {
+    "name": "partition_fn_cancellation_moe",
+    "domain": "gpu_kernels",
+    "description": "In softmax->topK->renormalize routing, global partition function Z cancels algebraically: renorm(topK(softmax(l))) == softmax(topK(l)). Eliminates E-way exp() and full-row reduction.",
+    "observed_gain_pct": 304.0,
+    "source_candidate_id": "fused_moe_router_topk_g003_i0",
+    "tags": [
+      "moe",
+      "algebraic_invariant",
+      "register_only",
+      "softmax"
+    ],
+    "created_at": "2026-11-29T02:51:55.993873+00:00"
+  },
+  {
+    "name": "vec32_8nibble_int4_streaming",
+    "domain": "gpu_kernels",
+    "description": "Reinterpret packed INT4 weights as int32 (8 nibbles/load) for 4x wider coalesced GDDR7 reads + register bit-unpacking + algebraic scale/zero-point hoisting.",
+    "observed_gain_pct": 7.9,
+    "source_candidate_id": "fused_int4_dequant_gemv_g007_i1",
+    "tags": [
+      "int4",
+      "vectorized_load",
+      "algebraic_hoist",
+      "blackwell"
+    ],
+    "created_at": "2026-11-29T03:02:32.852669+00:00"
+  },
+  {
+    "name": "k_permuted_mma_hoisted_int4_splitk",
+    "domain": "gpu_kernels",
+    "description": "Commutative K-permutation isomorphism maps 128-bit streaming uint4 INT4 weights directly into Tensor Core mma.sync.m16n8k16 (f32.f16.f16.f32) with zero shuffles/SMEM, hoisting exact-FP32 group scale & zero-point outside MMA + in-CTA Split-K=8 SMEM reduction. Makes M=1..8 decode run at identical ~300 GB/s speed.",
+    "observed_gain_pct": 96.6,
+    "source_candidate_id": "fused_int4_dequant_gemv_g020_i3",
+    "tags": [
+      "int4",
+      "tensor_core",
+      "mma_sync",
+      "k_permutation",
+      "split_k",
+      "exact_fp32_hoist",
+      "nvrtc"
+    ],
+    "created_at": "2026-11-29T03:24:45.888467+00:00"
+  },
+  {
+    "name": "redux_shiftsort_bitonic_moe_topk",
+    "domain": "gpu_kernels",
+    "description": "Order-preserving IEEE-754 float<->u32 bijection + hardware redux.sync.max.u32 + O(1) register shift-sort network (cuts SHFLs 10x) + 2-warp cooperative Split-E 4-step parallel bitonic merge (E=256 at 307 GB/s = 92.8% roofline) + 8-lane quarter-warp 100%-coalesced store (E=64).",
+    "observed_gain_pct": 86.4,
+    "source_candidate_id": "fused_moe_router_topk_g008_i3",
+    "tags": [
+      "moe",
+      "redux_sync",
+      "bitonic_merge",
+      "ieee754_bijection",
+      "quarter_warp",
+      "nvrtc"
+    ],
+    "created_at": "2026-11-29T03:34:13.342335+00:00"
+  },
+  {
+    "name": "algebraic_linearity_colsum_gemv",
+    "domain": "gpu_kernels",
+    "description": "Associative matrix-vector factoring transforms sum_j(X @ W^T) from O(MNK) GEMM into O(NK + MK) column-sum + fused uint4 CUDA NVRTC GEMV (11.24x compile, 341.5 GB/s, 100% Roofline).",
+    "observed_gain_pct": 1024.0,
+    "source_candidate_id": "kb_l2_14_gemm_div_sum_scale_g006_i2",
+    "tags": [
+      "algebraic",
+      "cuda_nvrtc",
+      "memory_bound",
+      "kernelbench_l2"
+    ],
+    "created_at": "2026-11-29T04:10:07.361207+00:00"
+  },
+  {
+    "name": "tile_aligned_gemm_groupnorm_fusion",
+    "domain": "gpu_kernels",
+    "description": "Align GEMM output tile BLOCK_N == GroupSize so each Tensor Core CTA holds a complete GroupNorm group in registers, fusing Matmul+Swish+AddBias+GroupNorm with zero intermediate (M,N) DRAM traffic (1.22x compile, 2.63x eager, 100% Roofline).",
+    "observed_gain_pct": 22.0,
+    "source_candidate_id": "kb_l2_37_matmul_swish_bias_groupnorm_g003_i1",
+    "tags": [
+      "tensor_core",
+      "fusion",
+      "triton",
+      "kernelbench_l2"
+    ],
+    "created_at": "2026-11-29T04:10:07.464817+00:00"
+  },
+  {
+    "name": "zero_copy_split_causal_flash_attn2",
+    "domain": "gpu_kernels",
+    "description": "Zero-copy strided reads directly from fused QKV buffer + reverse-wave causal CTA scheduling + mask-free interior K/V loop + FP16-matched QK^T semantics (2.29x compile, 5.18x eager, 99.2% Roofline).",
+    "observed_gain_pct": 129.0,
+    "source_candidate_id": "kb_l3_43_mingpt_causal_attention_g007_i1",
+    "tags": [
+      "flash_attention",
+      "causal",
+      "triton",
+      "kernelbench_l3"
+    ],
+    "created_at": "2026-11-29T04:10:07.558735+00:00"
+  },
+  {
+    "name": "split_causal_flash_relu_attention",
+    "domain": "gpu_kernels",
+    "description": "Custom tiled Flash-ReLU-Attention (no softmax state) with reverse-wave causal scheduling, mask-free interior loop, and 128x64 Q-tile reuse halving K/V DRAM reads (2.09x compile, 6.49x eager, 97.0% Roofline).",
+    "observed_gain_pct": 108.9,
+    "source_candidate_id": "kb_l3_50_relu_self_attention_g007_i1",
+    "tags": [
+      "flash_attention",
+      "non_softmax",
+      "triton",
+      "kernelbench_l3"
+    ],
+    "created_at": "2026-11-29T04:10:07.617450+00:00"
+  },
+  {
+    "name": "coalesced_smem_fused_ln_transpose",
+    "domain": "gpu_kernels",
+    "description": "512-thread CUDA NVRTC epilogue fuses Bias+Residual+LayerNorm+BCS-Transpose via bank-conflict-free s_out[16][513] SMEM for 100%-coalesced L2 sector stores, paired with divisibility-aware D<=32 FlashAttention-2 (2.55x compile, 7.63x eager).",
+    "observed_gain_pct": 154.5,
+    "source_candidate_id": "kb_l3_31_vision_attention_g006_i1",
+    "tags": [
+      "cuda_nvrtc",
+      "smem_transpose",
+      "fusion",
+      "kernelbench_l3"
+    ],
+    "created_at": "2026-11-29T04:10:07.659395+00:00"
+  },
+  {
+    "name": "occupancy_adaptive_128b_persistent_sk2_int4",
+    "domain": "gpu_kernels",
+    "description": "Occupancy-adaptive Split-K dispatch (num_tiles <= 12*SMs -> In-CTA SK8 at 312.8 GB/s; num_tiles > 12*SMs -> SM-aligned Persistent SK2 with 128B full-cache-line contiguous bursts per warp, eliminating cross-warp .cs eviction and pushing N=11008 from 160.4 to 254.6 GB/s, mean 292.9 GB/s / 88.5% Roofline, 13.47x compile).",
+    "observed_gain_pct": 58.7,
+    "source_candidate_id": "fused_int4_dequant_gemv_g025_i3",
+    "tags": [
+      "cuda_nvrtc",
+      "tensor_core",
+      "persistent_cta",
+      "int4",
+      "memory_bound"
+    ],
+    "created_at": "2026-11-29T04:52:35.770750+00:00"
+  },
+  {
+    "name": "auto_kb_blind_l3_001_kb_blind_l3_001_g002_i1",
+    "domain": "gpu_kernels",
+    "description": "Auto-distilled on kb_blind_l3_001: LLM (gemini/gemini-3-flash-preview) gen 2 (1.26x compile, 55.9% RF)",
+    "observed_gain_pct": 25.8,
+    "source_candidate_id": "kb_blind_l3_001_g002_i1",
+    "tags": [
+      "__init__",
+      "append",
+      "matmul",
+      "network",
+      "rand",
+      "relu",
+      "auto_distilled",
+      "fusion"
+    ],
+    "created_at": "2026-12-01T03:12:06.497524+00:00"
+  }
+]

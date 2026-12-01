@@ -116,12 +116,70 @@ Running `bash scripts/cloud_run.sh` with **zero kernel edits** on a datacenter *
 
 ---
 
-## 7. One-Click Cloud Portability (A100 / H100 / B200 / L4)
+## 7. Phase 1 Breakthrough — Datacenter INT4 SOTA (`g029_i3` CUDA PTX + CUDA Graphs)
+
+Closing the A100 HBM2e gap exposed in Section 6.2 (`0.57×` vs Meta `aten::tinygemm` using our 26-SM Blackwell kernel untouched), EXAFORGE evolved **`g029_i3`** ([`fused_int4_marlin_killer_g029_i3.py`](data/generated/fused_int4_dequant_gemv/fused_int4_marlin_killer_g029_i3.py)): single-instruction `lop3.b32(0xEA)` + `__byte_perm` nibble unpack into commutative-K `mma.sync.aligned.m16n8k16` (`64 regs`, `0 B` spill, optional fused bias, occupancy-adaptive Global Split-K, zero offline 4D weight repacking) paired with a zero-allocation `CudaFunction` ctypes launcher (`cuda_backend.py`) and `ExaforgeCudaGraphRunner` (`exaforge.accelerate(model, cudagraph=True)`).
+
+### 7.1 Pure-Silicon CUDA-Graphed INT4 Head-to-Head (`g029_i3` vs Production Libraries)
+- **Datacenter `NVIDIA A100-SXM4-80GB` (`1,658.72 GB/s`, [`data/a100/datacenter_int4_sweep_nvidia_a100_sxm4_80gb.json`](data/a100/datacenter_int4_sweep_nvidia_a100_sxm4_80gb.json)):**
+  - **Clean 4/4 sweep over ALL production libraries:** **`1.351×` faster than Meta `aten::tinygemm`** (up from `0.57×`!), **`1.067×` faster than `torch.compile(torchao 0.18)`** (`6.664×` eager), **`1.201×` vs `torchao` eager**, **`2.064×` vs `bitsandbytes NF4`**, and **`2.153×` vs `cuBLAS FP16`**, reaching **`1,135 GB/s`** marginal HBM2e bandwidth (**`68.4%` Roofline** vs `654 GB/s` for `tinygemm`).
+- **RTX 5060 Blackwell (`sm_120`, [`data/datacenter_int4_sweep_nvidia_geforce_rtx_5060_laptop_gpu.json`](data/datacenter_int4_sweep_nvidia_geforce_rtx_5060_laptop_gpu.json)):**
+  - **Clean 4/4 sweep:** **`1.281×` vs Meta `aten::tinygemm`**, **`1.048×` vs `torch.compile(torchao)`**, **`2.338×` vs `bitsandbytes NF4`**, and **`3.105×` vs `cuBLAS FP16`**.
+- **Datacenter `NVIDIA A100-SXM4-40GB` 7B/8B/70B Showdown ([`data/a100/marlin_70b_showdown_nvidia_a100_sxm4_40gb.json`](data/a100/marlin_70b_showdown_nvidia_a100_sxm4_40gb.json)):**
+  - **Clean 7/7 sweep over Meta `aten::tinygemm` (`1.261×` geomean)**, **`1.065×` vs `torch.compile(torchao)`**, **`1.784×` vs `bitsandbytes NF4`**, **`2.513×` vs `cuBLAS FP16`**, peaking at **`954.3 GB/s` (`70.8%` Roofline on `Llama-3-70B FFN M=4`)**.
+
+### 7.2 End-to-End 8-Layer 1.66B MoE + INT4 Transformer + CUDA Graph on A100-SXM4-80GB
+Verified fairly against `torch.compile(mode="reduce-overhead")` ([`data/a100/e2e_cg_nvidia_a100_sxm4_80gb.json`](data/a100/e2e_cg_nvidia_a100_sxm4_80gb.json)):
+- **`M = 1`:** **`522.8 tok/s` (`1.91 ms/tok`) = `5.49×`** faster than `torch.compile(reduce-overhead)` (`95.2 tok/s`), `cos = 1.000000`
+- **`M = 4`:** **`1,819.4 tok/s` (`2.20 ms/step`) = `5.32×`** faster than `torch.compile(reduce-overhead)` (`342.0 tok/s`), `cos = 1.000000`
+
+---
+
+## 8. Phase 2 Breakthrough — Real Open-Weight HuggingFace LLMs (`exaforge.accelerate_hf`)
+
+[`exaforge/runtime/hf_accelerator.py`](exaforge/runtime/hf_accelerator.py) delivers 1-line quantization + CUDA PTX INT4 decode + fused Triton RMSNorm + fused Triton INT4→FP16 prefill + `transformers.StaticCache` CUDA Graph capture for any HuggingFace CausalLM.
+
+### 8.1 Real `Qwen/Qwen2.5-7B-Instruct` on Datacenter `NVIDIA A100-SXM4-40GB` (`1,347.65 GB/s`)
+Reproduced verbatim from [`data/a100/hf_real_llm_qwen25_7b_m1_nvidia_a100_sxm4_40gb.json`](data/a100/hf_real_llm_qwen25_7b_m1_nvidia_a100_sxm4_40gb.json) & [`data/a100/hf_real_llm_qwen25_7b_m4_nvidia_a100_sxm4_40gb.json`](data/a100/hf_real_llm_qwen25_7b_m4_nvidia_a100_sxm4_40gb.json) (`196` INT4 layers + `57` fused Triton RMSNorms, `exact=True` CUDA Graph token parity):
+
+| Backend (`Qwen/Qwen2.5-7B-Instruct`, A100-40GB) | VRAM | Perplexity (↓) | `M = 1` Decode (CG / Eager) | `M = 4` Decode (CG / Eager) | EXAFORGE Speedup |
+| --- | ---: | ---: | ---: | ---: | --- |
+| **EXAFORGE INT4 + CUDA Graph** | **5,470 MB** *(2.66× smaller)* | **26.75** *(best!)* | **`140.8 tok/s`** (`7.10 ms`) / `53.2` | **`536.5 tok/s`** (`7.46 ms`) / `184.5` | **#1 across all 4 production runtimes** |
+| `torchao 0.18 INT4` (`tile_packed_to_4d`) | 5,976 MB | 29.47 | `119.1 tok/s` / `48.2` | — | **`1.182×` faster** (`506 MB` smaller, `2.72` better PPL) |
+| `bitsandbytes 0.50 NF4` | 5,551 MB | 28.68 | `83.8 tok/s` / `16.7` | — | **`1.680×` CG / `8.431×` Eager** (`1.93` better PPL) |
+| HuggingFace FP16 | 14,569 MB | 27.39 | `66.9 tok/s` / `26.2` | `259.7 tok/s` / `102.1` | **`2.106×` CG / `5.384×` Eager** (`M=4`: **`2.066×` / `5.256×`**) |
+
+### 8.2 Real `Qwen/Qwen2.5-1.5B-Instruct` on RTX 5060 Blackwell (`sm_120`) + Fused Triton Prefill TTFT
+With our Phase 3A single-pass fused Triton INT4→FP16 prefill kernel (`_exaforge_dequant_int4_to_fp16_kernel` using coalesced 32-bit `half2` stores: **`11.93×` faster than PyTorch eager dequant**, `248.1 GB/s`, max diff `2.44e-4` = 1 ULP FP16), [`data/hf_real_llm_qwen_qwen2_5_1_5b_instruct_nvidia_geforce_rtx_5060_laptop_gpu.json`](data/hf_real_llm_qwen_qwen2_5_1_5b_instruct_nvidia_geforce_rtx_5060_laptop_gpu.json) records:
+- **EXAFORGE INT4 + CG:** **`135.2 tok/s`** (`1,172.2 MB` VRAM, `PPL = 45.34`, **`TTFT = 22.52 ms`** — matching `torchao` `22.32 ms` & `HF FP16` `20.35 ms`, and **`1.40×` faster prefill than `bitsandbytes NF4` `31.63 ms`**), beating `torchao + CG` (`1.016×`, `324 MB` smaller, `6.24` better PPL), `bnb NF4 + CG` (`1.432×`), and `HF FP16 + CG` (`2.368×`).
+
+---
+
+## 9. Phase 3 Breakthrough — 100% Unattended Blind `ScalingIntelligence/KernelBench` Discovery
+
+To prove genuine autonomous discovery with **zero human intervention and zero cherry-picking**, [`scripts/fetch_blind_kernelbench.py`](scripts/fetch_blind_kernelbench.py) downloads verbatim official problems from HuggingFace `ScalingIntelligence/KernelBench` (strictly excluding all 10 known tasks from `kernelbench_suite.py`, deterministic `seed=2026`), and [`scripts/run_autonomous_discovery.py`](scripts/run_autonomous_discovery.py) runs `exaforge.core.optimizer.optimize_module` completely unattended across a 12-task stratified split (`4 L1 + 4 L2 + 4 L3`, 3 generations per task, Free Tier `gemini-3-flash-preview` → `gemini-3.1-flash-lite` failover, **$0.00 API cost**, `628.4 s`, `121,896` tokens, all 27 raw unedited transcripts in [`data/autonomous_runs/blind_kb_12x3_gemini3_rtx5060/`](data/autonomous_runs/blind_kb_12x3_gemini3_rtx5060/summary.json)):
+
+### 9.1 Unfiltered Generation Learning Curve (`Gen 1 → Gen 2 → Gen 3`)
+*9/12 tasks fit in 8 GB laptop GPU VRAM (`3` tasks with 6 GB activation tensors cleanly flagged `oom_on_gpu` prior to any LLM call).*
+
+| Generation | Executable Tasks | Pass Rate (`PASS`) | Custom Triton Pass | `fast_1` (`> Eager`) | `fast_compile` (`> compile`) | Geomean vs Eager | Geomean vs Compile |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Gen 1** | 9 | `55.6%` (`5/9`) | `3/9` | `44.4%` (`4/9`) | `11.1%` (`1/9`) | `0.973×` | `0.822×` |
+| **Gen 2** | 9 | `55.6%` (`5/9`) | `4/9` | `44.4%` (`4/9`) | `11.1%` (`1/9`) | **`1.075×`** | **`0.916×`** |
+| **Gen 3** | 9 | **`88.9%` (`8/9`)** | **`5/9`** | **`55.6%` (`5/9`)** | `11.1%` (`1/9`) | **`1.027×`** (`L2: 1.127×`, `L3: 1.179×`) | `0.851×` |
+
+- **Autonomous Win & Self-Growing Primitive Graph:** On unseen Level 3 **`1_MLP` (`2.56 GB`)**, EXAFORGE synthesized [`kb_blind_l3_001_g002_i1.py`](data/autonomous_runs/blind_kb_12x3_gemini3_rtx5060/generated/kb_blind_l3_001/kb_blind_l3_001_g002_i1.py) (cuBLAS GEMM + vectorized 64-bit-indexed Triton Bias+ReLU fusion), achieving **`1.258×` vs `torch.compile` / `1.234×` vs Eager (`185.0 GB/s`)** and automatically registering `auto_kb_blind_l3_001_kb_blind_l3_001_g002_i1` into `primitives.json` for retrieval by subsequent unseen tasks.
+- **Honest Failure Accounting:** `kb_blind_l2_011` (`ConvTranspose2d_BatchNorm_Tanh_MaxPool_GroupNorm`) failed Gen 2–3 due to a Triton 3.6 `tl.tanh` / `tl.libdevice` API hallucination by the lightweight Flash model; all 3 giant-tensor OOMs (`L1 #29`, `L2 #16`, `L1 #41`) and every raw transcript are preserved verbatim.
+
+---
+
+## 10. One-Click Cloud Portability (A100 / H100 / B200 / L4)
 
 On any fresh Linux VM or Colab Pro+ instance with an NVIDIA GPU:
 
 ```bash
 bash scripts/cloud_run.sh
+bash scripts/phase2_datacenter_run.sh
 ```
 
-[`scripts/cloud_run.sh`](scripts/cloud_run.sh) creates an isolated `.venv` (with automatic `virtualenv` fallback on Ubuntu 24.04/Colab where `ensurepip` is absent), installs PyTorch via `--index-url https://download.pytorch.org/whl/cu128`, installs EXAFORGE editable (`pip install --no-build-isolation --no-deps -e .`), runs all **7 unit tests**, force-profiles the target GPU's empirical Roofline (`--force-hardware`), runs `scripts/reproduce_all.py`, `scripts/benchmark_vs_production_int4.py`, `exaforge/demos/e2e_moe_llm.py`, and `exaforge optimize --backend auto` (isolated per GPU slug), and emits a single publishable cross-GPU comparison JSON (`data/cloud_comparison_<gpu_slug>.json`).
+[`scripts/cloud_run.sh`](scripts/cloud_run.sh) and [`scripts/phase2_datacenter_run.sh`](scripts/phase2_datacenter_run.sh) provision isolated `.venv` environments with PyTorch `cu128`, run all **8 unit tests**, profile the target silicon Roofline, execute the 15-kernel audit, 7B/8B/70B INT4 showdown, real `Qwen/Qwen2.5-7B-Instruct` benchmark, and bundle all audited JSONs cleanly.

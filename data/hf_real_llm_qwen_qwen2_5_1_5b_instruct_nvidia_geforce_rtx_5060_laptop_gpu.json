@@ -1,6 +1,6 @@
 {
   "schema_version": "exaforge_hf_real_llm_v1",
-  "generated_at_utc": "2026-12-01T00:53:19.286609+00:00",
+  "generated_at_utc": "2026-12-01T01:52:42.075949+00:00",
   "model_id": "Qwen/Qwen2.5-1.5B-Instruct",
   "gpu_name": "NVIDIA GeForce RTX 5060 Laptop GPU",
   "compute_capability": "12.0",
@@ -8,12 +8,12 @@
   "max_new_tokens": 128,
   "group_size": 128,
   "exaforge_cg_speedups": {
-    "vs_hf_fp16_eager": 2.589,
-    "vs_hf_fp16_cudagraph": 2.385,
-    "vs_bnb_nf4_eager": 2.737,
-    "vs_bnb_nf4_cudagraph": 1.411,
-    "vs_torchao_int4_eager": 2.426,
-    "vs_torchao_int4_cudagraph": 1.027
+    "vs_hf_fp16_eager": 2.639,
+    "vs_hf_fp16_cudagraph": 2.368,
+    "vs_bnb_nf4_eager": 3.539,
+    "vs_bnb_nf4_cudagraph": 1.432,
+    "vs_torchao_int4_eager": 3.063,
+    "vs_torchao_int4_cudagraph": 1.016
   },
   "backends": {
     "hf_fp16": {
@@ -23,20 +23,20 @@
       "eager": {
         "prompt_tokens": 28,
         "generated_tokens": 128,
-        "ttft_ms": 17.59,
-        "decode_total_ms": 2503.45,
-        "tpot_ms": 19.712,
-        "decode_tok_per_sec": 50.73,
+        "ttft_ms": 16.41,
+        "decode_total_ms": 2478.38,
+        "tpot_ms": 19.515,
+        "decode_tok_per_sec": 51.24,
         "cudagraph_active": false,
         "cudagraph_error": null
       },
       "cudagraph": {
         "prompt_tokens": 28,
         "generated_tokens": 128,
-        "ttft_ms": 15.59,
-        "decode_total_ms": 2306.22,
-        "tpot_ms": 18.159,
-        "decode_tok_per_sec": 55.07,
+        "ttft_ms": 20.35,
+        "decode_total_ms": 2224.27,
+        "tpot_ms": 17.514,
+        "decode_tok_per_sec": 57.1,
         "cudagraph_active": true,
         "cudagraph_error": null
       },
@@ -56,28 +56,28 @@
           "lm_head"
         ]
       },
-      "perplexity": 45.2967,
-      "ppl_delta_vs_fp16": 6.2382,
-      "logit_cosine_vs_fp16": 0.975327,
+      "perplexity": 45.338,
+      "ppl_delta_vs_fp16": 6.2795,
+      "logit_cosine_vs_fp16": 0.975376,
       "last_token_top1_match_fp16": true,
       "cudagraph_exact_token_match": true,
       "eager": {
         "prompt_tokens": 28,
         "generated_tokens": 128,
-        "ttft_ms": 145.98,
-        "decode_total_ms": 1908.83,
-        "tpot_ms": 15.03,
-        "decode_tok_per_sec": 66.53,
+        "ttft_ms": 21.14,
+        "decode_total_ms": 2323.26,
+        "tpot_ms": 18.293,
+        "decode_tok_per_sec": 54.66,
         "cudagraph_active": false,
         "cudagraph_error": null
       },
       "cudagraph": {
         "prompt_tokens": 28,
         "generated_tokens": 128,
-        "ttft_ms": 154.76,
-        "decode_total_ms": 967.07,
-        "tpot_ms": 7.615,
-        "decode_tok_per_sec": 131.32,
+        "ttft_ms": 22.52,
+        "decode_total_ms": 939.05,
+        "tpot_ms": 7.394,
+        "decode_tok_per_sec": 135.24,
         "cudagraph_active": true,
         "cudagraph_error": null
       },
@@ -92,20 +92,20 @@
       "eager": {
         "prompt_tokens": 28,
         "generated_tokens": 128,
-        "ttft_ms": 24.49,
-        "decode_total_ms": 2646.73,
-        "tpot_ms": 20.84,
-        "decode_tok_per_sec": 47.98,
+        "ttft_ms": 28.8,
+        "decode_total_ms": 3323.31,
+        "tpot_ms": 26.168,
+        "decode_tok_per_sec": 38.21,
         "cudagraph_active": false,
         "cudagraph_error": null
       },
       "cudagraph": {
         "prompt_tokens": 28,
         "generated_tokens": 128,
-        "ttft_ms": 26.45,
-        "decode_total_ms": 1364.12,
-        "tpot_ms": 10.741,
-        "decode_tok_per_sec": 93.1,
+        "ttft_ms": 31.63,
+        "decode_total_ms": 1344.83,
+        "tpot_ms": 10.589,
+        "decode_tok_per_sec": 94.44,
         "cudagraph_active": true,
         "cudagraph_error": null
       }
@@ -119,20 +119,20 @@
       "eager": {
         "prompt_tokens": 28,
         "generated_tokens": 128,
-        "ttft_ms": 24.26,
-        "decode_total_ms": 2346.67,
-        "tpot_ms": 18.478,
-        "decode_tok_per_sec": 54.12,
+        "ttft_ms": 23.51,
+        "decode_total_ms": 2876.16,
+        "tpot_ms": 22.647,
+        "decode_tok_per_sec": 44.16,
         "cudagraph_active": false,
         "cudagraph_error": null
       },
       "cudagraph": {
         "prompt_tokens": 28,
         "generated_tokens": 128,
-        "ttft_ms": 22.59,
-        "decode_total_ms": 992.96,
-        "tpot_ms": 7.819,
-        "decode_tok_per_sec": 127.9,
+        "ttft_ms": 22.32,
+        "decode_total_ms": 953.95,
+        "tpot_ms": 7.511,
+        "decode_tok_per_sec": 133.13,
         "cudagraph_active": true,
         "cudagraph_error": null
       }

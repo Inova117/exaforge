@@ -1,0 +1,60 @@
+{
+  "schema_version": "exaforge_general_optimize_v3",
+  "generated_at_utc": "2026-12-01T03:16:00.078769+00:00",
+  "task_id": "kb_blind_l2_016",
+  "status": "oom_on_gpu",
+  "backend": "llm",
+  "llm_provider": "gemini",
+  "target_file": "data/blind_kernelbench/tasks/level2_16_ConvTranspose2d_Mish_Add_Hardtanh_Scaling.py",
+  "device_name": "NVIDIA GeForce RTX 5060 Laptop GPU",
+  "analysis": {
+    "detected_ops": [
+      "__init__",
+      "conv_transpose",
+      "convtranspose2d",
+      "hardtanh",
+      "mish",
+      "rand",
+      "super"
+    ],
+    "raw_calls": [
+      "__init__",
+      "conv_transpose",
+      "convtranspose2d",
+      "hardtanh",
+      "mish",
+      "rand",
+      "super"
+    ],
+    "classes": [
+      "Model"
+    ],
+    "forward_args": [
+      "x"
+    ]
+  },
+  "baseline_probe": {
+    "ok": false,
+    "error": "OutOfMemoryError: CUDA out of memory. Tried to allocate 2.00 GiB. GPU 0 has a total capacity of 7.50 GiB of which 1.33 GiB is free. Including non-PyTorch memory, this process has 5.13 GiB memory in use. Of the allocated memory 4.56 GiB is allocated by PyTorch, and 451.86 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+  },
+  "retrieved_primitives": [
+    "auto_kb_blind_l3_001_kb_blind_l3_001_g002_i1",
+    "algebraic_linearity_colsum_gemv",
+    "partition_fn_cancellation_moe",
+    "coalesced_smem_fused_ln_transpose",
+    "k_permuted_mma_hoisted_int4_splitk"
+  ],
+  "generations_run": 0,
+  "best_candidate_id": null,
+  "dropin_module_path": null,
+  "next_physics_prompt_path": null,
+  "transcripts": [],
+  "token_usage": {
+    "prompt_tokens": 0,
+    "output_tokens": 0,
+    "thought_tokens": 0,
+    "total_tokens": 0
+  },
+  "best_result": null,
+  "history": []
+}

@@ -120,6 +120,16 @@ def test_accelerate_hf_quantize_and_decode_parity() -> None:
     assert cos_dec > 0.99, f"HF decode cosine too low: {cos_dec}"
     assert cos_pre > 0.99, f"HF prefill cosine too low: {cos_pre}"
 
+    # Verify single-pass fused Triton INT4->FP16 prefill dequant matches PyTorch reference bit-for-bit within 1 ULP
+    from exaforge.runtime.hf_accelerator import dequant_int4_to_fp16_fused
+
+    qw, sc, zp = m_acc.q_proj.qweight, m_acc.q_proj.scales, m_acc.q_proj.zeros
+    w_tri = dequant_int4_to_fp16_fused(qw, sc, zp, group_size=128)
+    low = (qw & 0x0F).to(torch.float16)
+    high = ((qw >> 4) & 0x0F).to(torch.float16)
+    w_ref = (torch.stack((low, high), dim=-1).reshape(qw.shape[0], qw.shape[1] * 2) - zp.repeat_interleave(128, dim=-1)) * sc.repeat_interleave(128, dim=-1)
+    assert float((w_tri.float() - w_ref.float()).abs().max().item()) < 2e-3
+
 
 def test_optimizer_has_zero_hardcoded_demo_templates() -> None:
     """Hostile-diligence guard: optimizer.py must never contain demo-specific generators."""

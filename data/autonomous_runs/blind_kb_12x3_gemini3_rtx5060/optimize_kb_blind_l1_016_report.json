@@ -1,0 +1,193 @@
+{
+  "schema_version": "exaforge_general_optimize_v3",
+  "generated_at_utc": "2026-12-01T03:13:00.193366+00:00",
+  "task_id": "kb_blind_l1_016",
+  "status": "completed",
+  "backend": "llm",
+  "llm_provider": "gemini",
+  "target_file": "data/blind_kernelbench/tasks/level1_16_Matmul_with_transposed_A.py",
+  "device_name": "NVIDIA GeForce RTX 5060 Laptop GPU",
+  "analysis": {
+    "detected_ops": [
+      "__init__",
+      "matmul",
+      "rand",
+      "super"
+    ],
+    "raw_calls": [
+      "__init__",
+      "matmul",
+      "rand",
+      "super"
+    ],
+    "classes": [
+      "Model"
+    ],
+    "forward_args": [
+      "A",
+      "B"
+    ]
+  },
+  "baseline_probe": {
+    "ok": true,
+    "has_parameters": false,
+    "num_params": 0,
+    "param_mb": 0.0,
+    "total_mb": 224.0,
+    "input_specs": [
+      "(8192, 2048):float32",
+      "(8192, 4096):float32"
+    ],
+    "output_specs": [
+      "(2048, 4096):float32"
+    ],
+    "param_specs": [],
+    "eager_ms": 10.0296,
+    "compile_ms": 10.4131,
+    "compile_bw_gb_s": 22.56,
+    "compile_roofline_pct": 6.81
+  },
+  "retrieved_primitives": [
+    "auto_kb_blind_l3_001_kb_blind_l3_001_g002_i1",
+    "tile_aligned_gemm_groupnorm_fusion",
+    "algebraic_linearity_colsum_gemv",
+    "partition_fn_cancellation_moe",
+    "coalesced_smem_fused_ln_transpose"
+  ],
+  "distilled_primitive": null,
+  "generations_run": 3,
+  "best_candidate_id": "kb_blind_l1_016_g002_i1",
+  "best_code_audit": {
+    "is_custom_kernel": true,
+    "has_triton": true,
+    "has_cuda_nvrtc": false,
+    "has_cuda_inline": false,
+    "uses_torch_compile": false
+  },
+  "dropin_module_path": "data/autonomous_runs/blind_kb_12x3_gemini3_rtx5060/optimized/level1_16_Matmul_with_transposed_A_optimized.py",
+  "next_physics_prompt_path": "data/autonomous_runs/blind_kb_12x3_gemini3_rtx5060/transcripts/kb_blind_l1_016_next_prompt.md",
+  "transcripts": [
+    "data/autonomous_runs/blind_kb_12x3_gemini3_rtx5060/transcripts/kb_blind_l1_016_g001_i0.json",
+    "data/autonomous_runs/blind_kb_12x3_gemini3_rtx5060/transcripts/kb_blind_l1_016_g002_i1.json",
+    "data/autonomous_runs/blind_kb_12x3_gemini3_rtx5060/transcripts/kb_blind_l1_016_g003_i2.json"
+  ],
+  "token_usage": {
+    "prompt_tokens": 8275,
+    "output_tokens": 5102,
+    "thought_tokens": 0,
+    "total_tokens": 13377
+  },
+  "best_result": {
+    "task_id": "kb_blind_l1_016",
+    "candidate_id": "kb_blind_l1_016_g002_i1",
+    "passed": true,
+    "score": 0.964,
+    "primary_metric": 11.4099,
+    "baseline_eager_ms": 9.5479,
+    "baseline_compile_ms": 10.9942,
+    "speedup_vs_eager": 0.837,
+    "speedup_vs_compile": 0.964,
+    "roofline_pct": 6.22,
+    "effective_bw_gb_s": 20.59,
+    "effective_tflops": 0.0,
+    "max_abs_err": 69.007812,
+    "max_rel_err": 0.000797,
+    "niche_key": "general:rf_low:unseen",
+    "bottleneck": "memory_bound",
+    "diagnostics": "Verified across 3 OOD checks: 0.96x compile / 0.84x eager (20.6 GB/s = 6.2% Roofline).",
+    "error": null,
+    "shape_results": [
+      {
+        "shape": {},
+        "eager_ms": 9.5479,
+        "compile_ms": 10.9942,
+        "candidate_ms": 11.4099,
+        "speedup_vs_eager": 0.837,
+        "speedup_vs_compile": 0.964,
+        "effective_bw_gb_s": 20.59,
+        "roofline_pct": 6.22
+      }
+    ],
+    "evaluated_at": "2026-12-01T03:12:41.695151+00:00"
+  },
+  "history": [
+    {
+      "candidate_id": "kb_blind_l1_016_g001_i0",
+      "island_id": 0,
+      "generation": 1,
+      "hypothesis": "LLM (gemini/gemini-3-flash-preview) gen 1",
+      "passed": true,
+      "error": null,
+      "speedup_vs_compile": 0.593,
+      "speedup_vs_eager": 0.547,
+      "effective_bw_gb_s": 12.89,
+      "roofline_pct": 3.89,
+      "llm_latency_s": 7.18,
+      "usage": {
+        "prompt_tokens": 1593,
+        "output_tokens": 1647,
+        "thought_tokens": 0,
+        "total_tokens": 3240
+      },
+      "code_audit": {
+        "is_custom_kernel": true,
+        "has_triton": true,
+        "has_cuda_nvrtc": false,
+        "has_cuda_inline": false,
+        "uses_torch_compile": false
+      }
+    },
+    {
+      "candidate_id": "kb_blind_l1_016_g002_i1",
+      "island_id": 1,
+      "generation": 2,
+      "hypothesis": "LLM (gemini/gemini-3-flash-preview) gen 2",
+      "passed": true,
+      "error": null,
+      "speedup_vs_compile": 0.964,
+      "speedup_vs_eager": 0.837,
+      "effective_bw_gb_s": 20.59,
+      "roofline_pct": 6.22,
+      "llm_latency_s": 7.06,
+      "usage": {
+        "prompt_tokens": 3312,
+        "output_tokens": 1701,
+        "thought_tokens": 0,
+        "total_tokens": 5013
+      },
+      "code_audit": {
+        "is_custom_kernel": true,
+        "has_triton": true,
+        "has_cuda_nvrtc": false,
+        "has_cuda_inline": false,
+        "uses_torch_compile": false
+      }
+    },
+    {
+      "candidate_id": "kb_blind_l1_016_g003_i2",
+      "island_id": 2,
+      "generation": 3,
+      "hypothesis": "LLM (gemini/gemini-3-flash-preview) gen 3",
+      "passed": true,
+      "error": null,
+      "speedup_vs_compile": 0.583,
+      "speedup_vs_eager": 0.571,
+      "effective_bw_gb_s": 12.16,
+      "roofline_pct": 3.67,
+      "llm_latency_s": 7.1,
+      "usage": {
+        "prompt_tokens": 3370,
+        "output_tokens": 1754,
+        "thought_tokens": 0,
+        "total_tokens": 5124
+      },
+      "code_audit": {
+        "is_custom_kernel": true,
+        "has_triton": true,
+        "has_cuda_nvrtc": false,
+        "has_cuda_inline": false,
+        "uses_torch_compile": false
+      }
+    }
+  ]
+}

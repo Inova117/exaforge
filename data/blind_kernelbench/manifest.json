@@ -1,0 +1,301 @@
+{
+  "schema_version": "exaforge_blind_kernelbench_v1",
+  "source_dataset": "ScalingIntelligence/KernelBench",
+  "generated_at_utc": "2026-12-01T01:52:26.124536+00:00",
+  "selection_seed": 2026,
+  "excluded_known_ids": {
+    "level_1": [],
+    "level_2": [
+      14,
+      22,
+      37,
+      56,
+      95,
+      99
+    ],
+    "level_3": [
+      31,
+      43,
+      44,
+      50
+    ]
+  },
+  "counts": {
+    "level_1": 10,
+    "level_2": 12,
+    "level_3": 8,
+    "total": 30
+  },
+  "tasks": [
+    {
+      "task_id": "kb_blind_l1_014",
+      "level": 1,
+      "problem_id": 14,
+      "official_name": "14_Matmul_for_upper_triangular_matrices",
+      "filename": "tasks/level1_14_Matmul_for_upper_triangular_matrices.py",
+      "sha256": "b661589687579a277b660c781f6f1e65921f7005e5fe85fb3de87e4cf9ea73aa",
+      "loc": 44
+    },
+    {
+      "task_id": "kb_blind_l1_016",
+      "level": 1,
+      "problem_id": 16,
+      "official_name": "16_Matmul_with_transposed_A",
+      "filename": "tasks/level1_16_Matmul_with_transposed_A.py",
+      "sha256": "d3b2abe010f0732a889c8ccf21ac56885e7e013957a421c197de3681d56b4be9",
+      "loc": 34
+    },
+    {
+      "task_id": "kb_blind_l1_029",
+      "level": 1,
+      "problem_id": 29,
+      "official_name": "29_Softplus",
+      "filename": "tasks/level1_29_Softplus.py",
+      "sha256": "dadaed23e8f0194fc4840b5af4d10d397f96f2034eca0e36653078b270ce8539",
+      "loc": 31
+    },
+    {
+      "task_id": "kb_blind_l1_041",
+      "level": 1,
+      "problem_id": 41,
+      "official_name": "41_Max_Pooling_1D",
+      "filename": "tasks/level1_41_Max_Pooling_1D.py",
+      "sha256": "65bbc7b4b8c999990dacd9be04823886fecfec981a5d7484ddcf53302b04584d",
+      "loc": 50
+    },
+    {
+      "task_id": "kb_blind_l1_065",
+      "level": 1,
+      "problem_id": 65,
+      "official_name": "65_conv_transposed_2D__square_input__asymmetric_kernel",
+      "filename": "tasks/level1_65_conv_transposed_2D__square_input__asymmetric_kernel.py",
+      "sha256": "5a2f6a47e83931e2c3d1e78cff3f6793415f963308ba0c2eb5c1a27596c3cfde",
+      "loc": 47
+    },
+    {
+      "task_id": "kb_blind_l1_066",
+      "level": 1,
+      "problem_id": 66,
+      "official_name": "66_conv_standard_3D__asymmetric_input__asymmetric_kernel",
+      "filename": "tasks/level1_66_conv_standard_3D__asymmetric_input__asymmetric_kernel.py",
+      "sha256": "649fc141b68b3cd3fa83cdd3dda9a0e02f0367eb0a8307fe7fbe8b5968a305eb",
+      "loc": 48
+    },
+    {
+      "task_id": "kb_blind_l1_072",
+      "level": 1,
+      "problem_id": 72,
+      "official_name": "72_conv_transposed_3D_asymmetric_input_asymmetric_kernel___strided_padded_grouped_",
+      "filename": "tasks/level1_72_conv_transposed_3D_asymmetric_input_asymmetric_kernel___strided_padded_grouped_.py",
+      "sha256": "e157db716a0915aa5ce7a23dc4c4b249e856cba1980cfd21c335630577382dc1",
+      "loc": 52
+    },
+    {
+      "task_id": "kb_blind_l1_077",
+      "level": 1,
+      "problem_id": 77,
+      "official_name": "77_conv_transposed_3D_square_input_square_kernel___padded____dilated____strided__",
+      "filename": "tasks/level1_77_conv_transposed_3D_square_input_square_kernel___padded____dilated____strided__.py",
+      "sha256": "a16f0026c2249c9f6e3a151fbf3b42db29dd17640a0ef9f001cbd1d09d5f9444",
+      "loc": 51
+    },
+    {
+      "task_id": "kb_blind_l1_080",
+      "level": 1,
+      "problem_id": 80,
+      "official_name": "80_conv_standard_2D_square_input_asymmetric_kernel___dilated____padded__",
+      "filename": "tasks/level1_80_conv_standard_2D_square_input_asymmetric_kernel___dilated____padded__.py",
+      "sha256": "4706128a7dfef02da3d2ebb72874eb81db833c6b6369b5413d40985e8ad0ea39",
+      "loc": 49
+    },
+    {
+      "task_id": "kb_blind_l1_083",
+      "level": 1,
+      "problem_id": 83,
+      "official_name": "83_conv_depthwise_2D_square_input_asymmetric_kernel",
+      "filename": "tasks/level1_83_conv_depthwise_2D_square_input_asymmetric_kernel.py",
+      "sha256": "09f5690aceba6d92769440e5a2698a76aec7b1f45d63e3198af5884c4d40ea10",
+      "loc": 47
+    },
+    {
+      "task_id": "kb_blind_l2_001",
+      "level": 2,
+      "problem_id": 1,
+      "official_name": "1_Conv2D_ReLU_BiasAdd",
+      "filename": "tasks/level2_1_Conv2D_ReLU_BiasAdd.py",
+      "sha256": "45ee3a3db038396c982207b36812086bf1b94472ebbf229c5e76c5ea0b90f89f",
+      "loc": 30
+    },
+    {
+      "task_id": "kb_blind_l2_011",
+      "level": 2,
+      "problem_id": 11,
+      "official_name": "11_ConvTranspose2d_BatchNorm_Tanh_MaxPool_GroupNorm",
+      "filename": "tasks/level2_11_ConvTranspose2d_BatchNorm_Tanh_MaxPool_GroupNorm.py",
+      "sha256": "e10fa44d0dbc6f6d9b7fff411dae2730502c2b15236d9ec1097e7deff37f1981",
+      "loc": 39
+    },
+    {
+      "task_id": "kb_blind_l2_016",
+      "level": 2,
+      "problem_id": 16,
+      "official_name": "16_ConvTranspose2d_Mish_Add_Hardtanh_Scaling",
+      "filename": "tasks/level2_16_ConvTranspose2d_Mish_Add_Hardtanh_Scaling.py",
+      "sha256": "3a5a97178dad5b980b33f35b7712826a08a92a5fd8a486a22cdabc84b97dcc15",
+      "loc": 38
+    },
+    {
+      "task_id": "kb_blind_l2_033",
+      "level": 2,
+      "problem_id": 33,
+      "official_name": "33_Gemm_Scale_BatchNorm",
+      "filename": "tasks/level2_33_Gemm_Scale_BatchNorm.py",
+      "sha256": "50f77c555d65b3cfc908bce9ee4e13fdf2f1ee82f5bbb3c34d9e544e92b1509b",
+      "loc": 30
+    },
+    {
+      "task_id": "kb_blind_l2_058",
+      "level": 2,
+      "problem_id": 58,
+      "official_name": "58_ConvTranspose3d_LogSumExp_HardSwish_Subtract_Clamp",
+      "filename": "tasks/level2_58_ConvTranspose3d_LogSumExp_HardSwish_Subtract_Clamp.py",
+      "sha256": "d89693a52be9080caf580e0a21691a19d1cf9ef44c31a9466b6df97178ac9c21",
+      "loc": 34
+    },
+    {
+      "task_id": "kb_blind_l2_061",
+      "level": 2,
+      "problem_id": 61,
+      "official_name": "61_ConvTranspose3d_ReLU_GroupNorm",
+      "filename": "tasks/level2_61_ConvTranspose3d_ReLU_GroupNorm.py",
+      "sha256": "6ba34e37873d2f6221865d43dc9e73fe1b0f8db4b5ad82f2d9071a38beae9a22",
+      "loc": 39
+    },
+    {
+      "task_id": "kb_blind_l2_067",
+      "level": 2,
+      "problem_id": 67,
+      "official_name": "67_Conv2d_GELU_GlobalAvgPool",
+      "filename": "tasks/level2_67_Conv2d_GELU_GlobalAvgPool.py",
+      "sha256": "3a9572034d80dd060bb523e1d265aa941113a8044ecd30c614e764fdf029d94a",
+      "loc": 35
+    },
+    {
+      "task_id": "kb_blind_l2_075",
+      "level": 2,
+      "problem_id": 75,
+      "official_name": "75_Gemm_GroupNorm_Min_BiasAdd",
+      "filename": "tasks/level2_75_Gemm_GroupNorm_Min_BiasAdd.py",
+      "sha256": "5485a335508d1a92464b644e2be1d166a9072bb0f62d3e2c3426dd4768e06342",
+      "loc": 31
+    },
+    {
+      "task_id": "kb_blind_l2_078",
+      "level": 2,
+      "problem_id": 78,
+      "official_name": "78_ConvTranspose3d_Max_Max_Sum",
+      "filename": "tasks/level2_78_ConvTranspose3d_Max_Max_Sum.py",
+      "sha256": "72724f4f417c8e598702d327ecb7f22356bde897235b2ac93f0f303b6d9bfefe",
+      "loc": 33
+    },
+    {
+      "task_id": "kb_blind_l2_080",
+      "level": 2,
+      "problem_id": 80,
+      "official_name": "80_Gemm_Max_Subtract_GELU",
+      "filename": "tasks/level2_80_Gemm_Max_Subtract_GELU.py",
+      "sha256": "44dff2e3c3e9b014df3f41f40e3678aa17830ecc7b161d2f142f556f87ee134c",
+      "loc": 36
+    },
+    {
+      "task_id": "kb_blind_l2_083",
+      "level": 2,
+      "problem_id": 83,
+      "official_name": "83_Conv3d_GroupNorm_Min_Clamp_Dropout",
+      "filename": "tasks/level2_83_Conv3d_GroupNorm_Min_Clamp_Dropout.py",
+      "sha256": "223d45d8423c55369bd0b1277abca1d358a28ad77cf7661f1c6e602c856a694a",
+      "loc": 36
+    },
+    {
+      "task_id": "kb_blind_l2_100",
+      "level": 2,
+      "problem_id": 100,
+      "official_name": "100_ConvTranspose3d_Clamp_Min_Divide",
+      "filename": "tasks/level2_100_ConvTranspose3d_Clamp_Min_Divide.py",
+      "sha256": "1f9ce1ae75f5e9986156c1d6e40b525db04d89c11e825c159ef2cc108f7e132e",
+      "loc": 35
+    },
+    {
+      "task_id": "kb_blind_l3_001",
+      "level": 3,
+      "problem_id": 1,
+      "official_name": "1_MLP",
+      "filename": "tasks/level3_1_MLP.py",
+      "sha256": "3fabb8e6bb6f0f5a9524a62226ce25fc3a8f5289464e809a29a85919536c4efc",
+      "loc": 43
+    },
+    {
+      "task_id": "kb_blind_l3_007",
+      "level": 3,
+      "problem_id": 7,
+      "official_name": "7_GoogleNetInceptionV1",
+      "filename": "tasks/level3_7_GoogleNetInceptionV1.py",
+      "sha256": "4b9270e248132f8d15215a69f3395b292e25584b89f6054915bfad37d4388c0d",
+      "loc": 124
+    },
+    {
+      "task_id": "kb_blind_l3_014",
+      "level": 3,
+      "problem_id": 14,
+      "official_name": "14_DenseNet121DenseBlock",
+      "filename": "tasks/level3_14_DenseNet121DenseBlock.py",
+      "sha256": "ddaeba7851ccbe7ff08bf5188a7c3471a503e9a54b4f1c7e4d5e30deb975fb27",
+      "loc": 51
+    },
+    {
+      "task_id": "kb_blind_l3_019",
+      "level": 3,
+      "problem_id": 19,
+      "official_name": "19_MobileNetV1",
+      "filename": "tasks/level3_19_MobileNetV1.py",
+      "sha256": "7c18cb9e79f8fa0e5442b64a472c1a5bfc1b3b5098f4e11fdf1d1c271fe4ce5a",
+      "loc": 75
+    },
+    {
+      "task_id": "kb_blind_l3_021",
+      "level": 3,
+      "problem_id": 21,
+      "official_name": "21_EfficientNetMBConv",
+      "filename": "tasks/level3_21_EfficientNetMBConv.py",
+      "sha256": "24e555726c4856120cceaa8dad2dbbca798a56c0a99313c77fbe84c16e37c20b",
+      "loc": 71
+    },
+    {
+      "task_id": "kb_blind_l3_026",
+      "level": 3,
+      "problem_id": 26,
+      "official_name": "26_ShuffleNet",
+      "filename": "tasks/level3_26_ShuffleNet.py",
+      "sha256": "85a6fbc528ae1cfc55b0040a49e87525fac3ad8a2fa707e2fd34bded17da4f9b",
+      "loc": 163
+    },
+    {
+      "task_id": "kb_blind_l3_029",
+      "level": 3,
+      "problem_id": 29,
+      "official_name": "29_SwinMLP",
+      "filename": "tasks/level3_29_SwinMLP.py",
+      "sha256": "7ad16631ae633d196f2464e40dc7f5786696421eace938cef23c287e3b61042f",
+      "loc": 403
+    },
+    {
+      "task_id": "kb_blind_l3_033",
+      "level": 3,
+      "problem_id": 33,
+      "official_name": "33_VanillaRNN",
+      "filename": "tasks/level3_33_VanillaRNN.py",
+      "sha256": "00cebeed898faa796b965b29e7031422231a7da4d0a2b609d8f1d73a6988abd2",
+      "loc": 50
+    }
+  ]
+}

@@ -45,6 +45,66 @@ def _exaforge_rmsnorm_kernel(
     tl.store(Y_ptr + row * stride_y + cols, y, mask=mask)
 
 
+@triton.jit
+def _exaforge_dequant_int4_to_fp16_kernel(
+    QW_ptr, SC_ptr, ZP_ptr, OUT_i32_ptr,
+    N, K_HALF, NUM_GROUPS,
+    G_HALF: tl.constexpr,
+    BLOCK_N: tl.constexpr,
+):
+    """Single-pass fused INT4 -> FP16 dequantizer for fast prefill (zero intermediate allocations).
+
+    Packs each (even_k, odd_k) FP16 pair into one 32-bit int32 store for 100% coalesced
+    HBM writes with zero interleave shuffle overhead.
+    """
+    pid_n = tl.program_id(0)
+    pid_g = tl.program_id(1)
+
+    rows = pid_n * BLOCK_N + tl.arange(0, BLOCK_N)
+    row_mask = rows < N
+    half_cols = tl.arange(0, G_HALF)
+
+    qw_offs = rows[:, None] * K_HALF + pid_g * G_HALF + half_cols[None, :]
+    qw = tl.load(QW_ptr + qw_offs, mask=row_mask[:, None], other=0)
+
+    sc_offs = rows * NUM_GROUPS + pid_g
+    sc = tl.load(SC_ptr + sc_offs, mask=row_mask, other=0.0).to(tl.float32)[:, None]
+    zp = tl.load(ZP_ptr + sc_offs, mask=row_mask, other=0.0).to(tl.float32)[:, None]
+
+    lo = (qw & 0x0F).to(tl.float32)
+    hi = ((qw >> 4) & 0x0F).to(tl.float32)
+
+    w_lo_u32 = ((lo - zp) * sc).to(tl.float16).to(tl.uint16, bitcast=True).to(tl.uint32)
+    w_hi_u32 = ((hi - zp) * sc).to(tl.float16).to(tl.uint16, bitcast=True).to(tl.uint32)
+    packed = (w_lo_u32 | (w_hi_u32 << 16)).to(tl.int32)
+
+    tl.store(OUT_i32_ptr + qw_offs, packed, mask=row_mask[:, None])
+
+
+def dequant_int4_to_fp16_fused(
+    qweight: torch.Tensor,
+    scales: torch.Tensor,
+    zeros: torch.Tensor,
+    group_size: int = 128,
+) -> torch.Tensor:
+    """Fast single-pass Triton INT4 -> FP16 weight dequantization for prefill."""
+    N, K_half = qweight.shape
+    K = K_half * 2
+    num_groups = K // group_size
+    out = torch.empty((N, K), dtype=torch.float16, device=qweight.device)
+    out_i32 = out.view(torch.int32)
+    BLOCK_N = 16
+    grid = (triton.cdiv(N, BLOCK_N), num_groups)
+    _exaforge_dequant_int4_to_fp16_kernel[grid](
+        qweight, scales, zeros, out_i32,
+        N, K_half, num_groups,
+        G_HALF=group_size // 2,
+        BLOCK_N=BLOCK_N,
+        num_warps=4,
+    )
+    return out
+
+
 class ExaforgeHFRMSNorm(nn.Module):
     """Single-kernel fused Triton RMSNorm replacing 5-kernel PyTorch Qwen2/Llama RMSNorm."""
 
@@ -149,6 +209,10 @@ class ExaforgeHFInt4Linear(nn.Module):
         )
 
     def _dequant_fp16(self) -> torch.Tensor:
+        if self.qweight.is_cuda and (self.in_features % self.group_size) == 0:
+            return dequant_int4_to_fp16_fused(
+                self.qweight, self.scales, self.zeros, group_size=self.group_size
+            )
         low = (self.qweight & 0x0F).to(torch.float16)
         high = ((self.qweight >> 4) & 0x0F).to(torch.float16)
         unpacked = torch.stack((low, high), dim=-1).reshape(self.out_features, self.in_features)
