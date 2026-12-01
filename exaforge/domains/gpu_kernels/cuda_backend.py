@@ -93,6 +93,11 @@ class CudaFunction:
         self.name = name
         self._module_ref = module_ref  # Keep CUmodule alive as long as CudaFunction exists
         self._max_dyn_smem = 49152
+        # Reusable ctypes arg-packing cache to eliminate per-launch heap allocations
+        self._cached_sig: tuple[type, ...] | None = None
+        self._c_vals: list[Any] | None = None
+        self._c_ptrs: Any = None
+        self._c_ptrs_addr: int = 0
 
     def _ensure_smem(self, smem_bytes: int) -> None:
         if smem_bytes > self._max_dyn_smem:
@@ -103,6 +108,49 @@ class CudaFunction:
             )
             _check_driver(err, f"cuFuncSetAttribute({self.name}, smem={smem_bytes})")
             self._max_dyn_smem = smem_bytes
+
+    def _prepare_arg_buffers(self, args: tuple[Any, ...] | list[Any]) -> tuple[list[Any], Any]:
+        sig = tuple(type(a) for a in args)
+        if sig == self._cached_sig and self._c_vals is not None:
+            c_vals = self._c_vals
+            for i, a in enumerate(args):
+                t = sig[i]
+                if t is torch.Tensor or issubclass(t, torch.Tensor):
+                    c_vals[i].value = a.data_ptr()
+                elif t is int:
+                    c_vals[i].value = a
+                elif t is float:
+                    c_vals[i].value = a
+                elif t is bool:
+                    c_vals[i].value = int(a)
+                else:
+                    # ctypes._SimpleCData
+                    c_vals[i].value = a.value
+            return c_vals, self._c_ptrs
+
+        n = len(args)
+        c_vals = []
+        c_ptrs = (ctypes.c_void_p * n)()
+        for i, a in enumerate(args):
+            if isinstance(a, torch.Tensor):
+                v = ctypes.c_uint64(a.data_ptr())
+            elif isinstance(a, ctypes._SimpleCData):
+                v = type(a)(a.value)
+            elif isinstance(a, bool):
+                v = ctypes.c_int32(int(a))
+            elif isinstance(a, int):
+                v = ctypes.c_int32(a)
+            elif isinstance(a, float):
+                v = ctypes.c_float(a)
+            else:
+                raise TypeError(f"Unsupported CUDA kernel argument type at index {i}: {type(a).__name__}")
+            c_vals.append(v)
+            c_ptrs[i] = ctypes.addressof(v)
+
+        self._cached_sig = sig
+        self._c_vals = c_vals
+        self._c_ptrs = c_ptrs
+        return c_vals, c_ptrs
 
     def launch(
         self,
@@ -130,24 +178,7 @@ class CudaFunction:
         if shared_mem_bytes > self._max_dyn_smem:
             self._ensure_smem(shared_mem_bytes)
 
-        c_vals = []
-        n = len(args)
-        c_ptrs = (ctypes.c_void_p * n)()
-        for i, a in enumerate(args):
-            if isinstance(a, torch.Tensor):
-                v = ctypes.c_uint64(a.data_ptr())
-            elif isinstance(a, ctypes._SimpleCData):
-                v = a
-            elif isinstance(a, bool):
-                v = ctypes.c_int32(int(a))
-            elif isinstance(a, int):
-                v = ctypes.c_int32(a)
-            elif isinstance(a, float):
-                v = ctypes.c_float(a)
-            else:
-                raise TypeError(f"Unsupported CUDA kernel argument type at index {i}: {type(a).__name__}")
-            c_vals.append(v)
-            c_ptrs[i] = ctypes.addressof(v)
+        _c_vals, c_ptrs = self._prepare_arg_buffers(args)
 
         cuda_stream = torch.cuda.current_stream().cuda_stream if stream is None else stream
         err, = driver.cuLaunchKernel(

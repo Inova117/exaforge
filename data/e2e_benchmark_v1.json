@@ -1,6 +1,6 @@
 {
   "schema_version": "exaforge_e2e_benchmark_v1",
-  "generated_at_utc": "2026-11-29T04:56:13.639964+00:00",
+  "generated_at_utc": "2026-12-01T00:05:58.755463+00:00",
   "device_name": "NVIDIA GeForce RTX 5060 Laptop GPU",
   "compute_capability": "12.0",
   "model_config": {
@@ -41,31 +41,48 @@
         "passed": true,
         "max_abs_err": 0.001953,
         "max_rel_err": 0.095552,
-        "cosine_similarity": 1.0
+        "cosine_similarity": 1.0,
+        "cudagraph_max_diff": 0.0
       },
-      "eager_ms": 368.1885,
-      "compile_ms": 46.314,
-      "exaforge_ms": 3.7908,
-      "eager_tokens_per_sec": 2.72,
-      "compile_tokens_per_sec": 21.59,
-      "exaforge_tokens_per_sec": 263.8,
-      "speedup_vs_eager": 97.127,
-      "speedup_vs_compile": 12.217,
+      "eager_ms": 363.7206,
+      "compile_ms": 44.4662,
+      "compile_cudagraph_ms": 43.0477,
+      "exaforge_ms": 3.8737,
+      "exaforge_cudagraph_ms": 3.8576,
+      "eager_tokens_per_sec": 2.75,
+      "compile_tokens_per_sec": 22.49,
+      "compile_cudagraph_tokens_per_sec": 23.23,
+      "exaforge_tokens_per_sec": 258.15,
+      "exaforge_cudagraph_tokens_per_sec": 259.23,
+      "speedup_vs_eager": 93.895,
+      "speedup_vs_compile": 11.479,
+      "cudagraph_speedup_vs_best_compile": 11.159,
+      "cudagraph_speedup_vs_eager": 94.287,
       "timing_details": {
         "eager": {
-          "median_ms": 368.1885,
-          "p10_ms": 341.804,
-          "p90_ms": 404.0705
+          "median_ms": 363.7206,
+          "p10_ms": 343.1926,
+          "p90_ms": 427.5691
         },
         "compile": {
-          "median_ms": 46.314,
-          "p10_ms": 42.5247,
-          "p90_ms": 73.9317
+          "median_ms": 44.4662,
+          "p10_ms": 40.1572,
+          "p90_ms": 82.6685
+        },
+        "compile_cudagraph": {
+          "median_ms": 43.0477,
+          "p10_ms": 40.3376,
+          "p90_ms": 98.8466
         },
         "exaforge": {
-          "median_ms": 3.7908,
-          "p10_ms": 3.668,
-          "p90_ms": 4.5179
+          "median_ms": 3.8737,
+          "p10_ms": 3.754,
+          "p90_ms": 4.4902
+        },
+        "exaforge_cudagraph": {
+          "median_ms": 3.8576,
+          "p10_ms": 3.8238,
+          "p90_ms": 4.1207
         }
       }
     },
@@ -76,31 +93,48 @@
         "passed": true,
         "max_abs_err": 0.001953,
         "max_rel_err": 3.765968,
-        "cosine_similarity": 1.0
+        "cosine_similarity": 1.0,
+        "cudagraph_max_diff": 0.0
       },
-      "eager_ms": 365.5065,
-      "compile_ms": 54.0365,
-      "exaforge_ms": 5.1108,
-      "eager_tokens_per_sec": 10.94,
-      "compile_tokens_per_sec": 74.02,
-      "exaforge_tokens_per_sec": 782.66,
-      "speedup_vs_eager": 71.516,
-      "speedup_vs_compile": 10.573,
+      "eager_ms": 369.3875,
+      "compile_ms": 52.0776,
+      "compile_cudagraph_ms": 48.736,
+      "exaforge_ms": 5.4129,
+      "exaforge_cudagraph_ms": 10.3108,
+      "eager_tokens_per_sec": 10.83,
+      "compile_tokens_per_sec": 76.81,
+      "compile_cudagraph_tokens_per_sec": 82.07,
+      "exaforge_tokens_per_sec": 738.98,
+      "exaforge_cudagraph_tokens_per_sec": 387.94,
+      "speedup_vs_eager": 68.242,
+      "speedup_vs_compile": 9.621,
+      "cudagraph_speedup_vs_best_compile": 4.727,
+      "cudagraph_speedup_vs_eager": 35.825,
       "timing_details": {
         "eager": {
-          "median_ms": 365.5065,
-          "p10_ms": 353.2238,
-          "p90_ms": 388.697
+          "median_ms": 369.3875,
+          "p10_ms": 354.0736,
+          "p90_ms": 404.3448
         },
         "compile": {
-          "median_ms": 54.0365,
-          "p10_ms": 48.5089,
-          "p90_ms": 94.1517
+          "median_ms": 52.0776,
+          "p10_ms": 46.0145,
+          "p90_ms": 96.3103
+        },
+        "compile_cudagraph": {
+          "median_ms": 48.736,
+          "p10_ms": 45.6467,
+          "p90_ms": 126.7526
         },
         "exaforge": {
-          "median_ms": 5.1108,
-          "p10_ms": 5.0678,
-          "p90_ms": 5.5951
+          "median_ms": 5.4129,
+          "p10_ms": 5.1026,
+          "p90_ms": 6.6724
+        },
+        "exaforge_cudagraph": {
+          "median_ms": 10.3108,
+          "p10_ms": 8.755,
+          "p90_ms": 13.4132
         }
       }
     }

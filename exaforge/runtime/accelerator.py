@@ -320,11 +320,106 @@ def _clone_module_sharing_weights(model: nn.Module) -> nn.Module:
     return copy.deepcopy(model, memo)
 
 
-def accelerate(model: nn.Module, inplace: bool = False, verbose: bool = False) -> nn.Module:
+def _tensor_signature(obj: Any) -> Any:
+    if isinstance(obj, torch.Tensor):
+        return ("T", tuple(obj.shape), str(obj.dtype), str(obj.device))
+    if isinstance(obj, (list, tuple)):
+        return (type(obj).__name__, tuple(_tensor_signature(x) for x in obj))
+    return ("S", type(obj).__name__, obj)
+
+
+def _clone_static_structure(obj: Any) -> Any:
+    if isinstance(obj, torch.Tensor):
+        return obj.detach().clone()
+    if isinstance(obj, list):
+        return [_clone_static_structure(x) for x in obj]
+    if isinstance(obj, tuple):
+        return tuple(_clone_static_structure(x) for x in obj)
+    return obj
+
+
+def _copy_into_static(dst: Any, src: Any) -> None:
+    if isinstance(dst, torch.Tensor):
+        if dst.data_ptr() != src.data_ptr():
+            dst.copy_(src)
+    elif isinstance(dst, (list, tuple)):
+        for d, s in zip(dst, src):
+            _copy_into_static(d, s)
+
+
+def _all_cuda_tensors(obj: Any) -> bool:
+    if isinstance(obj, torch.Tensor):
+        return bool(obj.is_cuda)
+    if isinstance(obj, (list, tuple)):
+        return all(_all_cuda_tensors(x) for x in obj)
+    return True
+
+
+class ExaforgeCudaGraphRunner(nn.Module):
+    """Shape-keyed CUDA Graph wrapper eliminating Python/CPU dispatch overhead.
+
+    Captures a static `torch.cuda.CUDAGraph` per unique input shape signature on first call,
+    copies live inputs into static device buffers, and replays the full accelerated graph in
+    ~1 us host overhead. Automatically falls back to eager accelerated execution on CPU inputs,
+    grad-enabled calls, or unsupported dynamic ops.
+    """
+
+    def __init__(self, inner: nn.Module, warmup_iters: int = 3) -> None:
+        super().__init__()
+        self.inner = inner
+        self.warmup_iters = warmup_iters
+        self._graphs: dict[Any, tuple[torch.cuda.CUDAGraph, Any, Any]] = {}
+        self._failed_sigs: set[Any] = set()
+
+    def forward(self, *args: Any, **kwargs: Any) -> Any:
+        if kwargs or torch.is_grad_enabled() or not torch.cuda.is_available() or not _all_cuda_tensors(args):
+            return self.inner(*args, **kwargs)
+
+        sig = _tensor_signature(args)
+        if sig in self._failed_sigs:
+            return self.inner(*args)
+
+        if sig in self._graphs:
+            graph, static_in, static_out = self._graphs[sig]
+            _copy_into_static(static_in, args)
+            graph.replay()
+            return static_out
+
+        # Capture new CUDA Graph on a side stream so PyTorch allocator pools stay clean
+        try:
+            static_in = _clone_static_structure(args)
+            side = torch.cuda.Stream()
+            side.wait_stream(torch.cuda.current_stream())
+            with torch.cuda.stream(side):
+                for _ in range(self.warmup_iters):
+                    _ = self.inner(*static_in)
+            torch.cuda.current_stream().wait_stream(side)
+            torch.cuda.synchronize()
+
+            graph = torch.cuda.CUDAGraph()
+            with torch.cuda.graph(graph):
+                static_out = self.inner(*static_in)
+            self._graphs[sig] = (graph, static_in, static_out)
+            _copy_into_static(static_in, args)
+            graph.replay()
+            return static_out
+        except Exception:
+            self._failed_sigs.add(sig)
+            return self.inner(*args)
+
+
+def accelerate(
+    model: nn.Module,
+    inplace: bool = False,
+    cudagraph: bool = False,
+    verbose: bool = False,
+) -> nn.Module:
     """Drop-in product API: replace compatible submodules with verified EXAFORGE kernels.
 
     Unsupported submodules remain untouched (safe fallback). By default, returns a
     lightweight wrapper clone sharing the exact same parameter/buffer tensors in VRAM.
+    Set `cudagraph=True` to automatically capture shape-keyed CUDA Graphs eliminating
+    Python/CPU launch overhead on datacenter GPUs (A100/H100/B200).
     """
     target = model if inplace else _clone_module_sharing_weights(model)
     report = AccelerationReport()
@@ -362,5 +457,9 @@ def accelerate(model: nn.Module, inplace: bool = False, verbose: bool = False) -
                     _visit(child, fqn)
 
     _visit(target, "")
+    if cudagraph:
+        runner = ExaforgeCudaGraphRunner(target)
+        setattr(runner, "_exaforge_accel_report", report)
+        return runner
     setattr(target, "_exaforge_accel_report", report)
     return target

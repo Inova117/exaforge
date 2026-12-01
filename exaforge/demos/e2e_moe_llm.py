@@ -268,7 +268,8 @@ def run_e2e_benchmark(
     print(f"Model built: {num_layers} layers | {int4_params / 1e9:.2f}B INT4 params | {vram_model_mb:.1f} MB VRAM")
 
     # Drop-in 1-line product acceleration (zero VRAM weight duplication!)
-    fast_model = exaforge.accelerate(model, inplace=False, verbose=False).eval()
+    fast_model = exaforge.accelerate(model, inplace=False, cudagraph=False, verbose=False).eval()
+    fast_graph_model = exaforge.accelerate(model, inplace=False, cudagraph=True, verbose=False).eval()
     accel_report = fast_model._exaforge_accel_report.to_dict()
     print(
         f"exaforge.accelerate(model): replaced {accel_report['replaced_count']} modules "
@@ -278,10 +279,11 @@ def run_e2e_benchmark(
     # 64 MB L2 cache flush buffer
     l2_buf = torch.empty((16 * 1024 * 1024,), dtype=torch.int32, device=device)
 
-    # Prepare torch.compile baseline (TF32 ON during speed measurements)
+    # Prepare fair torch.compile baselines (default + reduce-overhead CUDAGraphs, TF32 ON)
     torch.backends.cuda.matmul.allow_tf32 = True
     torch.backends.cudnn.allow_tf32 = True
     compiled_model = torch.compile(model, mode="default")
+    compiled_cg_model = torch.compile(model, mode="reduce-overhead")
 
     batch_results: list[dict[str, Any]] = []
     for M in batch_sizes:
@@ -293,6 +295,7 @@ def run_e2e_benchmark(
         with torch.no_grad():
             ref_out = model(*inputs)
             fast_out = fast_model(*inputs)
+            graph_out = fast_graph_model(*inputs)
             torch.cuda.synchronize()
         torch.backends.cuda.matmul.allow_tf32 = True
         torch.backends.cudnn.allow_tf32 = True
@@ -303,23 +306,43 @@ def run_e2e_benchmark(
         cos_sim = float(
             F.cosine_similarity(fast_out.float().flatten(), ref_out.float().flatten(), dim=0).item()
         )
-        passed_acc = bool(torch.isfinite(fast_out).all() and cos_sim >= 0.9999 and max_abs <= 1e-1)
+        graph_diff = float((graph_out.float() - fast_out.float()).abs().max().item())
+        passed_acc = bool(
+            torch.isfinite(fast_out).all()
+            and torch.isfinite(graph_out).all()
+            and cos_sim >= 0.9999
+            and max_abs <= 1e-1
+            and graph_diff <= 1e-2
+        )
 
-        # 2. L2-Flushed CUDA Event Timing (Eager vs torch.compile vs exaforge.accelerate)
+        # 2. L2-Flushed CUDA Event Timing (Eager vs compile vs compile-CG vs EXAFORGE vs EXAFORGE-CG)
         t_eager = _time_decode_l2_flush(model, inputs, l2_buf, warmup=4, iters=15)
         t_compile = _time_decode_l2_flush(compiled_model, inputs, l2_buf, warmup=5, iters=20)
+        try:
+            t_compile_cg = _time_decode_l2_flush(compiled_cg_model, inputs, l2_buf, warmup=5, iters=20)
+            compile_cg_ms = t_compile_cg["median_ms"]
+        except Exception:
+            t_compile_cg = None
+            compile_cg_ms = compile_ms if "compile_ms" in locals() else t_compile["median_ms"]
         t_exaforge = _time_decode_l2_flush(fast_model, inputs, l2_buf, warmup=6, iters=25)
+        t_exaforge_cg = _time_decode_l2_flush(fast_graph_model, inputs, l2_buf, warmup=6, iters=25)
 
         eager_ms = t_eager["median_ms"]
         compile_ms = t_compile["median_ms"]
         exa_ms = t_exaforge["median_ms"]
+        exa_cg_ms = t_exaforge_cg["median_ms"]
+        best_compile_ms = min(compile_ms, compile_cg_ms) if t_compile_cg is not None else compile_ms
 
         eager_tok_s = round((M * 1000.0) / max(eager_ms, 1e-9), 2)
         compile_tok_s = round((M * 1000.0) / max(compile_ms, 1e-9), 2)
+        compile_cg_tok_s = round((M * 1000.0) / max(compile_cg_ms, 1e-9), 2) if t_compile_cg is not None else None
         exa_tok_s = round((M * 1000.0) / max(exa_ms, 1e-9), 2)
+        exa_cg_tok_s = round((M * 1000.0) / max(exa_cg_ms, 1e-9), 2)
 
         sp_eager = round(eager_ms / max(exa_ms, 1e-9), 3)
         sp_compile = round(compile_ms / max(exa_ms, 1e-9), 3)
+        sp_cg_vs_best_compile = round(best_compile_ms / max(exa_cg_ms, 1e-9), 3)
+        sp_cg_vs_eager = round(eager_ms / max(exa_cg_ms, 1e-9), 3)
 
         row = {
             "batch_size": M,
@@ -329,29 +352,39 @@ def run_e2e_benchmark(
                 "max_abs_err": round(max_abs, 6),
                 "max_rel_err": round(max_rel, 6),
                 "cosine_similarity": round(cos_sim, 7),
+                "cudagraph_max_diff": round(graph_diff, 6),
             },
             "eager_ms": eager_ms,
             "compile_ms": compile_ms,
+            "compile_cudagraph_ms": compile_cg_ms if t_compile_cg is not None else None,
             "exaforge_ms": exa_ms,
+            "exaforge_cudagraph_ms": exa_cg_ms,
             "eager_tokens_per_sec": eager_tok_s,
             "compile_tokens_per_sec": compile_tok_s,
+            "compile_cudagraph_tokens_per_sec": compile_cg_tok_s,
             "exaforge_tokens_per_sec": exa_tok_s,
+            "exaforge_cudagraph_tokens_per_sec": exa_cg_tok_s,
             "speedup_vs_eager": sp_eager,
             "speedup_vs_compile": sp_compile,
+            "cudagraph_speedup_vs_best_compile": sp_cg_vs_best_compile,
+            "cudagraph_speedup_vs_eager": sp_cg_vs_eager,
             "timing_details": {
                 "eager": t_eager,
                 "compile": t_compile,
+                "compile_cudagraph": t_compile_cg,
                 "exaforge": t_exaforge,
+                "exaforge_cudagraph": t_exaforge_cg,
             },
         }
         batch_results.append(row)
 
+        cg_str = f"CompileCG={compile_cg_ms:.2f}ms ({compile_cg_tok_s:.1f} tok/s)" if t_compile_cg is not None else "CompileCG=N/A"
         print(
             f"[Batch M={M}] Acc={'PASS' if passed_acc else 'FAIL'} (cos={cos_sim:.6f}, max_abs={max_abs:.2e}) | "
-            f"Eager={eager_ms:.2f}ms ({eager_tok_s:.1f} tok/s) | "
-            f"Compile={compile_ms:.2f}ms ({compile_tok_s:.1f} tok/s) | "
-            f"EXAFORGE={exa_ms:.2f}ms ({exa_tok_s:.1f} tok/s) -> "
-            f"{sp_compile:.2f}x vs compile | {sp_eager:.2f}x vs eager",
+            f"Eager={eager_ms:.2f}ms ({eager_tok_s:.1f}) | "
+            f"Compile={compile_ms:.2f}ms ({compile_tok_s:.1f}) | {cg_str} | "
+            f"EXAFORGE={exa_ms:.2f}ms ({exa_tok_s:.1f}) | "
+            f"EXAFORGE+CG={exa_cg_ms:.2f}ms ({exa_cg_tok_s:.1f} tok/s -> {sp_cg_vs_best_compile:.2f}x vs best compile / {sp_cg_vs_eager:.2f}x vs eager)",
             flush=True,
         )
 

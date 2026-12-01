@@ -70,6 +70,16 @@ def test_accelerate_replacement_fallback_and_accuracy() -> None:
     assert torch.equal(fast_idx.to(torch.int64), ref_idx.to(torch.int64))
     assert torch.allclose(fast_qr.float(), ref_qr.float(), atol=1e-2, rtol=1e-2)
 
+    # Also verify CUDA Graph capture + replay parity (including shape-keyed cache)
+    fast_cg = exaforge.accelerate(model, inplace=False, cudagraph=True).eval()
+    with torch.no_grad():
+        cg_out1, cg_w1, cg_idx1, cg_qr1 = fast_cg(x, res, gate, q, cos, sin)
+        cg_out2, cg_w2, cg_idx2, cg_qr2 = fast_cg(x, res, gate, q, cos, sin)
+        torch.cuda.synchronize()
+    assert torch.allclose(cg_out1.float(), fast_out.float(), atol=1e-2, rtol=1e-2)
+    assert torch.allclose(cg_out2.float(), fast_out.float(), atol=1e-2, rtol=1e-2)
+    assert torch.equal(cg_idx2.to(torch.int64), fast_idx.to(torch.int64))
+
 
 def test_optimizer_has_zero_hardcoded_demo_templates() -> None:
     """Hostile-diligence guard: optimizer.py must never contain demo-specific generators."""

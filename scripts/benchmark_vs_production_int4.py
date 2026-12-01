@@ -46,8 +46,8 @@ SHAPES: tuple[dict[str, int], ...] = (
 EXAFORGE_INT4_PATH = REPO_ROOT / "data" / "generated" / "fused_int4_dequant_gemv" / "fused_int4_mma_g025_i3.py"
 
 
-def _load_exaforge_int4():
-    spec = importlib.util.spec_from_file_location("exaforge_int4_g025", str(EXAFORGE_INT4_PATH))
+def _load_exaforge_int4(kernel_path: Path):
+    spec = importlib.util.spec_from_file_location("exaforge_int4_kernel", str(kernel_path))
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod.run_kernel
@@ -78,6 +78,44 @@ def _time_l2_flushed(fn, l2_buf: torch.Tensor, warmup: int = 10, iters: int = 40
     }
 
 
+def _time_l2_flushed_cudagraph(fn, l2_buf: torch.Tensor, warmup: int = 5, iters: int = 40) -> dict[str, float] | None:
+    """Measure pure silicon latency inside a CUDA Graph with 64 MB L2 flush before every replay."""
+    try:
+        with torch.no_grad():
+            side = torch.cuda.Stream()
+            side.wait_stream(torch.cuda.current_stream())
+            with torch.cuda.stream(side):
+                for _ in range(warmup):
+                    _ = fn()
+            torch.cuda.current_stream().wait_stream(side)
+            torch.cuda.synchronize()
+
+            g = torch.cuda.CUDAGraph()
+            with torch.cuda.graph(g):
+                _ = fn()
+            torch.cuda.synchronize()
+
+            times_ms: list[float] = []
+            for _ in range(iters):
+                l2_buf.zero_()
+                s = torch.cuda.Event(enable_timing=True)
+                e = torch.cuda.Event(enable_timing=True)
+                s.record()
+                g.replay()
+                e.record()
+                torch.cuda.synchronize()
+                times_ms.append(float(s.elapsed_time(e)))
+
+        times_ms.sort()
+        return {
+            "median_ms": round(statistics.median(times_ms), 4),
+            "p10_ms": round(times_ms[max(0, int(0.10 * len(times_ms)))], 4),
+            "p90_ms": round(times_ms[min(len(times_ms) - 1, int(0.90 * len(times_ms)))], 4),
+        }
+    except Exception:
+        return None
+
+
 def _geomean(vals: list[float]) -> float:
     pos = [v for v in vals if v > 0.0]
     return math.exp(sum(math.log(v) for v in pos) / len(pos)) if pos else 0.0
@@ -87,6 +125,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Benchmark EXAFORGE INT4 vs Production Libraries")
     parser.add_argument("--data-dir", type=Path, default=REPO_ROOT / "data")
     parser.add_argument("--output", type=Path, default=REPO_ROOT / "data" / "production_int4_comparison.json")
+    parser.add_argument("--kernel-path", type=Path, default=EXAFORGE_INT4_PATH)
     parser.add_argument("--force-hardware", action="store_true")
     args = parser.parse_args()
 
@@ -96,7 +135,7 @@ def main() -> int:
 
     data_dir = args.data_dir.resolve()
     hw = measure_hardware_profile(cache_path=data_dir / "hardware_profile.json", force=args.force_hardware)
-    exaforge_fn = _load_exaforge_int4()
+    exaforge_fn = _load_exaforge_int4(args.kernel_path.resolve())
     task = TASKS["fused_int4_dequant_gemv"]
 
     # Detect available production INT4 libraries cleanly
