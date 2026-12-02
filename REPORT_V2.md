@@ -39,7 +39,7 @@ Audited in [`data/hf_real_llm_k3_symmetric_qwen25_1_5b_rtx5060.json`](data/hf_re
 2. **Without `torch.compile`:** `torchao` ran inside `ExaforgeStaticDecodeRunner` CUDA Graph **without `torch.compile`**; compiled `torchao` (`max-autotune`) is evaluated in K2 (`scripts/k1_k3_cloud_suite.sh`).
 3. **Compute Dtype:** `torchao` uses `BF16` (`tile_packed_to_4d` requirement); EXAFORGE and `HF FP16` use `FP16`.
 4. **K-C Prefill Interpretation:** `101.87 ms` TTFT is **`+7.0%` (`1.0704×`) slower than FP16 (`95.17 ms`)** — parity via fused Triton dequantize + cuBLAS, NOT accelerated prefill — and **`3.16×`** faster than `torchao` tinygemm prefill (`321.88 ms`, `ratio = 0.3165×`).
-5. **Scope:** Single RTX 5060 Laptop GPU, `M=1`, 1.5B, 512 prompt / 128 new tokens, 10 trials in 1 process (independently replicated in inverted order `torchao → EXA → torchao` by Bar Raiser with consistent throughput).
+5. **Scope:** Single RTX 5060 Laptop GPU, `M=1`, 1.5B, 512 prompt / 128 new tokens, 10 trials in 1 single process (confidence intervals do not capture cross-run variance).
 6. **Quality:** ~150-token single-passage PPL (not WikiText-2): EXAFORGE `ΔPPL +6.28` (`+16.1%`), `torchao` `+6.985`, `bnb NF4` `+4.8134` (comparable quality to `torchao`, NOT lossless).
 7. **VRAM Definition:** `torch.cuda.memory_allocated` immediately post-load — weight-only, excluding peak allocations, KV cache, and activations.
 8. **Provenance:** `git_dirty: true` at capture time; `source_tree_sha256` (`ea611f3b...`) matches commit `14183b7` bit-for-bit.
@@ -59,7 +59,7 @@ Reproduced verbatim from [`data/a100/hf_real_llm_qwen25_7b_m1_nvidia_a100_sxm4_4
 
 *Historical Caveats:* (a) **Methodological `lm_head` asymmetry:** `torchao` quantized `lm_head` while EXAFORGE kept it unquantized in commit `69ae2e3`, biasing `1.182×`, VRAM (`5,470.1` vs `5,075.0 MB`), and PPL; (b) **Small-sample PPL noise:** INT4 PPL (`26.749`) < FP16 (`27.3892`) on a single ~150-token passage is **noise**, NOT quality superiority (logit cosine `0.9411` matches `torchao` `0.9395`/`0.940`); (c) **Prefill TTFT** on A100 was `221.03 ms` (`3.86×` slower than `torchao` `57.23 ms`) and `238.93 ms` (`M=4`) prior to fused Triton prefill on A100; (d) `M=4` compared against FP16 only.
 
-*(Historical 28-token RTX 5060 run [`data/hf_real_llm_qwen_qwen2_5_1_5b_instruct_nvidia_geforce_rtx_5060_laptop_gpu.json`](data/hf_real_llm_qwen_qwen2_5_1_5b_instruct_nvidia_geforce_rtx_5060_laptop_gpu.json): `135.24 tok/s`, `22.52 ms` TTFT vs `22.32 ms` `torchao` / `20.35 ms` FP16, `1,172.2 MB` VRAM vs `1,496.6 MB` `torchao`, `1.016×` vs `torchao + CG` — superseded by the symmetric 512-tok 10-trial audit in Section 2).*
+*(Historical 28-token RTX 5060 run [`data/hf_real_llm_qwen_qwen2_5_1_5b_instruct_nvidia_geforce_rtx_5060_laptop_gpu.json`](data/hf_real_llm_qwen_qwen2_5_1_5b_instruct_nvidia_geforce_rtx_5060_laptop_gpu.json): `135.24 tok/s`, `22.52 ms` TTFT vs `22.32 ms` `torchao` / `20.35 ms` FP16, `1,172.2 MB` VRAM vs `1,496.6 MB` `torchao`, `1.016×` vs `torchao + CG` — subject to the same pre-`14183b7` `lm_head` asymmetry and superseded by the symmetric 512-tok 10-trial audit in Section 2).*
 
 ---
 
@@ -119,4 +119,4 @@ Reproduced verbatim from [`data/a100/hf_real_llm_qwen25_7b_m1_nvidia_a100_sxm4_4
 bash scripts/k1_k3_cloud_suite.sh
 ```
 
-Executes `pytest -v` (16 unit + anti-cheat tests), `K1` (vLLM Marlin real head-to-head), `K2` (100 replays × 200 interleaved cold-L2 rounds + paired bootstrap `95%` CI, Llama-3-8B `N=14336`), `K3` (symmetric `lm_head` + 512-tok prefill × 10 trials on `Qwen2.5-7B-Instruct`), and `scripts/reproduce_all.py` with `max-autotune-best`.
+Executes `pytest -v` (23 unit + anti-cheat + docs-audit tests), `K1` (vLLM Marlin real head-to-head), `K2` (100 replays × 200 interleaved cold-L2 rounds + paired bootstrap `95%` CI, Llama-3-8B `N=14336`), `K3` (symmetric `lm_head` + 512-tok prefill × 10 trials on `Qwen2.5-7B-Instruct`), and `scripts/reproduce_all.py` with `max-autotune-best`.

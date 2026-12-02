@@ -69,7 +69,7 @@ Audited in [`data/a100/hf_real_llm_qwen25_7b_m1_nvidia_a100_sxm4_40gb.json`](dat
 # Install editable into your CUDA 12.8+ Python environment
 pip install --no-build-isolation --no-deps -e .
 
-# 1. Run all 16 unit + anti-cheat tests
+# 1. Run all 23 unit + anti-cheat + docs-audit tests
 pytest -v
 
 # 2. Run automated Zero-Smoke docs-vs-JSON audit (all 6 flagship docs)
@@ -88,5 +88,4 @@ bash scripts/k1_k3_cloud_suite.sh
 - [INVESTOR_MEMO.md](INVESTOR_MEMO.md) — Seed Investment Memo (Zero-Smoke verified positioning)
 - [GRANTS_SUBMISSION_PACK.md](GRANTS_SUBMISSION_PACK.md) — 3 non-dilutive GPU grants submission pack
 - [ENGINE_ARCHITECTURE.md](ENGINE_ARCHITECTURE.md) — Hermetic verifier, NVRTC runtime & MAP-Elites architecture
-- [`data/dashboard.html`](data/dashboard.html) — Standalone zero-CDN interactive dashboard
 - [LICENSE](LICENSE) — Apache License 2.0

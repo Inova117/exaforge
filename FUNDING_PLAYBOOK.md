@@ -24,7 +24,7 @@ Los fondos de infraestructura profunda (General Catalyst, a16z, Sequoia, Founder
 
 ### Semana 1 (1–7 dic): Higiene Cero-Humo + Grants + Validación Local B/C
 - [x] **P0-2 (2 dic, Aprobado Bar Raiser):** Suite `pytest` (`16/16 PASS`) + benchmark simétrico `lm_head` + 512t en RTX 5060 (`data/hf_real_llm_k3_symmetric_qwen25_1_5b_rtx5060.json`), pasando Criterios B y C localmente ($0 cloud).
-- [x] **P0-1 (2 dic):** Endurecer `scripts/audit_docs_vs_json.py` (asimetría `lm_head`, ruido PPL ~150t, bloqueo `g029_i3` autónomo, salvedades P0-2) + purgar `6/6` docs flagship + commit anclado `14183b7` + push `t3/exaforge-funding-warroom` (autorizado por CEO).
+- [x] **P0-1 (2 dic, Aprobado Bar Raiser):** Endurecer `scripts/audit_docs_vs_json.py` (asimetría `lm_head`, ruido PPL ~150t, bloqueo `g029_i3` autónomo, salvedades P0-2) + purgar `6/6` docs flagship (`943cd9a`, con `source_tree_sha256` de P0-2 anclado a `14183b7`) + push `t3/exaforge-funding-warroom` (autorizado por CEO).
 - [ ] **Checklist CEO (2–4 dic):** Confirmar entidad legal + web viva + correo `martin@<domain>` + Billing ID GCP + cuenta AWS Paid -> enviar 3 Grants sin dilución (con OK final de Martin).
 
 ### Semana 2 (8–14 dic): Validación Datacenter A100/H100 (K1–K3 + `max-autotune-best`)
@@ -48,5 +48,5 @@ Los fondos de infraestructura profunda (General Catalyst, a16z, Sequoia, Founder
 ## 3. Reglas de Gobernanza (No Negociables)
 
 1. **Cero envíos externos sin OK CEO:** Nunca enviar formularios de grants, emails a VCs/partners ni hacer `git push` público a `main` / X / HN sin aprobación explícita de Martin.
-2. **Gate Automático de CI:** Todo cambio de documentación debe pasar `python3 -I scripts/audit_docs_vs_json.py` (6/6 docs, exit `0`) y `pytest -v` (`16/16 PASS`).
+2. **Gate Automático de CI:** Todo cambio de documentación debe pasar `python3 -I scripts/audit_docs_vs_json.py` (6/6 docs, exit `0`) y `pytest -v` (`23/23 PASS`).
 3. **Kill Criteria 48h:** Cualquier experimento o claim que no pase su Kill Criterion verificado con FP32 oracle + 64 MB L2 flush se retira inmediatamente y se documenta como aprendizaje.
