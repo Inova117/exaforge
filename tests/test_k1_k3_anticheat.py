@@ -30,7 +30,10 @@ from scripts.benchmark_70b_and_marlin import (
 )
 
 
-def test_provenance_includes_generated_kernels_and_never_unknown(tmp_path: Path) -> None:
+def test_provenance_includes_generated_kernels_and_never_unknown(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("EXAFORGE_GIT_COMMIT", raising=False)
     prov = collect_provenance()
     assert prov["git_commit"] != "unknown"
     assert len(prov["source_tree_sha256"]) == 64
