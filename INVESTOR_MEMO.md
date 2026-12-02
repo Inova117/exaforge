@@ -11,7 +11,7 @@
 
 AI inference teams running open-weight LLMs (`Qwen`, `Llama`, `DeepSeek`, `Mistral`) lose material GPU throughput on memory-bound quantized decode (`INT4`) and non-standard fusions, while vendor libraries impose rigid offline 4D weight repacking, padding penalties (`torchao` `find_multiple(K, 1024)`), or opaque architecture lock-in (`mslk` / `cutlass_90a` extensions failing on new `sm_120` silicon).
 
-At the same time, public LLM-generated GPU kernels fail under hostile verification: on audited `KernelBench-Verified`, frontier LLMs average **`23.5%` hardware roofline** and **`0.88×` geomean speedup** vs properly configured PyTorch.
+At the same time, public LLM-generated GPU kernels struggle under strict verification: the external reference baseline recorded in `data/verified_report_v1.json` (`public_reference_sota` for `KernelBench-Verified`, external summary `[HIPÓTESIS]`) cites **`23.5%` hardware roofline** and **`0.88×` geomean speedup** vs properly configured PyTorch.
 
 **EXAFORGE** attacks this from the ground up with two defensible, immediately verifiable engineering pillars — and zero premature hype:
 1. **Zero-Repack Verified INT4 Runtime (`exaforge/runtime/`):** Native CUDA C++/PTX compiled directly via NVRTC + CUDA Driver API (zero system `nvcc`), operating on standard row-major `(N, K/2)` weights with optional fused bias, fused Triton RMSNorm, fused Triton INT4→FP16 prefill, and `StaticCache` CUDA Graph capture via a 1-line API (`exaforge.accelerate_hf(model)`).

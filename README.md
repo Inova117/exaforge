@@ -69,10 +69,10 @@ Audited in [`data/a100/hf_real_llm_qwen25_7b_m1_nvidia_a100_sxm4_40gb.json`](dat
 # Install editable into your CUDA 12.8+ Python environment
 pip install --no-build-isolation --no-deps -e .
 
-# 1. Run all 23 unit + anti-cheat + docs-audit tests
+# 1. Run all 64 unit + anti-cheat + adversarial docs-audit tests
 pytest -v
 
-# 2. Run automated Zero-Smoke docs-vs-JSON audit (all 6 flagship docs)
+# 2. Run automated Zero-Smoke docs-vs-JSON audit (all 7 flagship docs)
 python3 -I scripts/audit_docs_vs_json.py
 
 # 3. Symmetric lm_head + 512-token real HuggingFace LLM benchmark (K3)

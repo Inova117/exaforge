@@ -48,5 +48,5 @@ Los fondos de infraestructura profunda (General Catalyst, a16z, Sequoia, Founder
 ## 3. Reglas de Gobernanza (No Negociables)
 
 1. **Cero envíos externos sin OK CEO:** Nunca enviar formularios de grants, emails a VCs/partners ni hacer `git push` público a `main` / X / HN sin aprobación explícita de Martin.
-2. **Gate Automático de CI:** Todo cambio de documentación debe pasar `python3 -I scripts/audit_docs_vs_json.py` (6/6 docs, exit `0`) y `pytest -v` (`23/23 PASS`).
+2. **Gate Automático de CI:** Todo cambio de documentación debe pasar `python3 -I scripts/audit_docs_vs_json.py` (7/7 docs, exit `0`) y `pytest -v` (`64/64 PASS`).
 3. **Kill Criteria 48h:** Cualquier experimento o claim que no pase su Kill Criterion verificado con FP32 oracle + 64 MB L2 flush se retira inmediatamente y se documenta como aprendizaje.
