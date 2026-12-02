@@ -1,3 +1,6 @@
+> **[STALE / ARCHIVED — DO NOT USE FOR GRANTS, VCs, OR PUBLIC LAUNCH]**
+> Superseded by `REPORT_V2.md` and the Zero-Smoke CI gate (`scripts/audit_docs_vs_json.py`). Retained strictly as historical v1 archive.
+
 # EXAFORGE v1 — Technical Verification Report (NVIDIA Blackwell `sm_120`)
 
 > **Audit Artifact:** All quantitative figures in this report are reproduced verbatim from a single clean, sequential, hermetic execution of [`scripts/reproduce_all.py`](scripts/reproduce_all.py) recorded in [`data/verified_report_v1.json`](data/verified_report_v1.json) (`79.8 s` wall time, `15/15` tasks passing all `18` OOD tests per task). Interactive visual scaling curves, MAP-Elites genealogy, and the Primitive Knowledge Graph are exported to [`data/dashboard.html`](data/dashboard.html).

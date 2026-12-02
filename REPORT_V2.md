@@ -119,4 +119,4 @@ Reproduced verbatim from [`data/a100/hf_real_llm_qwen25_7b_m1_nvidia_a100_sxm4_4
 bash scripts/k1_k3_cloud_suite.sh
 ```
 
-Executes `pytest -v` (64 unit + anti-cheat + adversarial docs-audit tests), `K1` (vLLM Marlin real head-to-head), `K2` (100 replays × 200 interleaved cold-L2 rounds + paired bootstrap `95%` CI, Llama-3-8B `N=14336`), `K3` (symmetric `lm_head` + 512-tok prefill × 10 trials on `Qwen2.5-7B-Instruct`), and `scripts/reproduce_all.py` with `max-autotune-best`.
+Executes `pytest -v` (102 unit + anti-cheat + adversarial docs-audit tests), `K1` (vLLM Marlin real head-to-head), `K2` (100 replays × 200 interleaved cold-L2 rounds + paired bootstrap `95%` CI, Llama-3-8B `N=14336`), `K3` (symmetric `lm_head` + 512-tok prefill × 10 trials on `Qwen2.5-7B-Instruct`), and `scripts/reproduce_all.py` with `max-autotune-best`.

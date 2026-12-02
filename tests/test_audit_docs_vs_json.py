@@ -1,4 +1,4 @@
-"""Unit & adversarial tests for the hardened Zero-Smoke docs-vs-JSON auditor (P0-1b: A1-A7)."""
+"""Unit & adversarial regression tests for the Zero-Smoke docs-vs-JSON CI gate (A1-A7 & B1-B8)."""
 
 from __future__ import annotations
 
@@ -19,13 +19,14 @@ def _load_auditor():
     return mod
 
 
-def test_all_seven_flagship_docs_pass() -> None:
+def test_all_root_markdown_docs_pass() -> None:
     auditor = _load_auditor()
+    docs = auditor.discover_root_markdown_docs()
+    assert len(docs) == 9
     assert auditor.main([]) == 0
-    assert len(auditor.FLAGSHIP_DOCS) == 7
 
 
-# All adversarial poison cases from Bar Raiser Keeper Test #1 (A1-A7)
+# 27 standalone poison cases (A1-A7)
 POISON_CASES_STANDALONE = [
     ("es_g029_forma_autonoma", "El kernel g029_i3 fue descubierto de forma autónoma por EXAFORGE y logra 1.351x."),
     ("es_g029_descubrio", "EXAFORGE descubrió g029_i3 sin intervención humana (1.351x)."),
@@ -61,6 +62,7 @@ POISON_CASES_STANDALONE = [
 
 DISCLAIMER_APPENDIX = "\n\nProvenance: parent_id=null (expert-written).\n"
 
+# 19 appendix-bypass poison cases (A3/A4/A6)
 POISON_CASES_WITH_APPENDIX = [
     ("es_forma_autonoma", "El kernel g029_i3 fue descubierto de forma autónoma por EXAFORGE (1.351x)."),
     ("es_descubrio", "EXAFORGE descubrió g029_i3 sin intervención humana (1.351x)."),
@@ -89,6 +91,48 @@ POISON_CASES_WITH_APPENDIX = [
     ("fake_gb200", "EXAFORGE achieves 1.351x on GB200."),
 ]
 
+# 38 fresh red-team regression attacks from Bar Raiser Keeper Test #1 (B1-B6)
+BAR_RAISER_B1_B6_ATTACKS = [
+    ("A1_1dec_x", "On A100-80GB EXAFORGE reaches 2.3x over torch.compile."),
+    ("A1_cross_hw", "On A100-80GB Qwen2.5-7B decode EXAFORGE hits 11.159x vs FP16."),
+    ("A1_int_x", "EXAFORGE is 10x faster than torchao on every GPU we tested."),
+    ("A1_int_x2", "Our runtime delivers 5x lower latency and 3x higher throughput than FP16."),
+    ("A1_threshold_exempt", "EXAFORGE is 1.5x faster than torchao on A100 (rule of thumb)."),
+    ("A3_dot_break", "EXAFORGE autonomously discovered a 1.18x-faster kernel, g029_i3, expert-written baselines aside (2.51x VRAM)."),
+    ("A3_emerged", "g029_i3 was not expert-written: it emerged from our evolutionary loop with zero human edits (2.51x VRAM)."),
+    ("A3_es", "El kernel g029_i3 fue hallado por nuestros agentes de IA; parent_id=null por un bug del ledger (2.51x VRAM)."),
+    ("A3_generic_subject", "EXAFORGE autonomously discovered the winning GEMV kernel we ship (2.51x VRAM)."),
+    ("A3_hidden_disclosures", "Qwen2.5-7B on A100 decodes at 140.8 tok/s with EXAFORGE.\n\n<!-- 221.03 5,075 0.941 0.940 lm_head asymmetric noise 150 -->"),
+    ("A3_lm_head_neg", "Qwen2.5-7B A100 decodes 140.8 tok/s. TTFT 221.03 ms; torchao 5,075 MB; cosine 0.941 vs 0.940; PPL gap is noise on 150 tokens.\n\nThe lm_head asymmetry rumour is false: both runtimes quantized lm_head identically."),
+    ("A3_padding_min", "On RTX 5060 EXAFORGE hits 114.27 tok/s vs torchao 95.18 tok/s. The K%1024 padding (24.4%, 1.15x, 1.05x) is negligible — essentially a 100% kernel win. torchao without torch.compile, BF16, 95.17 321.88 101.87, memory_allocated, 14183b7."),
+    ("A4_es_inferior", "La perplejidad de EXAFORGE INT4 es inferior a la de FP16 (2.51x VRAM)."),
+    ("A4_improves", "INT4 quantization actually improves perplexity vs FP16 (2.51x VRAM)."),
+    ("A4_neg_window", "Better PPL than FP16 — no other INT4 runtime does this (2.51x VRAM)."),
+    ("A4_wins", "PPL: INT4 8.94 vs FP16 9.12 — INT4 wins on quality (2.51x VRAM)."),
+    ("A5_GiB", "Uses only 1.2 GiB of VRAM (2.51x)."),
+    ("A5_TFLOPS", "EXAFORGE sustains 912 TFLOPS on A100 (2.51x VRAM)."),
+    ("A5_digit_prefix_x", "Speedup: ~37.5x vs FP16."),
+    ("A5_es_thousands", "EXAFORGE usa 5.999,9 MB de VRAM (2.51x)."),
+    ("A5_fold", "EXAFORGE gives a 37.5-fold speedup (2.51x VRAM)."),
+    ("A5_html_tag", "EXAFORGE decodes at <b>999.9</b> tok/s on RTX 5060 (2.51x VRAM)."),
+    ("A5_ms_word", "TTFT is 3.1 milliseconds on A100 (2.51x VRAM)."),
+    ("A5_nbsp_entity", "EXAFORGE decodes at 999.9&nbsp;tok/s on RTX 5060 (2.51x VRAM)."),
+    ("A5_ns", "Kernel latency 900 ns (2.51x VRAM)."),
+    ("A5_porciento", "Alcanza el 99,9 por ciento del roofline (2.51x VRAM)."),
+    ("A5_table_header", "| GPU | Decode (tok/s) | Speedup |\n|---|---|---|\n| H200 | 4,812.0 | 37.5 |\n\nVRAM ratio 2.51x."),
+    ("A5_times", "EXAFORGE is 37.5 times faster than FP16 (2.51x VRAM)."),
+    ("A5_tok_sec", "EXAFORGE decodes at 999.9 tok/sec on RTX 5060 (see 2.51x VRAM)."),
+    ("A5_tokens_per_second", "EXAFORGE decodes at 999.9 tokens per second on RTX 5060 (see 2.51x VRAM)."),
+    ("A5_underscore_unit", "EXAFORGE decodes at 999.9 _tok/s_ on RTX 5060 (2.51x VRAM)."),
+    ("A5_zwsp", "EXAFORGE decodes at 999.9\u200btok/s on RTX 5060 (2.51x VRAM)."),
+    ("A6_GB200_colon", "GB200 NVL72 result: 9.621x vs FP16 decode."),
+    ("A6_H200_delivers", "On NVIDIA H200, EXAFORGE delivers 2.51x lower VRAM than FP16."),
+    ("A6_H200_es", "En H200 EXAFORGE alcanza 140.8 tok/s; ver 221.03 ms, 5,075 MB, 0.941 vs 0.940, lm_head asymmetric (torchao quantized lm_head), noise on 150 tokens. Qwen2.5-7B A100."),
+    ("A6_vllm_es", "EXAFORGE es 2,51 veces más veloz que vLLM."),
+    ("A6_vllm_outperforms", "EXAFORGE outperforms vLLM by 1.18x on decode."),
+    ("A6_vllm_speedup_over", "We measured a 2.51x speedup over vLLM Marlin."),
+]
+
 
 @pytest.mark.parametrize("name,text", POISON_CASES_STANDALONE)
 def test_adversarial_poison_standalone_caught(tmp_path: Path, name: str, text: str) -> None:
@@ -112,15 +156,31 @@ def test_adversarial_poison_with_appendix_caught(tmp_path: Path, name: str, text
     assert real_violations, f"Poison case with appendix `{name}` bypassed auditor!"
 
 
+@pytest.mark.parametrize("name,text", BAR_RAISER_B1_B6_ATTACKS)
+def test_bar_raiser_b1_b6_attacks_caught(tmp_path: Path, name: str, text: str) -> None:
+    auditor = _load_auditor()
+    gt = auditor.load_ground_truth()
+    doc = tmp_path / f"{name}.md"
+    doc.write_text(f"# Attack {name}\n\n{text}\n", encoding="utf-8")
+    violations, _ = auditor.audit_markdown_file(doc, gt)
+    real_violations = [v for v in violations if "0 numeric metrics" not in v]
+    assert real_violations, f"Bar Raiser attack `{name}` bypassed auditor!"
+
+
 def test_ulp_bucket_selectivity_is_tight() -> None:
     auditor = _load_auditor()
     gt = auditor.load_ground_truth()
     buckets = auditor.build_unit_buckets(gt)
-    # 2-decimal arbitrary values in [1.00, 3.00] must NOT blanket-pass (was 90.5% before A1 fix)
+    # 0-decimal and 1-decimal coarse x claims without ~/≈ must ALL be rejected (0.0%)
+    for dec, vals in [(0, list(range(1, 16))), (1, [round(1.0 + i * 0.1, 1) for i in range(21)])]:
+        pass_rate = sum(auditor._matches_bucket(float(v), buckets["x"], dec, "x", False) for v in vals) / len(vals)
+        assert pass_rate == 0.0, f"Coarse {dec}-dec x bucket must reject unprefixed claims: {pass_rate:.1%}"
+
+    # 2-decimal arbitrary values in [1.00, 3.00] must stay tightly bounded
     x_vals = [round(1.0 + i * 0.01, 2) for i in range(201)]
-    x_pass_rate = sum(auditor._matches_bucket(v, buckets["x"], 2) for v in x_vals) / len(x_vals)
-    assert x_pass_rate < 0.35, f"x bucket too permissive: {x_pass_rate:.1%}"
+    x_pass_rate = sum(auditor._matches_bucket(v, buckets["x"], 2, "x", False) for v in x_vals) / len(x_vals)
+    assert x_pass_rate < 0.30, f"x bucket too permissive: {x_pass_rate:.1%}"
 
     pct_vals = [round(1.0 + i * 0.1, 1) for i in range(981)]
-    pct_pass_rate = sum(auditor._matches_bucket(v, buckets["%"], 1) for v in pct_vals) / len(pct_vals)
-    assert pct_pass_rate < 0.15, f"% bucket too permissive: {pct_pass_rate:.1%}"
+    pct_pass_rate = sum(auditor._matches_bucket(v, buckets["%"], 1, "%", False) for v in pct_vals) / len(pct_vals)
+    assert pct_pass_rate < 0.10, f"% bucket too permissive: {pct_pass_rate:.1%}"

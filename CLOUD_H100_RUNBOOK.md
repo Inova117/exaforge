@@ -1,52 +1,43 @@
-# EXAFORGE — 10-Minute Google Cloud H100 / B200 / L4 Validation Runbook
+# EXAFORGE — Datacenter A100 / H100 / B200 K1–K3 Validation Runbook
 
-This runbook produces the **Cross-Silicon Datacenter Proof** (`data/cloud_comparison_<gpu>.json`) comparing your Blackwell RTX 5060 baseline directly against a datacenter NVIDIA **H100 (`sm_90a`)**, **B200 (`sm_100a`)**, or **L4 (`sm_89`)** GPU using your Google Cloud compute credits.
-
----
-
-## Step 1: Launch a GPU VM in Google Cloud Console
-- **Recommended Machine:**
-  - **Best for mega-funding prestige:** `a3-highgpu-1g` (1× NVIDIA **H100 80GB**) or `a4-highgpu` (**B200**)
-  - **Fastest / easiest quota if H100 needs approval:** `g2-standard-8` (1× NVIDIA **L4 24GB**) — still gives true datacenter Ada Lovelace (`sm_89`) vs Blackwell (`sm_120`) cross-architecture proof!
-- **Boot Disk / OS:** Deep Learning VM Linux (Ubuntu 22.04 / 24.04 with NVIDIA Driver 550+ / CUDA 12.8 compatible), `100 GB` disk.
+> **Roadmap / Target Execution Runbook (Zero H100/H200/B200/GB200 or vLLM Marlin JSONs on disk yet).**  
+> This runbook executes our 1-command anti-cheat Kill-Criteria suite (`scripts/k1_k3_cloud_suite.sh`) on a datacenter NVIDIA **A100 (`sm_80`)**, **H100 (`sm_90a`)**, or **B200 (`sm_100a`)** GPU node to close **K1 (vLLM Marlin)**, **K2 (cold-L2 interleaved `95%` CI)**, and **K3 (symmetric `lm_head` + 512-token prefill on `Qwen/Qwen2.5-7B-Instruct`)**.
+>
+> *Context from historical A100-40GB sweep (`data/a100/marlin_70b_showdown_nvidia_a100_sxm4_40gb.json`):* `vllm_marlin_int4` was `available: false` (`ModuleNotFoundError: requests`), and EXAFORGE lost to `torchao_int4_compile` on `70B M=1` (`0.947×` Attn, `0.932×` FFN). This runbook resolves both gaps cleanly.
 
 ---
 
-## Step 2: Clone & Run in 1 Command (SSH inside the GCP VM)
+## Step 1: Launch a Datacenter GPU VM
 
-Authenticate GitHub (since the repo is currently private) or use a read-only personal access token / SSH key:
+- **Target Instances (roadmap targets, not yet benchmarked):**
+  - Datacenter H100: `a3-highgpu-1g` (NVIDIA H100 `80 GB`) or A100 (`a2-highgpu-1g` `40 GB` / `a2-ultragpu-1g` `80 GB`) or B200 (`a4-highgpu`).
+  - OS Image: Ubuntu 22.04 / 24.04 Deep Learning VM with NVIDIA Driver 550+ / CUDA 12.8 compatible and sufficient root disk for HF model cache (`>= 80 GB`).
 
-### Option A — Recommended First: K1–K3 Kill-Criteria Audit Suite (Marlin + Cold-L2 IC95 + Prefill >=512t + `max-autotune`)
+---
+
+## Step 2: Clone & Execute `scripts/k1_k3_cloud_suite.sh` (1 Command)
+
+Checkout branch `t3/exaforge-funding-warroom` (private repo; authenticate via SSH key or read-only token):
+
 ```bash
-git clone https://github.com/Inova117/exaforge.git
+git clone -b t3/exaforge-funding-warroom https://github.com/Inova117/exaforge.git
 cd exaforge
 bash scripts/k1_k3_cloud_suite.sh
 ```
-Produces:
-- `data/k1_k3_verdict_<gpu_slug>.json` — Consolidated `PASS` / `KILL` / `INVALID_PROTOCOL` verdict for **K1** (real `vllm._custom_ops.gptq_marlin_gemm`, `>=4/7` unrounded wins), **K2** (`100` cold-L2 replays/event × `200` randomized interleaved rounds, paired bootstrap 95% CI vs `torchao_int4_compile` `>=1.03×` & `CI95_low > 1.0`), and **K3** (`Qwen/Qwen2.5-7B-Instruct` fused Triton prefill at `512` prompt tokens, `10` trials, symmetric `lm_head` exclusion, `TTFT <= 1.5× torchao`) + cryptographic `git_commit` / `source_tree_sha256` (including `data/generated/`) + `data/pip_freeze_<gpu_slug>.txt`.
-- `data/marlin_70b_showdown_<gpu_slug>.json` — True Llama-3-8B (`N=14336`) + 7B/70B interleaved cold-L2 statistical showdown (`g29.run_kernel` production dispatch).
-- `data/hf_real_llm_k3_m1_<gpu_slug>.json` & `data/hf_real_llm_k3_m4_<gpu_slug>.json` — Multi-trial 512-token real LLM benchmarks.
-- `data/verified_report_max_autotune_<gpu_slug>.json` — 15-operator audit under `torch.compile(mode="max-autotune-best")` (`min` of `max-autotune` and `max-autotune-no-cudagraphs` per shape).
 
-### Option B — Full Legacy Cloud Comparison Suite
-```bash
-bash scripts/cloud_run.sh
-```
-
-*(If you also want to test live LLM-driven zero-touch evolution on `unseen_gemma3_softcap_attn.py` during the cloud run, export `GEMINI_API_KEY="your-key"` before running `bash scripts/cloud_run.sh`!)*
+What the suite runs and produces:
+1. **`pytest -v` (`102` unit + anti-cheat + adversarial docs-audit tests).**
+2. **K1 (`vllm._custom_ops.gptq_marlin_gemm` head-to-head, `available: false` previously):** 7-shape showdown (`7B`, corrected `Llama-3-8B N=14336`, `70B` `M=1` & `M=4`) via `scripts/benchmark_70b_and_marlin.py` (`g29.run_kernel` production dispatch, `--require-marlin`).
+3. **K2 (Cold-L2 Interleaved `95%` CI):** `100` cold-L2 replays × `200` randomized round-robin rounds with physical cold-L2 verification and paired bootstrap `95%` CI against `torch.compile(torchao, mode="max-autotune")`.
+4. **K3 (Symmetric `Qwen/Qwen2.5-7B-Instruct` 512-tok Prefill & Decode):** `lm_head` excluded symmetrically on both EXAFORGE and `torchao`, 512 prompt tokens × `10` trials, fused Triton prefill (`Kill Criterion C: TTFT <= 1.50× torchao`; `Kill Criterion B: decode > 1.05× torchao` without CI overlap).
+5. **15-Operator Audit (`scripts/reproduce_all.py`):** Re-run with `torch.compile(mode="max-autotune-best")` (`min` of `max-autotune` and `max-autotune-no-cudagraphs` per shape) + cryptographic `source_tree_sha256` provenance.
+6. **Consolidated Verdict:** `data/k1_k3_verdict_<gpu_slug>.json` (`PASS` / `KILL` / `INVALID_PROTOCOL`) + `data/pip_freeze_<gpu_slug>.txt`.
 
 ---
 
-## Step 3: Pull the Audited Cross-Silicon Artifacts Back Locally
+## Step 3: Post-Run Audit Gate (Before Any External Publication)
 
-When `cloud_run.sh` finishes (~8–12 minutes), copy back the generated files from `data/`:
-- `data/cloud_comparison_<gpu_slug>.json`
-- `data/verified_report_<gpu_slug>.json`
-- `data/production_int4_comparison_<gpu_slug>.json`
-- `data/e2e_benchmark_<gpu_slug>.json`
-- `data/dashboard.html`
-
-Then bring them back into this conversation—we will:
-1. Audit every single H100/B200/L4 number side-by-side against Blackwell `sm_120`.
-2. Fill the `[H100/B200]` numbers into `INVESTOR_MEMO.md`, `APPLICATIONS_PACK.md`, and `README.md`.
-3. Flip `Inova117/exaforge` from **private → public** and launch!
+1. Pull the generated JSONs from `data/` into the worktree and commit them.
+2. Update `REPORT_V2.md`, `README.md`, `INVESTOR_MEMO.md`, and `GRANTS_SUBMISSION_PACK.md` strictly from those audited JSONs.
+3. Run `python3 -I scripts/audit_docs_vs_json.py` (all root `*.md` PASS, exit `0`) and pass Bar Raiser Keeper Test (`claude-opus-5-5`).
+4. Only after explicit CEO approval from Martin, proceed to external grant submission or public launch.

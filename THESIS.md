@@ -28,6 +28,6 @@ Los equipos que sirven modelos open-weight (`Qwen`, `Llama`, `DeepSeek`, `Mistra
 
 ## 3. Principios Innegociables de Ejecución
 
-1. **Cero humo y procedencia exacta:** Cada cifra con unidades en documentación pasa por `python3 -I scripts/audit_docs_vs_json.py` (±0.5 ULP contra JSONs en `data/` y `data/a100/`). Toda proyección comercial va etiquetada `[HIPÓTESIS]`.
+1. **Cero humo y procedencia exacta:** Las cifras con unidades reconocidas en los documentos auditados del repositorio pasan por `python3 -I scripts/audit_docs_vs_json.py` (±0.5 ULP acotado contra JSONs en `data/` y `data/a100/`). Toda proyección comercial va etiquetada `[HIPÓTESIS]`.
 2. **Kill Criteria verificables antes de escalar (`scripts/k1_k3_cloud_suite.sh`):** Validar `K1` (head-to-head real contra `vLLM Marlin`, actualmente `available: false`), `K2` (100 replays × 200 rondas intercaladas cold-L2 + IC `95%` emparejado contra `torch.compile(torchao)`), y `K3` (`Qwen2.5-7B` simétrico a 512t en A100/H100) antes de lanzamiento público o outreach institucional.
 3. **Disciplina de expansión (`[HIPÓTESIS]`):** Consolidar primero el runtime INT4 y verificador hermético en NVIDIA Ampere/Blackwell/Hopper (con FP4/NVFP4 y AMD ROCm en roadmap) antes de evaluar cualquier extensión a otros dominios.

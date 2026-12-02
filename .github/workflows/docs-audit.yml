@@ -1,0 +1,27 @@
+name: EXAFORGE Zero-Smoke Docs Audit & Tests
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  docs-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install pytest
+        run: python3 -m pip install --upgrade pytest
+
+      - name: Run Zero-Smoke Docs-vs-JSON Auditor (all root *.md)
+        run: python3 -I scripts/audit_docs_vs_json.py
+
+      - name: Run Adversarial Auditor Regression Suite
+        run: python3 -m pytest -v tests/test_audit_docs_vs_json.py

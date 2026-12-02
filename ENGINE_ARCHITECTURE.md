@@ -1,104 +1,84 @@
-# EXAFORGE — Arquitectura Técnica del Motor Recursivo (v0.1 → v1.0)
+# EXAFORGE — Technical Architecture (Verified INT4 Runtime & Hermetic Verifier)
 
-## 1. Filosofía de Diseño
+## 1. Design Philosophy
 
-EXAFORGE separa estrictamente el **Núcleo de Descubrimiento Recursivo (agnóstico al dominio)** de los **Entornos de Verificación Física/Matemática (plugins de dominio)**.
+EXAFORGE separates three concrete layers: a **1-line Zero-Repack INT4 GPU Runtime** (`exaforge/runtime/`), a **Hermetic Anti-Cheat GPU Kernel Verifier** (`exaforge/domains/gpu_kernels/`), and an **early-stage multi-island search prototype** (`exaforge/core/`).
 
 ```text
-
-├── THESIS.md                     # Tesis civilizatoria y flywheel económico
-├── ENGINE_ARCHITECTURE.md        # Este documento
-├── FUNDING_PLAYBOOK.md           # Plan de 45 días para Mega-Funding
-├── pyproject.toml                # Empaquetado limpio
-├── data/                         # Estado persistente (gitignoreado salvo benchmarks clave)
-│   ├── hardware_profile.json     # Roofline empírico medido en esta GPU
-│   ├── ledger.jsonl              # Registro inmutable append-only de cada experimento
-│   ├── primitives.json           # Grafo de primitivas descubiertas reutilizables
-│   └── islands/                  # Población MAP-Elites por tarea
+├── README.md                     # Audited overview & quickstart
+├── THESIS.md                     # Technical thesis (Zero-Smoke positioning)
+├── ENGINE_ARCHITECTURE.md        # This document
+├── REPORT_V2.md                  # Audited cross-silicon technical report
+├── INVESTOR_MEMO.md              # Seed memo (100% traced to data/*.json)
+├── GRANTS_SUBMISSION_PACK.md     # Non-dilutive GPU grants submission pack
+├── APPLICATIONS_PACK.md          # Ecosystem & launch drafts (frozen)
+├── FUNDING_PLAYBOOK.md           # 45-day operational war plan
+├── CLOUD_H100_RUNBOOK.md         # A100/H100/B200 K1-K3 cloud validation runbook
+├── pyproject.toml                # Package definition
+├── .github/workflows/docs-audit.yml  # Automated CI gate for docs-vs-JSON
+├── data/                         # Audited benchmark JSONs & immutable ledger
+│   ├── hardware_profile.json     # Empirical GPU roofline (measured BW + TFLOPs)
+│   ├── ledger.jsonl              # Append-only candidate evaluation ledger
+│   ├── primitives.json           # Reusable kernel primitives
+│   └── a100/                     # Datacenter A100-SXM4 (40GB & 80GB) JSONs
+├── scripts/
+│   ├── audit_docs_vs_json.py     # Zero-Smoke ±0.5 ULP docs-vs-JSON CI gate
+│   ├── k1_k3_cloud_suite.sh      # 1-command datacenter K1-K3 validation suite
+│   ├── benchmark_70b_and_marlin.py  # Interleaved cold-L2 95% CI & Marlin showdown
+│   └── reproduce_all.py          # 15-operator hermetic audit runner
 └── exaforge/
-    ├── cli.py                    # Interfaz de comando para humanos y agentes
-    ├── core/                     # 100% AGNÓSTICO AL DOMINIO
-    │   ├── types.py              # Contratos tipados (Candidate, EvalResult, Niche, etc.)
-    │   ├── ledger.py             # Persistencia JSONL + grafo de primitivas
-    │   ├── archive.py            # Archivo evolutivo MAP-Elites Multi-Isla + detector de estancamiento
-    │   ├── evaluator.py          # Protocolo DomainEvaluator
-    │   └── evolution.py          # Orquestador del ciclo evolutivo y prompts meta-recursivos
-    └── domains/
-        └── gpu_kernels/          # DOMINIO #1: Síntesis Autónoma de Kernels GPU (Triton/CUDA)
-            ├── hardware.py       # Medición empírica del Roofline (BW GB/s + TFLOPs reales)
-            ├── benchmarks.py     # Suite de operadores críticos de inferencia LLM/MoE
-            ├── verifier.py       # Verificador hermético anti-trampa en subproceso aislado
-            └── seeds/            # Kernels semilla (baselines Triton iniciales para evolucionar)
+    ├── cli.py                    # CLI entrypoint
+    ├── runtime/                  # Production 1-line INT4 runtime (CUDA PTX + Triton)
+    │   ├── accelerator.py        # exaforge.accelerate(model) + CUDA Graphs
+    │   ├── hf_accelerator.py     # exaforge.accelerate_hf(model) + StaticCache CG
+    │   └── cuda_backend.py       # Zero-alloc NVRTC + CUDA Driver API launcher
+    ├── domains/
+    │   └── gpu_kernels/          # Hermetic anti-cheat verification harness
+    │       ├── hardware.py       # Empirical Roofline measurement (GB/s + TFLOPs)
+    │       ├── benchmarks.py     # Core LLM/MoE operators
+    │       ├── kernelbench_suite.py  # KernelBench L2/L3 tasks (18 OOD checks/task)
+    │       ├── verifier.py       # Isolated subprocess verifier (FP32 oracle + 64 MB L2 flush)
+    │       └── seeds/            # Baseline Triton kernels
+    └── core/                     # Early R&D multi-island MAP-Elites prototype
+        ├── types.py              # Typed EvalResult / Candidate contracts
+        ├── provenance.py         # Git + source_tree_sha256 cryptographic fingerprinting
+        ├── ledger.py             # Append-only JSONL ledger & primitive store
+        ├── archive.py            # Multi-island MAP-Elites archive
+        ├── evaluator.py          # DomainEvaluator protocol
+        └── optimizer.py          # Zero-hardcoding local/LLM search loop (prototype)
 ```
 
 ---
 
-## 2. Cómo Funciona el Ciclo Recursivo de Descubrimiento
+## 2. Core Components
 
-```text
-            ┌─────────────────────────────────────────────┐
-            │        Meta-Strategist (Capa Recursiva)     │
-            │  Audita ledger → detecta estancamiento →    │
-            │  reescribe operadores de mutación/cruce     │
-            └──────────────────────┬──────────────────────┘
-                                   │ actualiza estrategias
-                                   ▼
-┌───────────────────┐     ┌────────────────────┐     ┌────────────────────────────┐
-│  MAP-Elites Pool  │────▶│  Generador Multi-  │────▶│  Verificador Hermético     │
-│  (Múltiples Islas │     │  Modelo / Mutador  │     │  (Subproceso Aislado)      │
-│   + Diversidad)   │◀────│  (usa diagnóstico  │◀────│  • Correctitud multi-dist  │
-└─────────┬─────────┘     │   físico + grafo)  │     │  • Shapes dinámicos/OOD    │
-          │               └────────────────────┘     │  • L2 flush + CUDA Events  │
-          ▼                                          │  • Roofline % + Diagnóstico│
-┌───────────────────┐                                └────────────────────────────┘
-│  Ledger + Grafo   │
-│  de Primitivas    │  Extrae patrones ganadores reutilizables entre problemas
-└───────────────────┘
-```
+### A. Zero-Repack INT4 Inference Runtime (`exaforge/runtime/`)
+- **Native CUDA C++/PTX via NVRTC (`cuda_backend.py`):** Compiles `sm_{major}{minor}` kernels directly through NVRTC and the CUDA Driver API with zero system `nvcc` dependency and a zero-allocation `CudaFunction` launcher.
+- **Row-Major `(N, K/2)` Weights (`g029_i3`):** Operates directly on packed row-major INT4 weights without offline 4D repacking or `find_multiple(K, 1024)` padding. *Provenance (`data/ledger.jsonl:113`):* `g029_i3` has `parent_id: null` and `0` transcripts — it is an **expert-written CUDA PTX kernel verified by EXAFORGE's hermetic harness** (no autonomous lineage).
+- **1-Line HuggingFace Integration (`hf_accelerator.py`):** Wraps CausalLMs via `exaforge.accelerate_hf(model)` with fused Triton RMSNorm, fused Triton INT4→FP16 prefill, and `transformers.StaticCache` CUDA Graph capture (`lm_head` symmetrically excluded).
 
-### Componentes Clave
+### B. Hermetic Anti-Cheat Verifier (`exaforge/domains/gpu_kernels/verifier.py`)
+1. **Isolated Subprocess Execution:** Each candidate compiles and executes in an isolated child process with strict timeouts so CUDA faults or OOMs never corrupt the harness.
+2. **Exact Numerical Oracle & 18 OOD Tests:** Compares outputs against an exact FP32 reference (`allow_tf32=False`) across normal, uniform, extreme, and zero-mask distributions plus non-power-of-2 dynamic shapes.
+3. **Fair Benchmarking & Provenance:**
+   - Explicit warmup + **`64 MB` physical L2 cache flush** before every CUDA-Event iteration.
+   - Fair baselines with TF32 enabled; `verifier.py` defaults to `max-autotune-best` (`min` of `max-autotune` and `max-autotune-no-cudagraphs` per shape since commit `14183b7`; historical `data/verified_report_v1.json` and `data/a100/verified_report_nvidia_a100_sxm4_80gb.json` used `mode="default"`).
+   - Cryptographic `source_tree_sha256` fingerprinting (`exaforge/core/provenance.py`) covering `exaforge/`, `scripts/`, and `data/generated/`.
 
-#### A. Archivo MAP-Elites Multi-Isla (`exaforge/core/archive.py`)
-- En vez de guardar solo "el mejor archivo actual" (que atrapa la búsqueda en un mínimo local), mantiene una **rejilla de nichos** indexada por descriptores de comportamiento (en GPU kernels: `regime_bucket` × `code_complexity_bucket` × `memory_footprint_bucket`) repartida en múltiples **islas** independientes con migración periódica.
-- Calcula una métrica explícita de **entropía / estancamiento** por isla: si tras $K$ generaciones no hay mejora $> 1\%$, dispara una señal de **Meta-Intervención** para forzar cambios estructurales de arquitectura (no ajustes cosméticos de `BLOCK_SIZE`).
-
-#### B. Perfilador Empírico de Roofline (`exaforge/domains/gpu_kernels/hardware.py`)
-- No depende de hojas de datos teóricas engañosas. Mide directamente en la GPU real:
-  1. **Ancho de banda sostenible real (GB/s)** vía copia vectorial masiva (`STREAM copy` con vaciado de caché).
-  2. **Cómputo pico sostenible real (TFLOPs FP16/BF16/TF32)** vía GEMM grande en Tensor Cores.
-  3. **Punto de inflexión (Ridge Point en FLOPs/Byte)** para clasificar cada problema con precisión física: *Memory-Bound* vs *Compute-Bound*.
-
-#### C. Verificador Hermético Anti-Trampa (`exaforge/domains/gpu_kernels/verifier.py`)
-Diseñado para cumplir y superar los estándares de **KernelBench-Verified**:
-1. **Aislamiento de proceso:** Cada candidato compila y corre en un proceso hijo (`subprocess`) con timeout estricto. Un `CUDA illegal memory access` o OOM nunca corrompe ni detiene el motor.
-2. **Validación numérica multi-distribución:** Comprueba salidas contra referencia `float64/float32` en:
-   - Distribución normal estándar $\mathcal{N}(0, 1)$
-   - Distribución uniforme con desplazamiento negativo/positivo
-   - Valores de alta magnitud / cercanos a cero (estabilidad de `exp`, `rsqrt`, `softmax`)
-3. **Validación de shapes dinámicos (anti-hardcoding):** Además de los shapes de benchmark, evalúa **shapes no alineados / primos / no potencia de 2** (ej. `B=3, S=137, D=3072` o `N=773`) que destruyen cualquier kernel que asuma múltiplos de 128 o cachee salidas.
-4. **Benchmarking riguroso:**
-   - Warmup explícito antes de cronometrar.
-   - **L2 Cache Flush** (escritura en buffer de 64 MB en GPU) antes de cada medición de CUDA Events para evitar lecturas artificialmente rápidas desde L2.
-   - Comparación simultánea contra **PyTorch Eager (TF32 ON)** y **`torch.compile(mode="max-autotune")`** (cuando el backend esté disponible).
-   - Reporte de **mediana, p10, p90, ancho de banda efectivo (GB/s), % del Roofline empírico** y diagnóstico físico automático para alimentar la siguiente mutación.
+### C. Early-Stage Multi-Island Search Prototype (`exaforge/core/`)
+- Maintains a MAP-Elites behavioral grid (`archive.py`) and primitive store (`ledger.py`) coupled to the hermetic verifier.
+- **Current Empirical Status:** In our unattended 12-task blind `ScalingIntelligence/KernelBench` run on an `8 GB` RTX 5060 (`data/autonomous_runs/blind_kb_12x3_gemini3_rtx5060/summary.json`), the prototype achieved `8/9` executable PASS (`88.9%`) and `1.0273×` vs eager, but **`0.8511×` geomean vs `torch.compile`** (`1/9` wins, `11.42%` mean RF). It is treated strictly as an R&D line gated on future datacenter compute, not a current product claim.
 
 ---
 
-## 3. Suite Inicial de Fronteras (Dominio #1 — Inferencia LLM/MoE)
+## 3. Target Operators & Roadmap
 
-Seleccionamos 3 operadores críticos en producción donde el costo de memoria y la fragmentación de kernels penalizan fuertemente a PyTorch y `torch.compile`:
+| Operator | Workload Role | Physical Regime |
+|---|---|---|
+| `fused_rmsnorm_swiglu` | Residual + RMSNorm + SwiGLU fusion across Transformer blocks | Memory-Bandwidth Bound |
+| `fused_moe_router_topk` | Logits → Softmax → Top-K → weight renormalization for MoE routing | Launch Latency & Reduction Bound |
+| `fused_int4_dequant_gemv` | Group-wise INT4 dequantization (`G=128`) fused with GEMV (`M=1..4`) | Strict Memory-Bandwidth Bound |
 
-| ID | Operador | Por qué vale millones en producción | Cuello de botella físico |
-|---|---|---|---|
-| `fused_rmsnorm_swiglu` | RMSNorm + Dual Gate/Up + SiLU + Mul (o RMSNorm + Residual + Gate-Act) | Ejecutado en cada bloque de Llama, Qwen, DeepSeek y Gemma. PyTorch escribe/lee tensores intermedios a HBM/GDDR7 múltiples veces. | **Memory-Bandwidth Bound** (eliminación de tráfico DRAM) |
-| `fused_moe_router_topk` | Logits → Softmax estable → Top-K → Renormalización de pesos (DeepSeek/Mixtral/Qwen-MoE) | Reducciones sobre $E \in \{8, 64, 128, 256\}$ expertos con alta latencia de lanzamiento y múltiples pasadas en PyTorch. | **Latency & Reduction Bound** (fusión en un solo kernel warp-level) |
-| `fused_int4_dequant_gemv` | Descuantización INT4 empaquetado por grupos (escala FP16 + zero-point) fusionada con GEMV (decode $M=1..4$) | Determina directamente los tokens/segundo de inferencia LLM. Si descuantizas a DRAM primero, pierdes 4x de ancho de banda. | **Strict Memory-Bandwidth Bound** (objetivo: acercarse al 80–90% del BW real) |
-
----
-
-## 4. Ruta de Escalado a Dominios Futuros (Sin Reescribir el Núcleo)
-
-Cuando Dominio #1 genere tracción, récords públicos y capital:
-- `exaforge/domains/cuda_ptx/` — Evolución directa de CUDA C++ / PTX inline / CuTe DSL para Blackwell `sm_120` y `sm_100` (NVFP4, TMA async copies, warp specialization).
-- `exaforge/domains/eda_circuits/` — Optimización evolutiva de circuitos lógicos y compilación cuántica/ASIC.
-- `exaforge/domains/molecular_sim/` — Descubrimiento de materiales y catalizadores acoplado a simuladores cuánticos/moleculares y APIs de laboratorios robóticos.
+**Roadmap Targets (not yet benchmarked; zero H100/H200/B200/GB200/Marlin/FP4 JSONs on disk):**
+- Datacenter validation via `scripts/k1_k3_cloud_suite.sh` on NVIDIA A100/H100/B200 (K1 vLLM Marlin, K2 100-replay interleaved cold-L2 `95%` CI, K3 symmetric 512-tok 7B).
+- Roadmap FP4/NVFP4 kernels and non-NVIDIA backends (AMD ROCm) after datacenter INT4 gates pass (`[HIPÓTESIS]`).

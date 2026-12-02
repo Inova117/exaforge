@@ -1,18 +1,22 @@
 #!/usr/bin/env python3
 """Automated Zero-Smoke Unit-Bucketed Numeric & Claims Auditor for EXAFORGE docs.
 
-Hardened CI Gate (P0-1b — closes Bar Raiser A1–A7):
-- Precision-aware ±0.5 ULP numeric matching (determined by displayed decimal places).
-- Summary/headline-only JSON bucket extraction (skips raw per-trial arrays, per_shape
-  sub-arrays, timing_details, and intermediate candidate grid sweeps).
-- Broadened unit coverage: tok/s, tokens/s, ms, µs/us, MB, GB, GB/s, TB/s, %, x/X/×,
-  veces, Spanish decimal commas (3,7x / 7,3 veces), and numeric ranges (1.2-4.8x).
-- Proximity & keyword-triggered mandatory disclosures (cannot be bypassed by rounding).
-- Paragraph-normalized (multiline & markdown-stripped) ES/EN forbidden-claim linting
-  for g029_i3 autonomous-discovery attribution, PPL quality claims, and H100/H200/B200/GB200.
+Hardened CI Gate (P0-1b — closes Bar Raiser A1–A7 & B1–B8):
+- Pre-processes text BEFORE any check: NFKC, strips HTML comments (<!--...-->),
+  HTML tags, zero-width spaces (U+200B..U+200D, U+FEFF), &nbsp;, and markdown markup.
+- Bounded ±0.5 ULP numeric matching: tol = min(0.5 * 10^-dec, 1% of ref); rejects
+  coarse x ratios (<=1 decimal) unless prefixed by ~/≈ and within 1% of an audited value.
+- Full unit coverage including text aliases (tokens per second, tok/sec, times, -fold,
+  milliseconds, ns, µs/us, GiB, MiB, TFLOPS, por ciento, veces, Spanish thousands
+  5.999,9 & decimal commas 3,7x, numeric ranges) AND markdown table header inheritance.
+- Hardware/library transplant guard: any paragraph citing H100/H200/B200/GB200/vLLM/Marlin
+  with metrics MUST carry an explicit roadmap/target/unavailable disclaimer in that paragraph.
+- Inverted g029_i3 autonomous-discovery guard with decimal-safe sentence splitting.
+- Strict PPL quality-superiority guard (no loose negation window).
+- Audits ALL root *.md files by default (9/9 docs; zero unguarded root markdown files).
 
 Usage:
-    python3 -I scripts/audit_docs_vs_json.py                   # audits all 7 flagship docs
+    python3 -I scripts/audit_docs_vs_json.py                   # audits all root *.md
     python3 -I scripts/audit_docs_vs_json.py README.md
 
 Exit codes:
@@ -26,20 +30,14 @@ import json
 import math
 import re
 import sys
+import unicodedata
 from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 
-FLAGSHIP_DOCS: list[str] = [
-    "GRANTS_SUBMISSION_PACK.md",
-    "README.md",
-    "INVESTOR_MEMO.md",
-    "APPLICATIONS_PACK.md",
-    "FUNDING_PLAYBOOK.md",
-    "REPORT_V2.md",
-    "THESIS.md",
-]
+# Explicit exclusions for root *.md discovery (empty by default: every root *.md is audited)
+EXCLUDED_ROOT_DOCS: set[str] = set()
 
 # Sub-keys that hold noisy raw trial arrays or unreferenced grid-search internals
 SKIP_COLLECTION_KEYS: set[str] = {
@@ -50,6 +48,12 @@ SKIP_COLLECTION_KEYS: set[str] = {
     "decode_tok_per_sec_trials",
     "raw_latencies_ms",
 }
+
+
+def discover_root_markdown_docs() -> list[Path]:
+    return sorted(
+        p for p in ROOT.glob("*.md") if p.is_file() and p.name not in EXCLUDED_ROOT_DOCS
+    )
 
 
 def _load_json(rel_path: str) -> dict[str, Any]:
@@ -107,6 +111,8 @@ def _collect_bucketed(
             buckets["GB"].add(v)
         elif "bw_gb_s" in k:
             buckets["GB/s"].add(v)
+        elif "tflops" in k:
+            buckets["TFLOPS"].add(v)
         elif k.endswith("_pct") or "rf_pct" in k or "roofline_pct" in k:
             buckets["%"].add(v)
         elif k == "pass_rate":
@@ -125,7 +131,6 @@ def _collect_bucketed(
             ck = child_k.lower()
             if ck in SKIP_COLLECTION_KEYS:
                 continue
-            # Only treat nested dict entries as speedups when explicitly inside a speedup mapping
             child_is_speedup = in_speedup_dict or any(
                 tag in ck for tag in ("speedup", "geomean_exaforge_speedup", "exaforge_cg_speedups")
             )
@@ -151,7 +156,6 @@ def _compute_qwen25_15b_torchao_k_pad_metrics(sym: dict[str, Any]) -> tuple[floa
     ao_int4_bytes = 0
     for n, k in shapes:
         k_pad = ((k + 1023) // 1024) * 1024
-        # 4-bit weights (0.5 B/elem) + FP16/BF16 scale & zero-point per group_size=128 (4 B / 128 elem)
         exa_int4_bytes += n_layers * (n * k // 2 + n * (k // 128) * 4)
         ao_int4_bytes += n_layers * (n * k_pad // 2 + n * (k_pad // 128) * 4)
     pad_overhead_pct = round((ao_int4_bytes / exa_int4_bytes - 1.0) * 100.0, 1)  # 24.4%
@@ -171,11 +175,11 @@ def build_unit_buckets(gt: dict[str, dict[str, Any]]) -> dict[str, set[float]]:
         "MB": set(),
         "GB": set(),
         "GB/s": set(),
+        "TFLOPS": set(),
         "%": set(),
         "x": set(),
     }
     for name, data in gt.items():
-        # For large datacenter sweeps, collect summary + hardware_profile only (skip per-shape noise)
         if name in ("a100_80gb_int4", "rtx5060_int4"):
             for k in ("hardware_profile", "summary"):
                 if k in data:
@@ -184,13 +188,11 @@ def build_unit_buckets(gt: dict[str, dict[str, Any]]) -> dict[str, set[float]]:
             for k in ("hardware_profile", "verifier_config", "public_reference_sota", "summaries"):
                 if k in data:
                     _collect_bucketed(data[k], buckets, k)
-            # Only collect per-task effective bandwidth (GB/s) from results, not 60 unreferenced speedups
             for r in data.get("results", []):
                 bw = r.get("effective_bw_gb_s")
                 if isinstance(bw, (int, float)) and math.isfinite(bw):
                     buckets["GB/s"].add(float(bw))
         elif name == "a100_40gb_70b":
-            # Collect summary + peak BW/RF + documented per-shape losses (< 1.0) vs torchao_int4_compile
             for k in ("hardware_profile", "peak_exaforge_bw_gb_s", "peak_exaforge_rf_pct", "geomean_exaforge_speedup_vs"):
                 if k in data:
                     _collect_bucketed(data[k], buckets, k, "speedup" in k)
@@ -207,7 +209,6 @@ def build_unit_buckets(gt: dict[str, dict[str, Any]]) -> dict[str, set[float]]:
                 if k in data:
                     _collect_bucketed(data[k], buckets, k)
         elif name == "a100_80gb_prod_int4":
-            # Failure-study JSON (untouched 26-SM g025_i3 on 108-SM A100): collect BW/RF + tinygemm transfer loss only
             if "hardware_profile" in data:
                 _collect_bucketed(data["hardware_profile"], buckets, "hardware_profile")
             s = data.get("summary", {})
@@ -272,43 +273,77 @@ def build_unit_buckets(gt: dict[str, dict[str, Any]]) -> dict[str, set[float]]:
     buckets["x"].update({byte_ratio, round(byte_ratio, 2), residual_ratio})  # 1.146x, 1.15x, 1.05x
     buckets["MB"].add(lm_head_mb)  # 445.1 MB
 
-    # Explicit non-benchmark hardware / protocol / grant constants (NO blanket 1.5x wildcard!)
+    # Explicit non-benchmark hardware / protocol / grant constants
     buckets["%"].update({0.0, 20.0, 95.0})  # 0% equity, GCP Y2 20%, 95% CI
     buckets["MB"].add(64.0)  # 64 MB L2 cache flush
-    buckets["GB"].update({8.0, 40.0, 80.0})  # Nominal GPU VRAM classes (RTX 5060 8GB, A100 40GB/80GB)
+    buckets["GB"].update({8.0, 40.0, 80.0})  # Nominal GPU VRAM classes
     buckets["us"].add(1.024)  # CUDA Event 1.024 µs clock tick granularity
     return buckets
 
 
+def _normalize_raw_text(text: str) -> str:
+    """Strip hidden HTML comments, zero-width chars, &nbsp;, HTML tags, and NFKC normalize."""
+    t = unicodedata.normalize("NFKC", text)
+    # Remove HTML comments BEFORE any check (defeats hidden disclosure smuggling)
+    t = re.sub(r"<!--.*?-->", " ", t, flags=re.DOTALL)
+    # Replace HTML non-breaking spaces and raw NBSP
+    t = re.sub(r"&nbsp;", " ", t, flags=re.IGNORECASE)
+    t = t.replace("\u00a0", " ")
+    # Remove zero-width characters (U+200B..U+200D, U+FEFF)
+    t = re.sub(r"[\u200b-\u200d\ufeff]", "", t)
+    # Strip HTML tags (e.g., <b>999.9</b>, <br>) -> space
+    t = re.sub(r"</?[A-Za-z][^>]*>", " ", t)
+    return t
+
+
+def _strip_markdown_inline(s: str) -> str:
+    """Strip inline markdown delimiters (` * ~~ and boundary _) without breaking snake_case."""
+    out = re.sub(r"[`*]", "", s)
+    out = out.replace("~~", "")
+    out = re.sub(r"(?<!\w)_|_(?!\w)", "", out)
+    return out
+
+
 def _parse_number_and_decimals(raw: str) -> tuple[float, int]:
-    """Parse EN (1,171.7 / 140.8) or ES decimal comma (7,3 / 3,7) and return (abs_val, decimals)."""
-    s = raw.strip().lstrip("+-")
-    # Spanish decimal comma: digits,1-2 digits with no dot (e.g., 7,3 or 3,75), NOT thousands like 5,470
-    if "," in s and "." not in s and re.fullmatch(r"\d+,\d{1,2}", s):
+    """Parse EN (1,171.7), ES thousands+comma (5.999,9), or ES decimal comma (7,3 / 3,7)."""
+    s = raw.strip().lstrip("+-~≈")
+    # Spanish thousands with decimal comma: 5.999,9 or 1.234.567,89
+    if re.fullmatch(r"\d{1,3}(?:\.\d{3})+,\d+", s):
+        s = s.replace(".", "").replace(",", ".")
+    # Spanish decimal comma without dot: 7,3 or 3,75 or 99,9
+    elif "," in s and "." not in s and re.fullmatch(r"\d+,\d{1,2}", s):
         s = s.replace(",", ".")
     else:
         s = s.replace(",", "")
-    if "." in s:
-        decimals = len(s.split(".", 1)[1])
-    else:
-        decimals = 0
+    decimals = len(s.split(".", 1)[1]) if "." in s else 0
     return abs(float(s)), decimals
 
 
-def _matches_bucket(val: float, bucket: set[float], decimals: int | None = None) -> bool:
-    """Precision-aware ±0.5 ULP matching based on the number of displayed decimal places."""
-    if decimals is None:
-        # Fallback for direct callers without raw decimal count
-        tol = 0.0005 + 1e-9
-    else:
-        tol = 0.5 * (10.0 ** (-decimals)) + 1e-9
+def _matches_bucket(
+    val: float,
+    bucket: set[float],
+    decimals: int | None = None,
+    bucket_key: str = "",
+    has_approx_prefix: bool = False,
+) -> bool:
+    """Bounded ±0.5 ULP matching (B1): tol = min(0.5 * 10^-dec, 1% of ref).
+
+    For `x` ratios with <=1 decimal place, reject coarse rounded claims (e.g. `10x`, `5x`,
+    `2.3x`) unless explicitly prefixed with `~`/`≈` and within 1% of an audited reference.
+    """
+    if bucket_key == "x" and decimals is not None and decimals <= 1 and not has_approx_prefix:
+        return False
+
+    ulp_tol = (0.0005 if decimals is None else 0.5 * (10.0 ** (-decimals)))
     for ref in bucket:
+        rel_cap = 0.01 * abs(ref) if ref != 0.0 else 0.0
+        tol = min(ulp_tol, rel_cap) + 1e-9
         if abs(val - ref) <= tol:
             return True
     return False
 
 
-# Strict forbidden claims evaluated on normalized paragraph text (multiline + markdown-stripped).
+# Strict forbidden claims evaluated on normalized paragraph text.
 FORBIDDEN_PARAGRAPH_PATTERNS: list[tuple[str, str]] = [
     (
         r"5,?976\s*MB",
@@ -363,16 +398,8 @@ FORBIDDEN_PARAGRAPH_PATTERNS: list[tuple[str, str]] = [
         "Unverified FP4 claim: repo has NO custom FP4 kernel; keep FP4/NVFP4 strictly in roadmap/future targets.",
     ),
     (
-        r"(?:\d+(?:[.,]\d+)?\s*(?:tok(?:ens?)?/s|TB/s|GB/s|ms|[µu]s|%|veces|[×xX])\b[^.\n]{0,45}\b(?:NVIDIA\s+)?(?:H100|H200|B200|GB200)\b|\b(?:H100|H200|B200|GB200)\b[^.\n]{0,35}\b(?:executed|audited|verified|achieves|reaches|hits)\b)",
-        "Unverified H100/H200/B200/GB200 claim: zero H100/H200/B200/GB200 benchmark JSONs exist on disk.",
-    ),
-    (
-        r"\d+(?:[.,]\d+)?\s*(?:[×xX]|veces)\s*(?:faster\s+than\s+|over\s+|vs\.?\s+|m[aá]s\s+r[aá]pido\s+que\s+)(?:vLLM(?:\s+Marlin)?|Marlin)\b",
-        "Unverified vLLM/Marlin claim: zero vLLM/Marlin benchmarks exist on disk (vllm_marlin_int4 was available=false).",
-    ),
-    (
         r"263\.8\s*tok(?:ens?)?/s|782\.7\s*tok(?:ens?)?/s|12\.22\s*[×xX]|10\.57\s*[×xX]",
-        "Stale Blackwell E2E numbers: superseded by audited data/e2e_benchmark_v1.json (M=1 CG 259.23 tok/s = 11.159x; M=4 eager 738.98 tok/s = 9.621x, CG 387.94 tok/s = 4.727x).",
+        "Stale Blackwell E2E numbers: superseded by audited data/e2e_benchmark_v1.json.",
     ),
     (
         r"11\.93\s*[×xX]|248\.1\s*GB/s",
@@ -383,66 +410,94 @@ FORBIDDEN_PARAGRAPH_PATTERNS: list[tuple[str, str]] = [
         "Unbacked MoE microbenchmark claim: 373.0 GB/s / 15.98x do NOT exist in any JSON artifact under data/.",
     ),
     (
-        r"padding\s+irrelevant|pure\s+kernel\s+win|lm_head\s+was\s+kept\s+identical",
-        "Contradicts Bar Raiser audit: do not minimize torchao K%1024 padding (+24.4%) or misstate historical A100 lm_head asymmetry.",
+        r"(?:not|no)\s+(?:expert[- ]written|hand[- ]engineered|escrito\s+por\s+expertos)",
+        "Contradicts Bar Raiser provenance audit: g029_i3 is expert-written (parent_id=null in data/ledger.jsonl:113).",
+    ),
+    (
+        r"parent_id\s*[:=]\s*null[^;\n]{0,40}(?:bug|error)",
+        "Contradicts Bar Raiser provenance audit: do not excuse g029_i3 parent_id=null as a ledger bug.",
+    ),
+    (
+        r"(?:asymmetr\w*|asimetr\w*)[^.\n]{0,35}(?:false|rumou?r|myth|identical|not\s+used)|(?:false|rumou?r|myth)[^.\n]{0,35}(?:asymmetr|asimetr)|lm_head\s+(?:was\s+kept\s+identical|quantized\s+identically)|both\s+runtimes\s+quantized\s+lm_head\s+identically",
+        "Contradicts Bar Raiser audit: do not deny historical A100 lm_head asymmetry in commit 69ae2e3.",
+    ),
+    (
+        r"padding[^;\n]{0,65}(?:negligib\w*|irrelevan\w*|immaterial|insignifican\w*|despreciable|no\s+importa)|(?:100\s*%|pure(?:ly)?|puro)\s*kernel\s*(?:win|victoria)",
+        "Contradicts Bar Raiser audit: do not minimize torchao K%1024 padding (+24.4% -> ~1.15x of 1.201x).",
     ),
 ]
 
-# Broad ES/EN autonomous-discovery attribution detector (paragraph-level, negation-aware)
-KERNEL_SUBJECT_RE = (
-    r"(?:g029_i3|g025_i3|fused_int4_marlin_killer|fused_int4_mma"
-    r"|fused\s+INT4\s+dequant[- ]?GEMV(?:\s+kernel)?"
-    r"|INT4\s+(?:PTX\s+)?(?:dequant[- ]?)?(?:GEMV\s+)?kernel"
-    r"|CUDA\s+PTX\s+(?:INT4\s+)?kernel)"
+# B2: Unbenchmarked hardware / library guard (paragraph-level)
+UNBENCHMARKED_ENTITY_RE = re.compile(
+    r"\b(?:H100|H200|B200|GB200|vLLM|Marlin)\b", re.IGNORECASE
 )
-AUTONOMOUS_VERB_RE = (
+ROADMAP_OR_UNAVAILABLE_RE = re.compile(
+    r"(?:roadmap|target|objetivo|planned|queued|pendiente|pending|available\s*[:=]\s*false|unavailable|no\s+disponible|zero\s+h100|0\s+h100|not\s+yet\s+benchmarked|\[hip[oó]tesis\]|scripts/k1_k3_cloud_suite|runbook|next\s+milestone|\bk1\b|\bk2\b|\bk3\b|kill\s+criteri)",
+    re.IGNORECASE,
+)
+
+# B3: Inverted g029_i3 / generic INT4 kernel autonomous-discovery detector (sentence-level, decimal-safe)
+KERNEL_SUBJECT_RE = re.compile(
+    r"(?:g029_i3|g025_i3|fused_int4_marlin_killer|fused_int4_mma"
+    r"|(?:winning\s+|fused\s+|INT4\s+|CUDA\s+PTX\s+)?(?:dequant[- ]?)?GEMV\s+kernel"
+    r"|INT4\s+(?:PTX\s+)?kernel|CUDA\s+PTX\s+(?:INT4\s+)?kernel"
+    r"|\d+(?:\.\d+)?x[- ]faster\s+kernel)",
+    re.IGNORECASE,
+)
+AUTONOMOUS_CLAIM_RE = re.compile(
     r"(?:autonomously\s+(?:discovered|evolved|synthesized|created|generated|invented)"
-    r"|discovered\s+autonomously"
-    r"|self[- ]evolved|self[- ]discovered"
-    r"|autonomous\s+discovery\s+of"
+    r"|discovered\s+autonomously|self[- ]evolved|self[- ]discovered"
+    r"|autonomous\s+discovery\s+of|emerged\s+from[^,;]{0,40}evolution"
     r"|evolutionary\s+(?:search|loop)\s+(?:found|discovered|evolved|synthesized)"
     r"|AI\s+agents?\s+(?:invented|discovered|evolved|generated)"
+    r"|agentes\s+de\s+IA|hallado\s+por|generado\s+por\s+(?:la\s+)?IA"
     r"|EXAFORGE\s+(?:evolved|discovered|descubri[oó]|evolucion[oó]|invent[oó])"
     r"|descubierto\s+(?:aut[oó]nomamente|de\s+forma\s+aut[oó]noma)"
     r"|evolucionado\s+(?:aut[oó]nomamente|de\s+forma\s+aut[oó]noma)"
-    r"|generado\s+por\s+(?:la\s+)?IA"
-    r"|sin\s+intervenci[oó]n\s+humana)"
+    r"|zero\s+human\s+edits|sin\s+intervenci[oó]n\s+humana)",
+    re.IGNORECASE,
 )
-AUTO_ATTR_FWD = re.compile(
-    rf"({AUTONOMOUS_VERB_RE})[^.;]{{0,100}}({KERNEL_SUBJECT_RE})", re.IGNORECASE
-)
-AUTO_ATTR_REV = re.compile(
-    rf"({KERNEL_SUBJECT_RE})[^.;]{{0,100}}({AUTONOMOUS_VERB_RE})", re.IGNORECASE
-)
-NEGATION_PREFIX_RE = re.compile(
-    r"\b(?:not|no|never|sin|ni|prohibid\w*|bloque\w*|retir\w*|forbid\w*|never\s+claim)\b\s*$",
+EXPLICIT_PROHIBITION_RE = re.compile(
+    r"(?:not\s+autonomously|no\s+autonomous\s+lineage|sin\s+linaje\s+aut[oó]nomo|prohibid\w*|bloqueo\s+.*aut[oó]nom|retir\w*\s+.*aut[oó]nom)",
     re.IGNORECASE,
 )
 
-# Broad ES/EN PPL superiority detector (A4)
-PPL_SUPERIOR_RE = re.compile(
-    r"(?:"
-    r"(?:better|lower|superior|beats?|mejor|menor|supera|best!?)[^.;]{0,25}(?:perplexit\w*|perplejid\w*|PPL)"
-    r"|(?:PPL|perplexit\w*|perplejid\w*)[^.;]{0,55}(?:is\s+lower\s+than\s+FP16|es\s+menor\s+que\s+FP16|menor\s+que\s+FP16|better\s+than\s+FP16|higher\s+quality|calidad\s+superior|\(best!?\)|PPL\s+better)"
-    r"|(?:higher\s+quality\s+than\s+FP16|calidad\s+superior)"
-    r")",
+# B4: Strict PPL superiority detector (no loose negation window!)
+PPL_TOPIC_RE = re.compile(r"\b(?:PPL|perplexit\w*|perplejid\w*)\b", re.IGNORECASE)
+PPL_COMPARE_TARGET_RE = re.compile(r"\b(?:FP16|quality|calidad)\b", re.IGNORECASE)
+PPL_COMPARATIVE_RE = re.compile(
+    r"\b(?:better|lower|improv\w*|beats?|inferior|menor|mejor|supera|gana|below|best)\b|wins?\s+on\s+quality|higher\s+quality|calidad\s+superior",
     re.IGNORECASE,
 )
-PPL_NEGATION_RE = re.compile(
-    r"\b(?:not|no|never|nunca|not\s+superior|not\s+quality)\b", re.IGNORECASE
+PPL_AFFIRMATIVE_SUPERIORITY_RE = re.compile(
+    r"(?:better\s+(?:PPL|perplexit\w*)|improves?\s+(?:PPL|perplexit\w*)|wins?\s+on\s+quality"
+    r"|beats?\s+FP16\s+(?:PPL|perplexit\w*)|(?:is\s+)?lower\s+than\s+FP16"
+    r"|inferior\s+a\s+la\s+de\s+FP16|menor\s+que\s+FP16|higher\s+quality\s+than\s+FP16"
+    r"|calidad\s+superior|\(best!?\))",
+    re.IGNORECASE,
 )
 
-# Matches single values AND ranges (e.g. "1.2-4.8x", "0.932–0.947×", "7,3 veces", "912 tokens/s", "1.9 TB/s", "3.1 GB", "12.4 µs")
-NUM_TOKEN = r"[+-]?(?:\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:[.,]\d+)?)"
-UNIT_TOKEN = r"(?:tok(?:ens?)?/s|TB/s|GB/s|GB(?!\s*/)\b|MB\b|ms\b|[µu]s\b|%|veces\b|×|[xX]\b)"
+# B6: Broadened number + unit regex (EN, ES thousands 5.999,9, ES decimal comma 3,7, ranges, text aliases)
+NUM_TOKEN = r"(?:\d{1,3}(?:\.\d{3})+,\d+|\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:[.,]\d+)?)"
+UNIT_TOKEN = (
+    r"(?:tokens?\s+per\s+second|tok(?:ens?)?/sec\b|tok(?:ens?)?/s\b"
+    r"|TB/s\b|GB/s\b|TFLOPs?\b|GiB\b|MiB\b|GB(?!\s*/)\b|MB\b"
+    r"|milliseconds?\b|ms\b|[µμu]s\b|ns\b"
+    r"|por\s+ciento\b|percent\b|%"
+    r"|veces\b|times\b|-fold\b|×|[xX]\b)"
+)
 METRIC_RANGE_OR_SINGLE_RE = re.compile(
-    rf"(?<![A-Za-z0-9_/-])({NUM_TOKEN})(?:\s*[-–—]\s*({NUM_TOKEN}))?\s*({UNIT_TOKEN})"
-)
-
-KILL_CRITERION_THRESHOLD_LINE_RE = re.compile(
-    r"(?:kill\s+criterion|criterio\s+[bc]|k3|threshold|umbral|rule\b|<=?\s*1\.50|>\s*1\.05)",
+    rf"(?<![A-Za-z0-9_/-])([~≈]?)\s*([+-]?{NUM_TOKEN})(?:\s*[-–—]\s*([~≈]?)\s*([+-]?{NUM_TOKEN}))?\s*({UNIT_TOKEN})",
     re.IGNORECASE,
 )
+
+# B1: Strict Kill-Criterion threshold line matcher (removed generic `rule`!)
+KILL_CRITERION_THRESHOLD_LINE_RE = re.compile(
+    r"(?:kill\s+criteri\w*|criterio\s+[bc]\b|\bk3\b)",
+    re.IGNORECASE,
+)
+
+BARE_NUM_RE = re.compile(rf"(?<![A-Za-z0-9_/-])([~≈]?)\s*([+-]?{NUM_TOKEN})(?![A-Za-z0-9_/-])")
 
 
 def verify_ground_truth_sanity(gt: dict[str, dict[str, Any]]) -> list[str]:
@@ -481,125 +536,241 @@ def verify_ground_truth_sanity(gt: dict[str, dict[str, Any]]) -> list[str]:
     return errors
 
 
-def _split_paragraphs_with_lines(lines: list[str]) -> list[tuple[int, str]]:
-    """Group non-empty lines into markdown-stripped, single-line normalized paragraphs."""
-    paras: list[tuple[int, str]] = []
+def _split_paragraphs_with_lines(lines: list[str]) -> list[tuple[int, int, str]]:
+    """Group non-empty lines into normalized paragraphs: (start_line, end_line, text)."""
+    paras: list[tuple[int, int, str]] = []
     buf: list[str] = []
     start_line = 1
     for idx, line in enumerate(lines, start=1):
         if not line.strip():
             if buf:
-                joined = " ".join(buf)
-                cleaned = re.sub(r"[`*]", "", joined)
-                paras.append((start_line, cleaned))
+                joined = _strip_markdown_inline(" ".join(buf))
+                paras.append((start_line, idx - 1, joined))
                 buf = []
         else:
             if not buf:
                 start_line = idx
             buf.append(line.strip())
     if buf:
-        joined = " ".join(buf)
-        cleaned = re.sub(r"[`*]", "", joined)
-        paras.append((start_line, cleaned))
+        joined = _strip_markdown_inline(" ".join(buf))
+        paras.append((start_line, len(lines), joined))
     return paras
 
 
 def _normalize_unit(raw_unit: str) -> tuple[str, float]:
     """Map matched unit token to (bucket_key, multiplier)."""
-    u = raw_unit.strip()
-    ul = u.lower()
-    if ul in ("tok/s", "token/s", "tokens/s"):
+    ul = re.sub(r"\s+", " ", raw_unit.strip().lower())
+    if ul in ("tok/s", "tok/sec", "token/s", "tokens/s", "token/sec", "tokens/sec", "token per second", "tokens per second"):
         return "tok/s", 1.0
     if ul == "tb/s":
         return "GB/s", 1000.0
     if ul == "gb/s":
         return "GB/s", 1.0
-    if ul == "gb":
+    if ul in ("gb", "gib"):
         return "GB", 1.0
-    if ul == "mb":
+    if ul in ("mb", "mib"):
         return "MB", 1.0
-    if ul == "ms":
+    if ul in ("ms", "millisecond", "milliseconds"):
         return "ms", 1.0
-    if ul in ("µs", "us"):
+    if ul in ("µs", "μs", "us"):
         return "us", 1.0
-    if ul == "%":
+    if ul == "ns":
+        return "us", 0.001
+    if ul in ("tflop", "tflops"):
+        return "TFLOPS", 1.0
+    if ul in ("%", "percent", "por ciento"):
         return "%", 1.0
-    return "x", 1.0  # x, X, ×, veces
+    return "x", 1.0  # x, X, ×, veces, times, -fold
+
+
+def _infer_table_header_unit(header_cell: str) -> str | None:
+    """Infer column unit from a markdown table header cell (B6)."""
+    hc = header_cell.lower()
+    if re.search(r"\b(?:tok(?:ens?)?/s|tok/sec|tokens?\s+per\s+second)\b", hc):
+        return "tok/s"
+    if re.search(r"\b(?:gb/s|bandwidth)\b", hc) and "bw" in hc or "gb/s" in hc:
+        return "GB/s"
+    if re.search(r"\b(?:ms|milliseconds?)\b", hc):
+        return "ms"
+    if re.search(r"\b(?:mb|mib)\b", hc):
+        return "MB"
+    if re.search(r"\b(?:gb|gib)\b", hc) and "gb/s" not in hc:
+        return "GB"
+    if re.search(r"\btflops?\b", hc):
+        return "TFLOPS"
+    if "%" in hc or "roofline" in hc:
+        return "%"
+    if re.search(r"\b(?:speedup|ratio)\b", hc) and "decode" not in hc and "vram" not in hc:
+        return "x"
+    return None
 
 
 def audit_markdown_file(path: Path, gt: dict[str, dict[str, Any]]) -> tuple[list[str], int]:
-    text = path.read_text(encoding="utf-8")
-    text_clean = re.sub(r"[`*]", "", text)
+    raw_text = path.read_text(encoding="utf-8")
+    norm_text = _normalize_raw_text(raw_text)
+    text_clean = _strip_markdown_inline(norm_text)
     text_lower = text_clean.lower()
-    lines = text.splitlines()
+    lines = norm_text.splitlines()
     paragraphs = _split_paragraphs_with_lines(lines)
     violations: list[str] = []
     buckets = build_unit_buckets(gt)
     checked_metrics = 0
     observed_metrics: list[tuple[float, str, int]] = []
+    line_has_metric: set[int] = set()
 
-    # 1. Paragraph-level forbidden patterns + ES/EN autonomous attribution + PPL superiority (A3, A4, A6)
-    for p_line, para in paragraphs:
-        for pattern, reason in FORBIDDEN_PARAGRAPH_PATTERNS:
-            if re.search(pattern, para, flags=re.IGNORECASE):
-                violations.append(f"{path.name}:{p_line}: {reason}\n    > {para[:180]}")
+    # 1. Line-level unit-bucketed numeric verification with bounded ±0.5 ULP + table header inheritance (B1, B6)
+    table_col_units: list[str | None] | None = None
+    in_table = False
 
-        for auto_re in (AUTO_ATTR_FWD, AUTO_ATTR_REV):
-            for m in auto_re.finditer(para):
-                prefix = para[max(0, m.start() - 35) : m.start()]
-                if NEGATION_PREFIX_RE.search(prefix):
-                    continue
-                violations.append(
-                    f"{path.name}:{p_line}: Forbidden autonomous-discovery claim (War-Room 2026-12-02): "
-                    f"g029_i3 has parent_id=null and 0 transcripts in data/ledger.jsonl:113; describe as expert-written/verified by EXAFORGE.\n"
-                    f"    > {m.group(0)[:160]}"
-                )
-
-        for m in PPL_SUPERIOR_RE.finditer(para):
-            ctx = para[max(0, m.start() - 25) : min(len(para), m.end() + 25)]
-            if PPL_NEGATION_RE.search(ctx):
-                continue
-            violations.append(
-                f"{path.name}:{p_line}: Misleading PPL quality claim (War-Room 2026-12-02): "
-                f"INT4 PPL < FP16 on a ~150-token passage is small-sample noise, NOT superior quality.\n"
-                f"    > {m.group(0)[:160]}"
-            )
-
-    # 2. Line-level unit-bucketed numeric verification with ±0.5 ULP precision (A1, A5)
     for idx, line in enumerate(lines, start=1):
-        cleaned = re.sub(r"[`*]", "", line)
+        cleaned = _strip_markdown_inline(line)
         is_threshold_line = bool(KILL_CRITERION_THRESHOLD_LINE_RE.search(cleaned))
+        stripped = cleaned.strip()
 
+        # Track markdown tables for column-header unit inheritance (B6)
+        if stripped.startswith("|") and stripped.endswith("|") and stripped.count("|") >= 2:
+            cells = [c.strip() for c in stripped.strip("|").split("|")]
+            if all(re.fullmatch(r"[:\-\s]+", c) for c in cells if c):
+                in_table = True
+                continue
+            if not in_table:
+                table_col_units = [_infer_table_header_unit(c) for c in cells]
+                continue
+            # Data row inside a table: check bare numeric cells inheriting column unit
+            if table_col_units is not None:
+                for col_i, cell in enumerate(cells):
+                    if col_i >= len(table_col_units) or table_col_units[col_i] is None:
+                        continue
+                    # Only apply inherited unit if cell has NO explicit unit of its own
+                    if METRIC_RANGE_OR_SINGLE_RE.search(cell):
+                        continue
+                    col_unit = table_col_units[col_i]
+                    for bm in BARE_NUM_RE.finditer(cell):
+                        approx = bool(bm.group(1))
+                        raw_num = bm.group(2)
+                        val, dec = _parse_number_and_decimals(raw_num)
+                        checked_metrics += 1
+                        observed_metrics.append((val, col_unit, idx))
+                        line_has_metric.add(idx)
+                        if not _matches_bucket(val, buckets[col_unit], dec, col_unit, approx):
+                            violations.append(
+                                f"{path.name}:{idx}: Unverified table metric `{raw_num}` (inherited column `{col_unit}`) not found in audited JSON bucket.\n"
+                                f"    > {line.strip()}"
+                            )
+        else:
+            in_table = False
+            table_col_units = None
+
+        # Explicit numeric+unit matches on every line
         for m in METRIC_RANGE_OR_SINGLE_RE.finditer(cleaned):
-            raw_first, raw_second, raw_unit = m.group(1), m.group(2), m.group(3)
+            approx1, raw_first, approx2, raw_second, raw_unit = (
+                bool(m.group(1)),
+                m.group(2),
+                bool(m.group(3)),
+                m.group(4),
+                m.group(5),
+            )
             after = cleaned[m.end() : m.end() + 24].lower()
             bucket_key, scale = _normalize_unit(raw_unit)
 
             # Only skip explicit repetition counts (NOT a100/h100/nvidia/gpu!)
-            if bucket_key == "x" and raw_unit.lower() != "veces" and re.match(
+            if bucket_key == "x" and raw_unit.lower() not in ("veces", "times", "-fold") and re.match(
                 r"\s*(?:trials?|replays?|rounds?|rondas?|shapes?)\b", after
             ):
                 continue
 
-            nums_to_check = [raw_first] + ([raw_second] if raw_second is not None else [])
-            for raw_num in nums_to_check:
+            pairs = [(raw_first, approx1)] + ([(raw_second, approx2)] if raw_second is not None else [])
+            for raw_num, is_approx in pairs:
                 val, dec = _parse_number_and_decimals(raw_num)
                 scaled_val = val * scale
-                # Adjust decimal precision when scaling TB/s -> GB/s
-                scaled_dec = max(0, dec - 3) if scale == 1000.0 else dec
+                if scale == 1000.0:
+                    scaled_dec = max(0, dec - 3)
+                elif scale == 0.001:
+                    scaled_dec = dec + 3
+                else:
+                    scaled_dec = dec
                 checked_metrics += 1
                 observed_metrics.append((scaled_val, bucket_key, idx))
+                line_has_metric.add(idx)
 
-                # Allow Kill Criterion C (1.50x) and B (1.05x) ONLY on lines explicitly defining the threshold
+                # B1: Allow Kill Criterion B (1.05x) and C (1.50x) ONLY on explicit Kill-Criterion lines
                 if bucket_key == "x" and is_threshold_line and (
                     abs(scaled_val - 1.5) <= 0.005 or abs(scaled_val - 1.05) <= 0.005
                 ):
                     continue
 
-                if not _matches_bucket(scaled_val, buckets[bucket_key], scaled_dec):
+                if not _matches_bucket(scaled_val, buckets[bucket_key], scaled_dec, bucket_key, is_approx):
                     violations.append(
-                        f"{path.name}:{idx}: Unverified metric `{raw_num} {raw_unit}` not found in audited `{bucket_key}` JSON bucket (±0.5 ULP).\n"
+                        f"{path.name}:{idx}: Unverified metric `{raw_num} {raw_unit}` not found in audited `{bucket_key}` JSON bucket (bounded ±0.5 ULP).\n"
                         f"    > {line.strip()}"
+                    )
+
+    # 2. Paragraph-level forbidden patterns + B2/B3/B4/cross-hw checks
+    for p_start, p_end, para in paragraphs:
+        para_lower = para.lower()
+        para_has_metric = any(ln in line_has_metric for ln in range(p_start, p_end + 1))
+
+        for pattern, reason in FORBIDDEN_PARAGRAPH_PATTERNS:
+            if re.search(pattern, para, flags=re.IGNORECASE):
+                violations.append(f"{path.name}:{p_start}: {reason}\n    > {para[:180]}")
+
+        # B2: Unbenchmarked hardware / library guard (H100, H200, B200, GB200, vLLM, Marlin)
+        if UNBENCHMARKED_ENTITY_RE.search(para) and para_has_metric:
+            if not ROADMAP_OR_UNAVAILABLE_RE.search(para):
+                violations.append(
+                    f"{path.name}:{p_start}: Unverified H100/H200/B200/GB200/vLLM/Marlin claim: paragraph cites metrics alongside unbenchmarked hardware/library without explicit roadmap/target/unavailable disclaimer.\n"
+                    f"    > {para[:180]}"
+                )
+
+        # B1/cross-hardware: Qwen2.5-7B was only run on A100-40GB (max 8.431x), never A100-80GB or 11.159x
+        if ("qwen2.5-7b" in para_lower or "qwen25_7b" in para_lower) and para_has_metric:
+            for ln_i in range(p_start, p_end + 1):
+                ln_low = lines[ln_i - 1].lower()
+                if ("qwen2.5-7b" in ln_low or "qwen25_7b" in ln_low) and "a100-80gb" in ln_low and not ROADMAP_OR_UNAVAILABLE_RE.search(ln_low):
+                    violations.append(
+                        f"{path.name}:{ln_i}: Cross-hardware mismatch: Qwen2.5-7B was audited on A100-40GB (NOT A100-80GB).\n"
+                        f"    > {lines[ln_i - 1].strip()[:180]}"
+                    )
+            if "moe" not in para_lower and "e2e" not in para_lower:
+                para_x_vals = [v for v, u, ln in observed_metrics if u == "x" and p_start <= ln <= p_end]
+                if any(v > 8.5 for v in para_x_vals):
+                    violations.append(
+                        f"{path.name}:{p_start}: Cross-benchmark speedup transplant: Qwen2.5-7B max audited speedup is 8.431x (found >8.5x in paragraph).\n"
+                        f"    > {para[:180]}"
+                    )
+
+        # B3: Inverted autonomous-discovery attribution guard (decimal-safe sentence split)
+        sentences = [s.strip() for s in re.split(r"(?<!\d)\.(?!\d)|;", para) if s.strip()]
+        for sent in sentences:
+            if KERNEL_SUBJECT_RE.search(sent) and AUTONOMOUS_CLAIM_RE.search(sent):
+                if not EXPLICIT_PROHIBITION_RE.search(sent):
+                    violations.append(
+                        f"{path.name}:{p_start}: Forbidden autonomous-discovery claim (B3): "
+                        f"g029_i3 has parent_id=null in data/ledger.jsonl:113 (expert-written, verified by EXAFORGE).\n"
+                        f"    > {sent[:180]}"
+                    )
+
+        # B4: Strict PPL superiority guard (no loose negation window!)
+        if PPL_TOPIC_RE.search(para) and PPL_COMPARE_TARGET_RE.search(para) and PPL_COMPARATIVE_RE.search(para):
+            has_noise_caveat = bool(re.search(r"\b(?:noise|ruido)\b", para_lower))
+            has_affirmative_superiority = bool(PPL_AFFIRMATIVE_SUPERIORITY_RE.search(para))
+            # Check if affirmative superiority is NOT explicitly negated right in front (e.g. "NOT superior quality")
+            if has_affirmative_superiority:
+                m_aff = PPL_AFFIRMATIVE_SUPERIORITY_RE.search(para)
+                assert m_aff is not None
+                before = para[max(0, m_aff.start() - 10) : m_aff.start()].lower()
+                if not re.search(r"\b(?:not|no)\s+$", before):
+                    violations.append(
+                        f"{path.name}:{p_start}: Misleading PPL quality superiority claim (B4): "
+                        f"INT4 PPL < FP16 on ~150 tokens is small-sample noise, NOT quality superiority.\n"
+                        f"    > {para[:180]}"
+                    )
+            elif not has_noise_caveat:
+                # Allow honest reporting of higher/worse INT4 PPL (e.g. "bnb NF4 had lower PPL" is OK only if noise/directional caveat is present; flag missing noise caveat when comparing vs FP16)
+                if "fp16" in para_lower and not re.search(r"(?:comparable|worse|higher\s+ppl|Δppl|\+6\.28)", para_lower):
+                    violations.append(
+                        f"{path.name}:{p_start}: PPL comparison vs FP16 without explicit small-sample noise caveat (B4).\n"
+                        f"    > {para[:180]}"
                     )
 
     # Helper checks for proximity-triggered disclosures (A2)
@@ -610,7 +781,7 @@ def audit_markdown_file(path: Path, gt: dict[str, dict[str, Any]]) -> tuple[list
         u == "%" and abs(v - target) <= tol for v, u, _ in observed_metrics
     )
 
-    # 3. Proximity & keyword-triggered mandatory honest disclosures (A2, A3)
+    # 3. Proximity & keyword-triggered mandatory honest disclosures (A2, B5 — evaluated on stripped visible text only!)
     cites_a100_7b_in_para = any(
         ("qwen2.5-7b" in p.lower() or "qwen25_7b" in p.lower())
         and "a100" in p.lower()
@@ -622,7 +793,7 @@ def audit_markdown_file(path: Path, gt: dict[str, dict[str, Any]]) -> tuple[list
             or "26.749" in p
             or "5,470" in p
         )
-        for _, p in paragraphs
+        for _, _, p in paragraphs
     )
     cites_a100_7b = (
         "hf_real_llm_qwen25_7b_m1" in text_lower
@@ -643,20 +814,22 @@ def audit_markdown_file(path: Path, gt: dict[str, dict[str, Any]]) -> tuple[list
             violations.append(
                 f"{path.name}: Cites Qwen2.5-7B without disclosing logit cosine vs FP16 (0.9411 vs torchao 0.9395/0.940)."
             )
-        # Tight non-negated lm_head asymmetry check (defeats "lm_head was kept identical. Asymmetric quantization is not used.")
         has_valid_lm_head_asymmetry = any(
             re.search(
                 r"(?:lm_head[^.;]{0,60}(?:asymmetr|asimetr|unquantiz)|(?:asymmetr\w*|asimetr\w*)[^.;]{0,40}lm_head|torchao[^.;]{0,40}(?:quantiz\w*|cuantiz\w*)[^.;]{0,25}lm_head)",
                 p.lower(),
             )
-            and not re.search(r"lm_head\s+was\s+kept\s+identical", p.lower())
-            for _, p in paragraphs
+            and not re.search(
+                r"(?:asymmetr\w*[^.;]{0,35}(?:false|rumou?r|myth|identical)|lm_head[^.;]{0,35}identical)",
+                p.lower(),
+            )
+            for _, _, p in paragraphs
         )
         if not has_valid_lm_head_asymmetry:
             violations.append(
                 f"{path.name}: Cites historical A100-40GB Qwen2.5-7B (commit 69ae2e3) without disclosing lm_head asymmetry (torchao quantized lm_head while EXAFORGE kept it unquantized)."
             )
-        if not re.search(r"(?:noise|ruido)", text_lower) or "150" not in text_clean:
+        if not re.search(r"\b(?:noise|ruido)\b", text_lower) or "150" not in text_clean:
             violations.append(
                 f"{path.name}: Cites historical A100-40GB Qwen2.5-7B PPL without disclosing that INT4 < FP16 on ~150 tokens is small-sample noise."
             )
@@ -669,7 +842,6 @@ def audit_markdown_file(path: Path, gt: dict[str, dict[str, Any]]) -> tuple[list
             )
 
     if "g029_i3" in text_clean:
-        # Require provenance disclosure directly referencing g029_i3 or within ±12 lines of a g029_i3 mention
         g29_lines = [i for i, ln in enumerate(lines, start=1) if "g029_i3" in ln]
         prov_re = re.compile(
             r"(?:parent_id\s*[:=]\s*null|expert[- ]written|hand[- ]engineered|escrito\s+por\s+expertos|sin\s+linaje\s+aut[oó]nomo|no\s+autonomous\s+lineage)",
@@ -678,12 +850,12 @@ def audit_markdown_file(path: Path, gt: dict[str, dict[str, Any]]) -> tuple[list
         has_local_prov = False
         for gl in g29_lines:
             win = "\n".join(lines[max(0, gl - 13) : min(len(lines), gl + 12)])
-            if prov_re.search(win):
+            if prov_re.search(win) and not re.search(r"(?:not|no)\s+(?:expert[- ]written|hand[- ]engineered|escrito\s+por\s+expertos)", win, re.I):
                 has_local_prov = True
                 break
         if not has_local_prov:
             violations.append(
-                f"{path.name}: Cites `g029_i3` without disclosing provenance nearby (`parent_id=null` in `data/ledger.jsonl:113`, expert-written / verified by EXAFORGE, NOT autonomously discovered)."
+                f"{path.name}: Cites `g029_i3` without disclosing provenance nearby (`parent_id=null` in `data/ledger.jsonl:113`, expert-written / verified by EXAFORGE)."
             )
 
     cites_p02_sym = (
@@ -692,9 +864,12 @@ def audit_markdown_file(path: Path, gt: dict[str, dict[str, Any]]) -> tuple[list
         or has_tok_near(95.18, 1.0)
     )
     if cites_p02_sym:
-        if not re.search(r"(?:find_multiple|k\s*%\s*1024|1024)", text_lower) or "24.4" not in text_clean or (
-            "1.15" not in text_clean and "1.146" not in text_clean
-        ) or "1.05" not in text_clean:
+        if (
+            not re.search(r"(?:find_multiple|k\s*%\s*1024|1024)", text_lower)
+            or "24.4" not in text_clean
+            or ("1.15" not in text_clean and "1.146" not in text_clean)
+            or "1.05" not in text_clean
+        ):
             violations.append(
                 f"{path.name}: Cites P0-2 symmetric RTX 5060 (~114.27 tok/s) without disclosing torchao 0.18 K->1024 padding (+24.4% INT4 bytes, ~1.15x of 1.201x, ~1.05x kernel+fusion)."
             )
@@ -756,7 +931,7 @@ def audit_markdown_file(path: Path, gt: dict[str, dict[str, Any]]) -> tuple[list
         violations.append(f"{path.name}: Document contains 0 numeric metrics to verify.")
 
     # 5. Verify referenced relative project file paths exist on disk
-    for match in re.finditer(r"`((?:data|scripts|exaforge|tests)/[A-Za-z0-9_./-]+\.(?:json|py|sh))`", text):
+    for match in re.finditer(r"`((?:data|scripts|exaforge|tests)/[A-Za-z0-9_./-]+\.(?:json|py|sh))`", raw_text):
         rel = match.group(1)
         if not (ROOT / rel).exists():
             violations.append(f"{path.name}: Referenced file does not exist on disk: `{rel}`")
@@ -776,7 +951,7 @@ def main(argv: list[str]) -> int:
     if argv:
         targets = [Path(arg) if Path(arg).is_absolute() else (ROOT / arg) for arg in argv]
     else:
-        targets = [ROOT / doc for doc in FLAGSHIP_DOCS]
+        targets = discover_root_markdown_docs()
 
     total_violations = 0
     for target in targets:
