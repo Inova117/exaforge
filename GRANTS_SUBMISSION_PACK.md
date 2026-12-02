@@ -1,7 +1,7 @@
 # EXAFORGE — Zero-Smoke Non-Dilutive Grants Submission Pack (3 Grants · Target: Dec 7, 2026)
 
-> **STATUS: DRAFT READY FOR CEO APPROVAL — NOT SUBMITTED (FROZEN PENDING P0-1 + LEGAL/DOMAIN CHECKLIST).**  
-> **Guardrail:** Zero external submissions without explicit OK from Martin.  
+> **STATUS: READY FOR CEO SUBMISSION (GCP START TIER $2,000 + AWS ACTIVATE FOUNDERS $1,000) — NVIDIA INCEPTION QUEUED PENDING S.A.S. INCORPORATION.**  
+> **Live Product Page:** `https://zerionstudio.com/exaforge` (deployed live, 100% audited) · **Contact:** `martin@zerionstudio.com` · **Guardrail:** Zero external submissions without explicit OK from Martin.  
 > **Zero-Smoke Guarantee:** Every numeric metric with units (`tok/s`, `ms`, `MB`, `GB/s`, `%`, `×`) in this document is verified programmatically against audited JSONs under `data/` and `data/a100/` via `python3 -I scripts/audit_docs_vs_json.py` (with zero bypass tags, strict forbidden-claim linting, and mandatory caveat checks). All unverified projections are tagged `[HIPÓTESIS]`.  
 > **Positioning (War-Room 2026-12-02 + CEO OK Decision #1):** **Verified INT4 GPU Inference Runtime (Zero-Repack CUDA PTX + Triton) & Hermetic Anti-Cheat Kernel Verifier**. `g029_i3` is explicitly documented as an **expert-written CUDA PTX kernel verified by EXAFORGE's hermetic harness** (`parent_id=null` in `data/ledger.jsonl:113`, no autonomous lineage); autonomous blind LLM kernel discovery is scoped honestly as an early-stage R&D prototype (`0.8511×` vs `torch.compile`, `1/9` wins on an 8 GB laptop GPU). FP4/NVFP4 and H100/B200 remain strictly roadmap targets (zero H100/B200 runs on disk).
 
@@ -21,11 +21,11 @@
 
 Confirm these items before clicking Submit (Google explicitly requires a corporate domain email; NVIDIA and AWS require a live company website and professional profile):
 
-- [ ] **Legal Entity & Incorporation Date:** Confirm registered company name, jurisdiction, and incorporation date (mandatory for **NVIDIA Inception**; `<10 yrs` for **AWS Activate**; check `<2 yrs` vs `<10 yrs` on **GCP Start** form).
-- [ ] **Live Website & Corporate Domain Email:** Live 1-page site (e.g., `https://exaforge.ai` or owned domain) + corporate email (`martin@<domain>`, explicitly required by Google Cloud Startups and strongly recommended for NVIDIA/AWS).
+- [x] **Live Website & Corporate Domain Email:** Live product monograph deployed at `https://zerionstudio.com/exaforge` + corporate email `martin@zerionstudio.com`.
+- [x] **Repo Visibility Decision:** Keeping `Inova117/exaforge` **private** until Kill Criteria K1–K3 pass on datacenter A100/H100 via `scripts/k1_k3_cloud_suite.sh` (read-only access + raw JSON bundle available upon reviewer request).
+- [ ] **Legal Entity & Incorporation Date:** Current Ecuador RUC `1715063614001` (persona natural / sole proprietor) — usable for **GCP Start Tier** and **AWS Activate Founders** today; incorporate **S.A.S. Ecuador** online at SuperCías ($0 filing fee, only electronic signature needed) before submitting **NVIDIA Inception**.
 - [ ] **GCP Billing Account ID:** Active Google Cloud Billing Account ID with no prior Google Cloud startup credits beyond free trial.
 - [ ] **AWS Account ID (Paid Plan) + GPU Quota Request:** Active AWS account on Paid plan tier + AWS Builder ID; submit an early Service Quota increase for single-GPU `g5`/`g6e` instances (new AWS accounts start at 0 GPU vCPU quota).
-- [ ] **Repo Visibility Decision:** Keep `Inova117/exaforge` **private** until Kill Criteria K1–K3 pass on datacenter A100/H100 via `scripts/k1_k3_cloud_suite.sh` (share audited JSON bundle or private read-only access with grant reviewers upon request).
 
 ---
 
@@ -49,6 +49,8 @@ Confirm these items before clicking Submit (Google explicitly requires a corpora
 **Portal:** `https://www.nvidia.com/en-us/startups/`
 
 - **Company Name:** EXAFORGE
+- **Website:** `https://zerionstudio.com/exaforge`
+- **Founder Email:** `martin@zerionstudio.com`
 - **Stage / Funding:** Bootstrapped / Pre-Seed R&D (Pre-Revenue)
 - **One-Line Pitch (133 chars — max 150):**
   > Verified zero-repack CUDA PTX & Triton INT4 inference runtime and hermetic anti-cheat kernel verifier for open-weight LLMs on NVIDIA.
@@ -77,6 +79,8 @@ Confirm these items before clicking Submit (Google explicitly requires a corpora
 **Selected Tier Today:** **Start Tier ($2,000 USD / 1 year)** *(Web-verified: Scale AI Track up to $350,000 requires verifiable institutional equity funding Pre-Seed–Series A; apply to Start Tier first while bootstrapped, then upgrade to Scale AI Track upon institutional backing or accelerator acceptance).*
 
 - **Company Name:** EXAFORGE
+- **Website:** `https://zerionstudio.com/exaforge`
+- **Corporate Domain Email:** `martin@zerionstudio.com`
 - **Stage:** Bootstrapped MVP, preparing for Pre-Seed/Seed institutional fundraising
 - **Product Summary (Copy-Paste Ready):**
   > EXAFORGE builds a verified, zero-repack quantized INT4 LLM inference runtime (`exaforge.accelerate_hf`) and an isolated anti-cheat GPU kernel verification harness (`exaforge/domains/gpu_kernels/verifier.py`), paired with an early-stage Gemini-powered multi-island kernel autotuner.
@@ -95,6 +99,8 @@ Confirm these items before clicking Submit (Google explicitly requires a corpora
 **Selected Tier:** **AWS Activate Founders ($1,000 starting, expandable up to $5,000)** *(Web-verified: AWS allows later applications when requesting more credits than previously received, so submitting Founders now does not block upgrading to Portfolio once NVIDIA Inception / accelerator Provider Org ID is active).*
 
 - **Company Name:** EXAFORGE
+- **Website:** `https://zerionstudio.com/exaforge`
+- **Founder Email:** `martin@zerionstudio.com`
 - **Industry / Category:** Developer Tools / AI & Machine Learning Infrastructure (GPU Compilers & Inference Runtime)
 - **Stage:** Self-funded / Bootstrapped MVP (Pre-Series B, founded <10 years ago)
 - **Short Product Description (Copy-Paste Ready):**
@@ -116,7 +122,7 @@ Confirm these items before clicking Submit (Google explicitly requires a corpora
 
 ## 6. Kill Criteria & Operational Timeline (Dec 2 → Dec 7)
 
-1. **Dec 2:** Close P0-1 (`6/6` flagship docs PASS in `python3 -I scripts/audit_docs_vs_json.py`), anchor commit, push `t3/exaforge-funding-warroom`, and prepare datacenter cloud run (`scripts/k1_k3_cloud_suite.sh`, CEO-approved).
-2. **Dec 2–4:** Martin confirms Legal Entity + Live Website + Corporate Domain Email (`martin@<domain>`) -> **Submit NVIDIA Inception immediately** (0% equity), followed by **Google for Startups Start Tier ($2,000)** and **AWS Activate Founders ($1,000)** (plus request AWS `g5`/`g6e` GPU vCPU quota).
-3. **Kill Criterion (48h):** If legal entity or live website + corporate domain email remain unresolved after 48h, **STOP grant drafting** and resolve incorporation/domain setup first.
-4. **CI Gate:** Run `python3 -I scripts/audit_docs_vs_json.py` (all 6 flagship docs) before pasting into any portal; any non-zero exit code blocks submission.
+1. **Dec 2 (DONE):** Closed P0-1 & P0-1b (`9/9` root docs PASS in `python3 -I scripts/audit_docs_vs_json.py`, Bar Raiser APPROVE), anchored commit `14183b7`, pushed `t3/exaforge-funding-warroom`, and deployed live product monograph at `https://zerionstudio.com/exaforge`.
+2. **Dec 2–4 (NEXT):** Submit **Google for Startups Start Tier ($2,000)** and **AWS Activate Founders ($1,000)** using `https://zerionstudio.com/exaforge` + `martin@zerionstudio.com` (plus request AWS `g5`/`g6e` GPU vCPU quota). In parallel, execute `bash scripts/k1_k3_cloud_suite.sh` on a single A100-80GB SXM (RunPod/Vast.ai or approved GCP credits) to close P0-3 (K1–K3).
+3. **NVIDIA Inception Gate:** Incorporate **S.A.S. Ecuador** online via SuperCías ($0 filing fee) and submit **NVIDIA Inception** (0% equity) once incorporated.
+4. **CI Gate:** Run `python3 -I scripts/audit_docs_vs_json.py` (all 9 root docs) before pasting into any portal; any non-zero exit code blocks submission.
