@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, fields
 from datetime import datetime, timezone
 from typing import Any
 
@@ -55,6 +55,7 @@ class EvalResult:
     diagnostics: str  # Concrete physics feedback for next evolutionary mutation
     error: str | None = None
     shape_results: list[dict[str, Any]] = field(default_factory=list)
+    compile_mode: str = "unknown"
     evaluated_at: str = field(default_factory=utc_now_iso)
 
     def to_dict(self) -> dict[str, Any]:
@@ -62,7 +63,8 @@ class EvalResult:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "EvalResult":
-        return cls(**data)
+        known = {f.name for f in fields(cls)}
+        return cls(**{k: v for k, v in data.items() if k in known})
 
 
 @dataclass

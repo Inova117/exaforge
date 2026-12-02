@@ -37,23 +37,33 @@ fi
 .venv/bin/pip install --quiet --no-deps torchao bitsandbytes || true
 .venv/bin/pip install --quiet --no-build-isolation --no-deps -e "$REPO_ROOT"
 
-echo "[2/5] Best-effort install of vLLM Marlin kernel (separate check without clobbering cu128 torch)..."
-.venv/bin/pip install --quiet --no-deps vllm || true
+echo "[2/5] Installing vLLM with runtime deps (for official GPTQ-Marlin kernel; never --no-deps)..."
+if ! .venv/bin/python -c "import vllm, requests; from vllm import _custom_ops as ops; assert hasattr(ops, 'gptq_marlin_gemm')" 2>/dev/null; then
+    .venv/bin/pip install --quiet vllm || true
+fi
 
-echo "[3/5] Running 7B/8B/70B Pure-Silicon Showdown (EXAFORGE vs vLLM Marlin / tinygemm / torchao / bnb / cuBLAS)..."
+echo "[3/5] Running 7B/8B/70B Pure-Silicon Showdown (K1+K2: 100 replays x 200 interleaved rounds, cold-L2, IC95)..."
 .venv/bin/python scripts/benchmark_70b_and_marlin.py \
     --force-hardware \
+    --replays-per-event 100 \
+    --samples 200 \
+    --compile-mode max-autotune-no-cudagraphs \
+    --require-marlin \
     --output "data/marlin_70b_showdown_${GPU_SLUG}.json"
 
-echo "[4/5] Running REAL Open-Weight HuggingFace LLM Benchmark (Qwen/Qwen2.5-7B-Instruct, M=1 & M=4)..."
+echo "[4/5] Running REAL Open-Weight HuggingFace LLM Benchmark (K3: Qwen/Qwen2.5-7B-Instruct, 512t prompt, 10 trials, M=1 & M=4)..."
 .venv/bin/python exaforge/demos/hf_real_llm_benchmark.py \
     --model Qwen/Qwen2.5-7B-Instruct \
+    --prompt-tokens 512 \
+    --trials 10 \
     --batch-size 1 \
     --max-new-tokens 128 \
     --output "data/hf_real_llm_qwen25_7b_m1_${GPU_SLUG}.json"
 
 .venv/bin/python exaforge/demos/hf_real_llm_benchmark.py \
     --model Qwen/Qwen2.5-7B-Instruct \
+    --prompt-tokens 512 \
+    --trials 10 \
     --batch-size 4 \
     --max-new-tokens 128 \
     --skip-bnb \

@@ -16,9 +16,20 @@ This runbook produces the **Cross-Silicon Datacenter Proof** (`data/cloud_compar
 
 Authenticate GitHub (since the repo is currently private) or use a read-only personal access token / SSH key:
 
+### Option A — Recommended First: K1–K3 Kill-Criteria Audit Suite (Marlin + Cold-L2 IC95 + Prefill >=512t + `max-autotune`)
 ```bash
 git clone https://github.com/Inova117/exaforge.git
 cd exaforge
+bash scripts/k1_k3_cloud_suite.sh
+```
+Produces:
+- `data/k1_k3_verdict_<gpu_slug>.json` — Consolidated `PASS` / `KILL` / `INVALID_PROTOCOL` verdict for **K1** (real `vllm._custom_ops.gptq_marlin_gemm`, `>=4/7` unrounded wins), **K2** (`100` cold-L2 replays/event × `200` randomized interleaved rounds, paired bootstrap 95% CI vs `torchao_int4_compile` `>=1.03×` & `CI95_low > 1.0`), and **K3** (`Qwen/Qwen2.5-7B-Instruct` fused Triton prefill at `512` prompt tokens, `10` trials, symmetric `lm_head` exclusion, `TTFT <= 1.5× torchao`) + cryptographic `git_commit` / `source_tree_sha256` (including `data/generated/`) + `data/pip_freeze_<gpu_slug>.txt`.
+- `data/marlin_70b_showdown_<gpu_slug>.json` — True Llama-3-8B (`N=14336`) + 7B/70B interleaved cold-L2 statistical showdown (`g29.run_kernel` production dispatch).
+- `data/hf_real_llm_k3_m1_<gpu_slug>.json` & `data/hf_real_llm_k3_m4_<gpu_slug>.json` — Multi-trial 512-token real LLM benchmarks.
+- `data/verified_report_max_autotune_<gpu_slug>.json` — 15-operator audit under `torch.compile(mode="max-autotune-best")` (`min` of `max-autotune` and `max-autotune-no-cudagraphs` per shape).
+
+### Option B — Full Legacy Cloud Comparison Suite
+```bash
 bash scripts/cloud_run.sh
 ```
 

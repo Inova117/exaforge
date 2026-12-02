@@ -37,13 +37,14 @@ import triton
 
 from exaforge.core.evolution import export_dashboard
 from exaforge.core.ledger import DiscoveryLedger
+from exaforge.core.provenance import collect_provenance
 from exaforge.core.types import HardwareProfile
 from exaforge.domains.gpu_kernels.benchmarks import (
     CORE_TASK_IDS,
     KERNELBENCH_TASK_IDS,
     TASKS,
 )
-from exaforge.domains.gpu_kernels.verifier import GPUKernelEvaluator
+from exaforge.domains.gpu_kernels.verifier import GPUKernelEvaluator, VALID_COMPILE_MODES
 
 # Pinned manifest of the 15 final verified EXAFORGE v1 elite kernels (repo-relative paths).
 ELITE_MANIFEST: dict[str, dict[str, str]] = {
@@ -128,17 +129,7 @@ ELITE_MANIFEST: dict[str, dict[str, str]] = {
 
 
 def _git_commit() -> str:
-    try:
-        res = subprocess.run(
-            ["git", "rev-parse", "--short", "HEAD"],
-            cwd=str(REPO_ROOT),
-            capture_output=True,
-            text=True,
-            timeout=5,
-        )
-        return res.stdout.strip() if res.returncode == 0 else "unknown"
-    except Exception:
-        return "unknown"
+    return str(collect_provenance(REPO_ROOT)["git_commit"])
 
 
 def _detect_backend(code_text: str) -> str:
@@ -241,6 +232,12 @@ def main() -> int:
     parser.add_argument("--force-hardware", action="store_true", help="Re-profile empirical GPU Roofline")
     parser.add_argument("--from-ledger", action="store_true", help="Pick lowest-latency passing elite from ledger.jsonl")
     parser.add_argument("--no-dashboard", action="store_true", help="Skip re-exporting data/dashboard.html")
+    parser.add_argument(
+        "--compile-mode",
+        choices=list(VALID_COMPILE_MODES),
+        default="max-autotune-best",
+        help="torch.compile mode for baseline comparison (default: max-autotune-best = min of max-autotune & max-autotune-no-cudagraphs)",
+    )
     args = parser.parse_args()
 
     if not torch.cuda.is_available():
@@ -249,7 +246,7 @@ def main() -> int:
 
     data_dir = args.data_dir.resolve()
     data_dir.mkdir(parents=True, exist_ok=True)
-    evaluator = GPUKernelEvaluator(data_dir=data_dir)
+    evaluator = GPUKernelEvaluator(data_dir=data_dir, compile_mode=args.compile_mode)
     hw = _ensure_hardware_profile(evaluator, data_dir, args.force_hardware)
     manifest = _resolve_manifest(args.from_ledger, data_dir)
 
@@ -307,6 +304,8 @@ def main() -> int:
             "code_path": entry["code_path"],
             "code_sha256": code_sha,
             "backend": entry["backend"],
+            "compile_mode_requested": args.compile_mode,
+            "compile_mode_actual": ev.compile_mode,
             "passed": ev.passed,
             "candidate_ms": round(ev.primary_metric, 4),
             "eager_ms": round(ev.baseline_eager_ms, 4),
@@ -381,11 +380,15 @@ def main() -> int:
     ledger = DiscoveryLedger(data_dir)
     primitives = [p.to_dict() for p in ledger.load_primitives()]
 
+    provenance = collect_provenance(REPO_ROOT)
+    compile_modes_observed = sorted({str(r.get("compile_mode_actual", "unknown")) for r in results})
+
     report = {
-        "schema_version": "exaforge_verified_report_v1",
+        "schema_version": "exaforge_verified_report_v2",
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "elapsed_seconds": elapsed_s,
-        "git_commit": _git_commit(),
+        "git_commit": provenance["git_commit"],
+        "provenance": provenance,
         "environment": {
             "os": platform.platform(),
             "python": platform.python_version(),
@@ -397,6 +400,8 @@ def main() -> int:
             "isolated_subprocess": True,
             "reference_precision": "exact_fp32_tf32_off",
             "baseline_speed_tf32": True,
+            "torch_compile_mode_requested": args.compile_mode,
+            "torch_compile_modes_observed": compile_modes_observed,
             "l2_flush_mb": 64,
             "ood_tests_per_task": 18,
         },

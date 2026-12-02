@@ -3,7 +3,9 @@
 Every candidate kernel runs in an isolated child process with:
   - Strict timeout (CUDA illegal memory access or hang cannot crash the engine)
   - TF32 Tensor Cores enabled for fair baselines
-  - Comparison against BOTH PyTorch Eager AND torch.compile(mode="max-autotune")
+  - Comparison against BOTH PyTorch Eager AND strongest torch.compile baseline
+    (default `max-autotune-best`: times both `max-autotune` and `max-autotune-no-cudagraphs`
+    per shape and uses `min(...)` so CUDAGraph input-copy overhead can never weaken the baseline)
   - Multi-distribution numerical stress tests (normal, uniform_shifted, extreme)
   - Hidden dynamic / prime / non-power-of-2 shapes (anti-hardcoding)
   - Explicit 64MB GPU L2 cache flush before EVERY CUDA-Event timed iteration
@@ -14,6 +16,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import random
 import statistics
 import subprocess
 import sys
@@ -24,6 +27,100 @@ from exaforge.core.evaluator import DomainEvaluator
 from exaforge.core.types import EvalResult, HardwareProfile
 from exaforge.domains.gpu_kernels.benchmarks import TASKS, KernelTaskSpec
 from exaforge.domains.gpu_kernels.hardware import measure_hardware_profile
+
+VALID_COMPILE_MODES = ("max-autotune-best", "max-autotune", "max-autotune-no-cudagraphs", "default")
+
+
+def _mark_cudagraph_step() -> None:
+    import torch
+
+    compiler_mod = getattr(torch, "compiler", None)
+    if compiler_mod is not None and hasattr(compiler_mod, "cudagraph_mark_step_begin"):
+        compiler_mod.cudagraph_mark_step_begin()
+
+
+def _bootstrap_median_ci95(
+    samples: list[float], n_boot: int = 1000, seed: int = 2026
+) -> tuple[float, float]:
+    if not samples:
+        return 0.0, 0.0
+    if len(samples) == 1:
+        v = round(samples[0], 5)
+        return v, v
+    rng = random.Random(seed)
+    n = len(samples)
+    meds = sorted(statistics.median(rng.choices(samples, k=n)) for _ in range(n_boot))
+    lo = meds[int(0.025 * (n_boot - 1))]
+    hi = meds[int(0.975 * (n_boot - 1))]
+    return round(lo, 5), round(hi, 5)
+
+
+def _compile_fallback_chain(requested_mode: str) -> tuple[str, ...]:
+    if requested_mode == "max-autotune-best":
+        return ("max-autotune", "max-autotune-no-cudagraphs", "default")
+    if requested_mode == "max-autotune":
+        return ("max-autotune", "max-autotune-no-cudagraphs", "default")
+    if requested_mode == "max-autotune-no-cudagraphs":
+        return ("max-autotune-no-cudagraphs", "default")
+    if requested_mode == "default":
+        return ("default",)
+    raise ValueError(f"Unsupported compile_mode={requested_mode!r}; expected one of {VALID_COMPILE_MODES}")
+
+
+def _compile_reference_candidates(
+    reference_fn: Any,
+    probe_inputs: tuple[Any, ...],
+    requested_mode: str = "max-autotune-best",
+) -> tuple[dict[str, Any], bool, str, dict[str, str]]:
+    """Compile reference baseline(s) with explicit mode provenance (never silent downgrade).
+
+    For `max-autotune-best`, compiles BOTH `max-autotune` and `max-autotune-no-cudagraphs` so
+    per-shape timing always takes `min(...)` — eliminating CUDAGraph input-copy penalties on
+    large memory-bound inputs while keeping CUDAGraph wins on small launch-bound shapes.
+    """
+    import torch
+
+    errors: dict[str, str] = {}
+    compiled_map: dict[str, Any] = {}
+
+    if requested_mode == "max-autotune-best":
+        for mode in ("max-autotune", "max-autotune-no-cudagraphs"):
+            try:
+                compiled = torch.compile(reference_fn, mode=mode)
+                _mark_cudagraph_step()
+                _ = compiled(*probe_inputs)
+                torch.cuda.synchronize()
+                compiled_map[mode] = compiled
+            except Exception as exc:
+                errors[mode] = f"{type(exc).__name__}: {exc}"
+        if compiled_map:
+            actual = (
+                "max-autotune-best"
+                if len(compiled_map) == 2
+                else next(iter(compiled_map.keys()))
+            )
+            return compiled_map, True, actual, errors
+        # Last-resort fallback to default if both max-autotune variants failed
+        try:
+            compiled = torch.compile(reference_fn, mode="default")
+            _mark_cudagraph_step()
+            _ = compiled(*probe_inputs)
+            torch.cuda.synchronize()
+            return {"default": compiled}, True, "default", errors
+        except Exception as exc:
+            errors["default"] = f"{type(exc).__name__}: {exc}"
+            return {}, False, "eager_fallback", errors
+
+    for mode in _compile_fallback_chain(requested_mode):
+        try:
+            compiled = torch.compile(reference_fn, mode=mode)
+            _mark_cudagraph_step()
+            _ = compiled(*probe_inputs)
+            torch.cuda.synchronize()
+            return {mode: compiled}, True, mode, errors
+        except Exception as exc:
+            errors[mode] = f"{type(exc).__name__}: {exc}"
+    return {}, False, "eager_fallback", errors
 
 
 def _load_candidate_fn(candidate_path: Path):
@@ -82,10 +179,11 @@ def _check_outputs(task_id: str, out: Any, ref: Any, atol: float, rtol: float) -
     return ok, max_abs, max_rel, msg
 
 
-def _time_fn_l2_flush(fn, inputs, l2_flush_buf, warmup: int = 8, iters: int = 30) -> dict[str, float]:
+def _time_fn_l2_flush(fn, inputs, l2_flush_buf, warmup: int = 8, iters: int = 30) -> dict[str, Any]:
     import torch
 
     for _ in range(warmup):
+        _mark_cudagraph_step()
         _ = fn(*inputs)
     torch.cuda.synchronize()
 
@@ -93,6 +191,7 @@ def _time_fn_l2_flush(fn, inputs, l2_flush_buf, warmup: int = 8, iters: int = 30
     for _ in range(iters):
         # Explicitly evict L2 cache before every timed run
         l2_flush_buf.zero_()
+        _mark_cudagraph_step()
         start = torch.cuda.Event(enable_timing=True)
         end = torch.cuda.Event(enable_timing=True)
         start.record()
@@ -104,10 +203,13 @@ def _time_fn_l2_flush(fn, inputs, l2_flush_buf, warmup: int = 8, iters: int = 30
     times_ms.sort()
     p10 = times_ms[max(0, int(0.10 * len(times_ms)))]
     p90 = times_ms[min(len(times_ms) - 1, int(0.90 * len(times_ms)))]
+    ci_lo, ci_hi = _bootstrap_median_ci95(times_ms)
     return {
         "median_ms": round(statistics.median(times_ms), 4),
         "p10_ms": round(p10, 4),
         "p90_ms": round(p90, 4),
+        "ci95_low_ms": ci_lo,
+        "ci95_high_ms": ci_hi,
     }
 
 
@@ -161,7 +263,13 @@ def _classify_and_diagnose(
     return round(eff_bw, 2), round(eff_tflops, 4), round(roofline_pct, 2), bottleneck, diag
 
 
-def _run_worker(task_id: str, candidate_path: str | None, candidate_id: str, hw_path: str) -> dict[str, Any]:
+def _run_worker(
+    task_id: str,
+    candidate_path: str | None,
+    candidate_id: str,
+    hw_path: str,
+    compile_mode: str = "max-autotune-best",
+) -> dict[str, Any]:
     """Executed inside an isolated subprocess."""
     import torch
 
@@ -175,19 +283,14 @@ def _run_worker(task_id: str, candidate_path: str | None, candidate_id: str, hw_
     if candidate_path is not None:
         cand_fn = _load_candidate_fn(Path(candidate_path))
 
-    # 64 MB L2 cache flush buffer (exceeds RTX 5060 L2 cache)
+    # 64 MB L2 cache flush buffer (exceeds RTX 5060 / A100 / H100 L2 caches)
     l2_buf = torch.empty((16 * 1024 * 1024,), dtype=torch.int32, device="cuda")
 
-    # Prepare compiled baseline (best-effort; falls back cleanly to eager if inductor unavailable)
-    compile_available = True
-    try:
-        compiled_ref = torch.compile(task.reference_fn, mode="default")
-        probe_in = task.make_inputs(task.benchmark_shapes[0], "normal", 100)
-        _ = compiled_ref(*probe_in)
-        torch.cuda.synchronize()
-    except Exception:
-        compile_available = False
-        compiled_ref = task.reference_fn
+    # Prepare compiled baseline(s) with explicit requested & actual mode provenance
+    probe_in = task.make_inputs(task.benchmark_shapes[0], "normal", 100)
+    compiled_refs, compile_available, compile_mode_actual, compile_fallback_errors = (
+        _compile_reference_candidates(task.reference_fn, probe_in, requested_mode=compile_mode)
+    )
 
     max_abs_overall = 0.0
     max_rel_overall = 0.0
@@ -230,6 +333,7 @@ def _run_worker(task_id: str, candidate_path: str | None, candidate_id: str, hw_
                             bottleneck="failed",
                             diagnostics=f"Correctness failed on shape={shape}, dist={dist}: {msg}",
                             error=f"Correctness failed on shape={shape}, dist={dist}: {msg}",
+                            compile_mode=compile_mode_actual,
                         ).to_dict()
         finally:
             torch.backends.cuda.matmul.allow_tf32 = True
@@ -249,11 +353,23 @@ def _run_worker(task_id: str, candidate_path: str | None, candidate_id: str, hw_
     for s_idx, shape in enumerate(task.benchmark_shapes):
         inputs = task.make_inputs(shape, "normal", seed=2000 + s_idx)
         t_eager = _time_fn_l2_flush(task.reference_fn, inputs, l2_buf)
-        t_compile = (
-            _time_fn_l2_flush(compiled_ref, inputs, l2_buf)
-            if compile_available
-            else t_eager
-        )
+
+        compile_candidates_ms: dict[str, float] = {}
+        compile_mode_winner = "eager_fallback"
+        if compile_available and compiled_refs:
+            best_t_compile: dict[str, Any] | None = None
+            for cmode, cfn in compiled_refs.items():
+                try:
+                    t_cm = _time_fn_l2_flush(cfn, inputs, l2_buf)
+                    compile_candidates_ms[cmode] = t_cm["median_ms"]
+                    if best_t_compile is None or t_cm["median_ms"] < best_t_compile["median_ms"]:
+                        best_t_compile = t_cm
+                        compile_mode_winner = cmode
+                except Exception as exc:
+                    compile_fallback_errors[f"{cmode}@shape{s_idx}"] = f"{type(exc).__name__}: {exc}"
+            t_compile = best_t_compile if best_t_compile is not None else t_eager
+        else:
+            t_compile = t_eager
 
         if cand_fn is not None:
             t_cand = _time_fn_l2_flush(cand_fn, inputs, l2_buf)
@@ -280,8 +396,15 @@ def _run_worker(task_id: str, candidate_path: str | None, candidate_id: str, hw_
                 "shape": shape,
                 "eager_ms": t_eager["median_ms"],
                 "compile_ms": t_compile["median_ms"],
+                "compile_ci95_ms": [t_compile["ci95_low_ms"], t_compile["ci95_high_ms"]],
                 "compile_available": compile_available,
+                "compile_mode_requested": compile_mode,
+                "compile_mode_actual": compile_mode_actual,
+                "compile_mode_winner": compile_mode_winner,
+                "compile_candidates_ms": compile_candidates_ms,
+                "compile_fallback_errors": compile_fallback_errors,
                 "candidate_ms": target_ms,
+                "candidate_ci95_ms": [t_cand["ci95_low_ms"], t_cand["ci95_high_ms"]],
                 "speedup_vs_eager": sp_eager,
                 "speedup_vs_compile": sp_compile,
                 "effective_bw_gb_s": bw,
@@ -333,6 +456,7 @@ def _run_worker(task_id: str, candidate_path: str | None, candidate_id: str, hw_
         diagnostics=last_diag,
         error=None,
         shape_results=shape_results,
+        compile_mode=compile_mode_actual,
     ).to_dict()
 
 
@@ -341,9 +465,17 @@ class GPUKernelEvaluator(DomainEvaluator):
 
     domain_name = "gpu_kernels"
 
-    def __init__(self, data_dir: Path, timeout_s: int = 180) -> None:
+    def __init__(
+        self,
+        data_dir: Path,
+        timeout_s: int = 300,
+        compile_mode: str = "max-autotune-best",
+    ) -> None:
+        if compile_mode not in VALID_COMPILE_MODES:
+            raise ValueError(f"Unsupported compile_mode={compile_mode!r}; expected one of {VALID_COMPILE_MODES}")
         self.data_dir = data_dir
         self.timeout_s = timeout_s
+        self.compile_mode = compile_mode
         self.hw_path = data_dir / "hardware_profile.json"
 
     def list_tasks(self) -> list[str]:
@@ -377,6 +509,8 @@ class GPUKernelEvaluator(DomainEvaluator):
             candidate_id,
             "--hw-path",
             str(self.hw_path),
+            "--compile-mode",
+            self.compile_mode,
         ]
         if candidate_path is not None:
             cmd.extend(["--candidate-path", str(candidate_path)])
@@ -409,6 +543,7 @@ class GPUKernelEvaluator(DomainEvaluator):
                 bottleneck="failed",
                 diagnostics=f"Timeout after {self.timeout_s}s (possible infinite loop or slow compilation).",
                 error=f"TimeoutExpired({self.timeout_s}s)",
+                compile_mode="not_run",
             )
 
         # Parse JSON result marker from stdout
@@ -438,6 +573,7 @@ class GPUKernelEvaluator(DomainEvaluator):
             bottleneck="failed",
             diagnostics=f"Subprocess crashed (exit={proc.returncode}): {err_tail}",
             error=f"SubprocessCrash(exit={proc.returncode}): {err_tail}",
+            compile_mode="not_run",
         )
 
 
@@ -449,7 +585,14 @@ if __name__ == "__main__":
     parser.add_argument("--candidate-path", default=None)
     parser.add_argument("--candidate-id", required=True)
     parser.add_argument("--hw-path", required=True)
+    parser.add_argument("--compile-mode", choices=list(VALID_COMPILE_MODES), default="max-autotune-best")
     args = parser.parse_args()
 
-    res = _run_worker(args.task, args.candidate_path, args.candidate_id, args.hw_path)
+    res = _run_worker(
+        args.task,
+        args.candidate_path,
+        args.candidate_id,
+        args.hw_path,
+        compile_mode=args.compile_mode,
+    )
     print("__EXAFORGE_RESULT_JSON__:" + json.dumps(res, ensure_ascii=False))

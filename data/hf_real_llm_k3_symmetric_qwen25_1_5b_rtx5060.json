@@ -1,0 +1,420 @@
+{
+  "schema_version": "exaforge_hf_real_llm_v2",
+  "generated_at_utc": "2026-12-02T15:12:30.315097+00:00",
+  "git_commit": "69ae2e3",
+  "provenance": {
+    "git_commit": "69ae2e3",
+    "git_commit_full": "69ae2e3007a41420e4a3d235db18935b04fb28c7",
+    "git_branch": "t3/exaforge-funding-warroom",
+    "git_dirty": true,
+    "git_source": "git",
+    "source_tree_sha256": "ea611f3b9c45726aab253b3b4709e346dcef5491387942b522d90092c351b8dc"
+  },
+  "model_id": "Qwen/Qwen2.5-1.5B-Instruct",
+  "gpu_name": "NVIDIA GeForce RTX 5060 Laptop GPU",
+  "compute_capability": "12.0",
+  "prompt_tokens": 512,
+  "batch_size": 1,
+  "max_new_tokens": 128,
+  "trials": 10,
+  "group_size": 128,
+  "fused_triton_prefill_active": true,
+  "exaforge_cg_speedups": {
+    "vs_hf_fp16_eager": 2.152,
+    "vs_hf_fp16_cudagraph": 2.111,
+    "vs_bnb_nf4_eager": 2.164,
+    "vs_bnb_nf4_cudagraph": 1.361,
+    "vs_torchao_int4_eager": 2.069,
+    "vs_torchao_int4_cudagraph": 1.201
+  },
+  "kill_criteria_eval": {
+    "K3_prefill": {
+      "status": "PASS",
+      "rule": "prompt_tokens >= 512 AND exaforge_cg_ttft_ms <= 1.50x torchao_cg_ttft_ms",
+      "prompt_tokens": 512,
+      "exaforge_cg_ttft_ms": 101.87,
+      "torchao_cg_ttft_ms": 321.88,
+      "fp16_cg_ttft_ms": 95.17,
+      "max_allowed_ttft_ms": 482.82,
+      "ratio_vs_torchao": 0.3165,
+      "ratio_vs_fp16": 1.0704
+    }
+  },
+  "backends": {
+    "hf_fp16": {
+      "vram_mb": 2953.4,
+      "compute_dtype": "float16",
+      "perplexity": 39.0585,
+      "logit_cosine_vs_fp16": 1.0,
+      "eager": {
+        "prompt_tokens": 512,
+        "generated_tokens": 128,
+        "ttft_ms": 94.66,
+        "decode_total_ms": 2391.25,
+        "tpot_ms": 18.828,
+        "decode_tok_per_sec": 53.11,
+        "cudagraph_active": false,
+        "cudagraph_error": null,
+        "trials": 10,
+        "ttft_ci95_low_ms": 92.81,
+        "ttft_ci95_high_ms": 95.16,
+        "ttft_trials_ms": [
+          81.38,
+          98.97,
+          92.99,
+          94.28,
+          92.62,
+          94.48,
+          94.85,
+          95.13,
+          95.36,
+          95.16
+        ],
+        "decode_tok_per_sec_ci95": [
+          53.01,
+          53.22
+        ],
+        "decode_tok_per_sec_trials": [
+          51.21,
+          53.5,
+          52.95,
+          53.32,
+          53.06,
+          53.12,
+          53.11,
+          53.14,
+          53.01,
+          53.12
+        ]
+      },
+      "cudagraph": {
+        "prompt_tokens": 512,
+        "generated_tokens": 128,
+        "ttft_ms": 95.17,
+        "decode_total_ms": 2346.68,
+        "tpot_ms": 18.478,
+        "decode_tok_per_sec": 54.12,
+        "cudagraph_active": true,
+        "cudagraph_error": null,
+        "trials": 10,
+        "ttft_ci95_low_ms": 94.38,
+        "ttft_ci95_high_ms": 95.58,
+        "ttft_trials_ms": [
+          97.73,
+          95.06,
+          95.73,
+          95.42,
+          94.3,
+          93.11,
+          94.38,
+          94.52,
+          95.28,
+          95.37
+        ],
+        "decode_tok_per_sec_ci95": [
+          54.0,
+          54.16
+        ],
+        "decode_tok_per_sec_trials": [
+          53.98,
+          54.28,
+          54.0,
+          54.17,
+          54.15,
+          54.1,
+          54.14,
+          53.99,
+          54.15,
+          54.09
+        ]
+      },
+      "sample_output": " \n- **Efficient Memory Access**: INT4 quantization reduces memory bandwidth usage, allowing for higher occupancy and reduced latency.\n- **Reduced Memory Traffic**: By minimizing memory traffic, INT4 quantization reduces the number of memory accesses, leading to faster data transfer and reduced latency.\n- **Register-Lev"
+    },
+    "exaforge_int4": {
+      "vram_mb": 1171.7,
+      "compute_dtype": "float16",
+      "lm_head_excluded": true,
+      "fused_triton_prefill_active": true,
+      "acceleration_report": {
+        "replaced_layers": 196,
+        "replaced_rmsnorms": 57,
+        "skipped_layers": 1,
+        "original_weight_mb": 2499.0,
+        "quantized_weight_mb": 663.8,
+        "compression_ratio": 3.76,
+        "group_size": 128,
+        "skipped_names": [
+          "lm_head"
+        ]
+      },
+      "perplexity": 45.338,
+      "ppl_delta_vs_fp16": 6.2795,
+      "logit_cosine_vs_fp16": 0.975376,
+      "last_token_top1_match_fp16": true,
+      "cudagraph_exact_token_match": true,
+      "eager": {
+        "prompt_tokens": 512,
+        "generated_tokens": 128,
+        "ttft_ms": 97.84,
+        "decode_total_ms": 1714.62,
+        "tpot_ms": 13.501,
+        "decode_tok_per_sec": 74.06,
+        "cudagraph_active": false,
+        "cudagraph_error": null,
+        "trials": 10,
+        "ttft_ci95_low_ms": 96.09,
+        "ttft_ci95_high_ms": 103.48,
+        "ttft_trials_ms": [
+          85.37,
+          108.04,
+          115.12,
+          101.13,
+          97.12,
+          94.91,
+          98.92,
+          98.41,
+          96.15,
+          97.28
+        ],
+        "decode_tok_per_sec_ci95": [
+          73.87,
+          74.34
+        ],
+        "decode_tok_per_sec_trials": [
+          74.48,
+          73.87,
+          74.61,
+          74.14,
+          74.28,
+          73.85,
+          73.09,
+          73.99,
+          74.21,
+          73.96
+        ]
+      },
+      "cudagraph": {
+        "prompt_tokens": 512,
+        "generated_tokens": 128,
+        "ttft_ms": 101.87,
+        "decode_total_ms": 1111.39,
+        "tpot_ms": 8.751,
+        "decode_tok_per_sec": 114.27,
+        "cudagraph_active": true,
+        "cudagraph_error": null,
+        "trials": 10,
+        "ttft_ci95_low_ms": 100.15,
+        "ttft_ci95_high_ms": 103.42,
+        "ttft_trials_ms": [
+          102.7,
+          104.19,
+          103.42,
+          99.23,
+          100.05,
+          100.7,
+          101.07,
+          102.67,
+          103.64,
+          100.15
+        ],
+        "decode_tok_per_sec_ci95": [
+          114.13,
+          114.44
+        ],
+        "decode_tok_per_sec_trials": [
+          114.41,
+          114.44,
+          114.47,
+          114.26,
+          114.21,
+          113.91,
+          114.28,
+          114.5,
+          114.23,
+          114.03
+        ]
+      },
+      "sample_output": " \n- **Memory Bandwidth Utilization**: Weight-only INT4 quantization reduces memory bandwidth usage by eliminating FP32 weights and FP16 activations, thereby freeing up more memory for the model's parameters.\n- **Register Pressure Management**: By packing weights into a single register, it minimizes register pressure, a"
+    },
+    "hf_bitsandbytes_nf4": {
+      "available": true,
+      "vram_mb": 1137.6,
+      "perplexity": 43.8719,
+      "ppl_delta_vs_fp16": 4.8134,
+      "logit_cosine_vs_fp16": 0.988587,
+      "eager": {
+        "prompt_tokens": 512,
+        "generated_tokens": 128,
+        "ttft_ms": 120.99,
+        "decode_total_ms": 2404.89,
+        "tpot_ms": 18.936,
+        "decode_tok_per_sec": 52.81,
+        "cudagraph_active": false,
+        "cudagraph_error": null,
+        "trials": 10,
+        "ttft_ci95_low_ms": 116.67,
+        "ttft_ci95_high_ms": 123.52,
+        "ttft_trials_ms": [
+          93.38,
+          125.91,
+          117.15,
+          122.81,
+          116.99,
+          121.13,
+          123.25,
+          116.2,
+          127.5,
+          120.85
+        ],
+        "decode_tok_per_sec_ci95": [
+          52.4,
+          53.0
+        ],
+        "decode_tok_per_sec_trials": [
+          52.62,
+          53.15,
+          53.17,
+          52.85,
+          52.85,
+          52.25,
+          52.77,
+          52.88,
+          52.02,
+          52.4
+        ]
+      },
+      "cudagraph": {
+        "prompt_tokens": 512,
+        "generated_tokens": 128,
+        "ttft_ms": 118.82,
+        "decode_total_ms": 1512.37,
+        "tpot_ms": 11.909,
+        "decode_tok_per_sec": 83.97,
+        "cudagraph_active": true,
+        "cudagraph_error": null,
+        "trials": 10,
+        "ttft_ci95_low_ms": 116.48,
+        "ttft_ci95_high_ms": 121.24,
+        "ttft_trials_ms": [
+          122.19,
+          115.61,
+          121.38,
+          119.56,
+          116.26,
+          120.2,
+          118.08,
+          121.24,
+          116.9,
+          116.48
+        ],
+        "decode_tok_per_sec_ci95": [
+          83.92,
+          84.04
+        ],
+        "decode_tok_per_sec_trials": [
+          83.89,
+          84.04,
+          84.02,
+          83.99,
+          84.04,
+          83.96,
+          83.94,
+          84.07,
+          83.96,
+          83.79
+        ]
+      }
+    },
+    "hf_torchao_int4": {
+      "available": true,
+      "vram_mb": 1340.0,
+      "compute_dtype": "bfloat16",
+      "lm_head_excluded": true,
+      "perplexity": 46.0435,
+      "ppl_delta_vs_fp16": 6.985,
+      "logit_cosine_vs_fp16": 0.978177,
+      "eager": {
+        "prompt_tokens": 512,
+        "generated_tokens": 128,
+        "ttft_ms": 319.21,
+        "decode_total_ms": 2299.3,
+        "tpot_ms": 18.105,
+        "decode_tok_per_sec": 55.23,
+        "cudagraph_active": false,
+        "cudagraph_error": null,
+        "trials": 10,
+        "ttft_ci95_low_ms": 316.15,
+        "ttft_ci95_high_ms": 321.72,
+        "ttft_trials_ms": [
+          306.32,
+          335.09,
+          314.44,
+          321.2,
+          321.72,
+          318.97,
+          319.44,
+          317.87,
+          317.74,
+          322.23
+        ],
+        "decode_tok_per_sec_ci95": [
+          54.88,
+          55.46
+        ],
+        "decode_tok_per_sec_trials": [
+          55.56,
+          55.69,
+          55.18,
+          54.9,
+          54.75,
+          54.72,
+          55.46,
+          55.33,
+          55.01,
+          55.29
+        ]
+      },
+      "cudagraph": {
+        "prompt_tokens": 512,
+        "generated_tokens": 128,
+        "ttft_ms": 321.88,
+        "decode_total_ms": 1334.27,
+        "tpot_ms": 10.506,
+        "decode_tok_per_sec": 95.18,
+        "cudagraph_active": true,
+        "cudagraph_error": null,
+        "trials": 10,
+        "ttft_ci95_low_ms": 320.08,
+        "ttft_ci95_high_ms": 323.76,
+        "ttft_trials_ms": [
+          325.23,
+          323.2,
+          319.65,
+          323.39,
+          320.48,
+          320.51,
+          324.09,
+          319.51,
+          323.76,
+          320.56
+        ],
+        "decode_tok_per_sec_ci95": [
+          95.05,
+          95.35
+        ],
+        "decode_tok_per_sec_trials": [
+          95.42,
+          95.16,
+          94.88,
+          95.4,
+          94.99,
+          95.2,
+          95.1,
+          95.33,
+          95.3,
+          95.08
+        ]
+      }
+    }
+  }
+}
