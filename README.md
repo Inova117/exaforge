@@ -1,94 +1,92 @@
 # EXAFORGE
 
-**Autonomous Physics-Guided GPU Kernel Discovery Engine & Production LLM Runtime (Triton + Native CUDA C++/PTX via NVRTC).**
+**Verified Zero-Repack INT4 GPU Inference Runtime (CUDA PTX + Triton) & Hermetic Anti-Cheat Kernel Verifier.**
 
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 
-EXAFORGE evolves verified **Triton** and **native CUDA C++/PTX (NVRTC — zero system `nvcc` required)** GPU kernels under a strict, anti-cheat hermetic subprocess verifier (exact FP32 oracle with TF32 OFF, fair TF32-ON baselines, 64 MB L2 cache flush before every timed iteration, and 18 out-of-distribution dynamic-shape / extreme-distribution tests per task), and ships them in a 1-line production runtime (`exaforge.accelerate_hf(model)` / `exaforge.accelerate(model)`).
+EXAFORGE ships a 1-line quantized INT4 HuggingFace inference runtime (`exaforge.accelerate_hf(model)` / `exaforge.accelerate(model)` — operating directly on standard row-major `(N, K/2)` weights with zero offline 4D weight repacking) backed by an incorruptible anti-cheat subprocess verifier (`exaforge/domains/gpu_kernels/verifier.py`: exact FP32 oracle with TF32 OFF, fair TF32-ON speed baselines, 64 MB L2 cache flush before every timed iteration, and 18 out-of-distribution dynamic-shape / extreme-distribution checks per task), plus an early-stage multi-island LLM kernel search prototype (`exaforge/core/optimizer.py`).
+
+> **Zero-Smoke Policy:** Every metric below is reproduced verbatim from audited JSON artifacts under [`data/`](data/) and [`data/a100/`](data/a100/) and verified automatically via `python3 -I scripts/audit_docs_vs_json.py`. Provenance, methodological caveats, and losses are disclosed upfront.
 
 ---
 
-## Verified Headline Results (Cross-Silicon: RTX 5060 Blackwell `sm_120` + Datacenter A100-SXM4 80GB & 40GB `sm_80`)
+## Verified Headline Results (RTX 5060 Blackwell `sm_120` + Datacenter A100-SXM4 80GB & 40GB `sm_80`)
 
-*Every metric below is reproduced verbatim from audited JSON artifacts in [`data/`](data/) and [`data/a100/`](data/a100/).*
+### 1. Symmetric `lm_head` + 512-Token Prefill Benchmark (P0-2 · RTX 5060 Blackwell `sm_120`)
+Audited in [`data/hf_real_llm_k3_symmetric_qwen25_1_5b_rtx5060.json`](data/hf_real_llm_k3_symmetric_qwen25_1_5b_rtx5060.json) (`Qwen/Qwen2.5-1.5B-Instruct`, `M=1`, 512-token prompt, 128 generated tokens, 10 trials in 1 process, `lm_head` excluded symmetrically on both EXAFORGE and `torchao`, `StaticCache` CUDA Graphs; recorded with `git_dirty: true` pre-commit and `source_tree_sha256` `ea611f3b...` anchored to commit `14183b7`):
 
-### 1. Real Open-Weight HuggingFace LLM Acceleration (`exaforge.accelerate_hf`)
-Drop-in INT4 quantization + `g029_i3` CUDA PTX LOP3-MMA decode + single-kernel Triton RMSNorm + single-pass fused Triton INT4→FP16 prefill + `StaticCache` CUDA Graph capture (`exaforge/demos/hf_real_llm_benchmark.py`):
+| Backend (`Qwen2.5-1.5B-Instruct`, RTX 5060, `M=1`, 512t) | Compute Dtype | Weight-Only VRAM (`memory_allocated`) | 512t Prefill TTFT (`95%` CI) | Decode Throughput (`95%` CI) | EXAFORGE Decode Speedup |
+| --- | :---: | ---: | ---: | ---: | --- |
+| **EXAFORGE INT4 + CG** (`lm_head` excluded) | `FP16` | **`1,171.7 MB`** (`2.52×` vs FP16) | **`101.87 ms`** `[100.15, 103.42]` | **`114.27 tok/s`** `[114.13, 114.44]` | `cudagraph_exact_token_match: true` |
+| `torchao 0.18 INT4 + CG` (`lm_head` excluded, **without `torch.compile`**) | `BF16` | `1,340.0 MB` (`+168.3 MB`) | `321.88 ms` `[320.08, 323.76]` | `95.18 tok/s` `[95.05, 95.35]` | **`1.201×`** *(see K-padding caveat below)* |
+| `bitsandbytes NF4 + CG` | `FP16` | `1,137.6 MB` | `118.82 ms` `[116.48, 121.24]` | `83.97 tok/s` `[83.92, 84.04]` | **`1.361×`** |
+| `HF FP16 + CG` | `FP16` | `2,953.4 MB` | `95.17 ms` `[94.38, 95.58]` | `54.12 tok/s` `[54.0, 54.16]` | **`2.111×`** (`2.152×` vs FP16 Eager) |
 
-| Real HuggingFace Model & Silicon | Backend | VRAM | Perplexity (↓) | Prefill TTFT | Decode Throughput (`M=1` / `M=4`) | Speedup vs Baseline |
-| --- | --- | ---: | ---: | ---: | ---: | --- |
-| **`Qwen/Qwen2.5-7B-Instruct`**<br>Datacenter `A100-SXM4-40GB` | **EXAFORGE INT4 + CG** | **5,470 MB** *(2.66× smaller)* | **26.75** *(best!)* | *(fused Triton prefill added in v3)* | **`140.8 tok/s`** (`7.10 ms`) / **`536.5 tok/s`** (`M=4`) | **`1.182×`** vs `torchao + CG` · **`1.680×`** vs `bnb NF4 + CG` · **`2.106×`** vs `HF FP16 + CG` · **`5.384×`** vs `HF FP16 Eager` · **`8.431×`** vs `bnb Eager` |
-| *Baselines (`Qwen2.5-7B-Instruct`, A100-40GB)* | `torchao INT4 + CG` | 5,976 MB | 29.47 | 57.3 ms | `119.1 tok/s` (`M=1`) | EXAFORGE is **`1.182×` faster**, **506 MB smaller**, and **2.72 PPL better** |
-| | `bitsandbytes NF4 + CG` | 5,551 MB | 28.68 | 74.1 ms | `83.8 tok/s` (`M=1`) | EXAFORGE is **`1.680×` faster** and **1.93 PPL better** |
-| | `HF FP16 + CG` / Eager | 14,569 MB | 27.39 | 24.4 ms | `66.9` / `26.2 tok/s` (`259.7` / `102.1` `M=4`) | EXAFORGE is **`2.106×` CG / `5.384×` Eager** (`M=1`) & **`2.066×` / `5.256×`** (`M=4`) |
-| **`Qwen/Qwen2.5-1.5B-Instruct`**<br>RTX 5060 Blackwell `sm_120` | **EXAFORGE INT4 + CG** | **1,172 MB** *(2.51× smaller)* | **45.34** | **22.52 ms** *(11.93× fused Triton prefill)* | **`135.2 tok/s`** (`7.39 ms`) | **`1.016×`** vs `torchao + CG` (`22.32 ms` TTFT, `51.58` PPL) · **`1.432×`** vs `bnb NF4 + CG` (`31.63 ms` TTFT) · **`2.368×`** vs `HF FP16 + CG` (`20.35 ms` TTFT) |
+**Mandatory Technical Caveats (Bar Raiser Audit 2026-12-02):**
+1. **`torchao 0.18` K-Padding (`find_multiple(K, 1024)`):** On `Qwen2.5-1.5B` (`K=1536→2048`, `8960→9216`), `torchao` pads weights by **`+24.4%` INT4 bytes** (`~1.146×` / `~1.15×` total byte ratio including tied `445.1 MB` `lm_head`), explaining `~1.15×` of the `1.201×` decode win; residual kernel+fusion advantage is **`~1.05×`** and does not extrapolate to `K % 1024 == 0` models.
+2. **Baseline Scope:** `torchao` ran with CUDA Graph **without `torch.compile`** (`BF16` vs EXAFORGE `FP16`); compiled `torchao` (`max-autotune`) is evaluated separately in K2 (`scripts/k1_k3_cloud_suite.sh`).
+3. **Prefill Interpretation:** `101.87 ms` TTFT is **`+7.0%` (`1.0704×`) slower than FP16 (`95.17 ms`)** (dequantize + cuBLAS parity, NOT accelerated prefill) and **`3.16×`** faster than `torchao` tinygemm prefill (`321.88 ms`, `ratio = 0.3165×`).
+4. **Quality, VRAM & Scope:** Single RTX 5060 Laptop, `M=1`, 1.5B, 10 single-process trials; ~150-token internal PPL (not WikiText-2) is `45.338` (`ΔPPL +6.28` / `+16.1%` vs FP16 `39.0585`; `torchao` `46.0435`; `bnb` `43.8719`, logit cosine `0.9754`); VRAM is post-load weight-only `memory_allocated` (excluding KV cache and activations).
 
-*Exact greedy token parity (`exact=True` between eager & CUDA Graph decode) and coherent generated text logged in [`data/a100/hf_real_llm_qwen25_7b_m1_nvidia_a100_sxm4_40gb.json`](data/a100/hf_real_llm_qwen25_7b_m1_nvidia_a100_sxm4_40gb.json) & [`data/hf_real_llm_qwen_qwen2_5_1_5b_instruct_nvidia_geforce_rtx_5060_laptop_gpu.json`](data/hf_real_llm_qwen_qwen2_5_1_5b_instruct_nvidia_geforce_rtx_5060_laptop_gpu.json).*
+### 2. Historical Datacenter `Qwen/Qwen2.5-7B-Instruct` on `A100-SXM4-40GB` (Commit `69ae2e3` — Pre-Symmetric Filter)
+Audited in [`data/a100/hf_real_llm_qwen25_7b_m1_nvidia_a100_sxm4_40gb.json`](data/a100/hf_real_llm_qwen25_7b_m1_nvidia_a100_sxm4_40gb.json) & [`data/a100/hf_real_llm_qwen25_7b_m4_nvidia_a100_sxm4_40gb.json`](data/a100/hf_real_llm_qwen25_7b_m4_nvidia_a100_sxm4_40gb.json):
 
-### 2. Pure-Silicon Datacenter INT4 Showdown (7B / 8B / 70B — Zero Offline 4D Weight Repacking)
-EXAFORGE's `g029_i3` CUDA PTX kernel (`lop3.b32(0xEA)` + `__byte_perm` commutative-K `mma.sync.m16n8k16`, `64 regs`, `0 B spill`, raw row-major `(N, K/2)` weights) timed inside `CUDAGraph` with 64 MB L2 flushes:
+| Backend (`Qwen/Qwen2.5-7B-Instruct`, A100-40GB, commit `69ae2e3`) | VRAM | ~150t PPL *(noise caveat)* | Logit Cos vs FP16 | Prefill TTFT (`M=1` CG) | Decode (`M=1` / `M=4` CG) | EXAFORGE Decode Ratio |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| **EXAFORGE INT4 + CG** (`lm_head` unquantized) | `5,470.1 MB` (`2.66×` vs FP16) | `26.749` | `0.9411` | **`221.03 ms`** (`M=4`: `238.93 ms`) | **`140.8 tok/s`** (`7.102 ms`) / **`536.51 tok/s`** (`7.456 ms`) | `cudagraph_exact_token_match: true` |
+| `torchao 0.18 INT4 + CG` *(quantized `lm_head`)* | **`5,075.0 MB`** (`-395.1 MB`) | `29.4658` | `0.9395` | `57.23 ms` | `119.1 tok/s` (`M=1`) | `1.182×` *(asymmetric `lm_head`)* |
+| `bitsandbytes NF4 + CG` | `5,338.7 MB` (`-131.4 MB`) | `28.678` | `0.9719` | `70.3 ms` | `83.83 tok/s` (`M=1`) | `1.680×` CG / `8.431×` Eager |
+| `HF FP16 + CG` / Eager | `14,568.6 MB` | `27.3892` | `1.0000` | `37.35 ms` | `66.86` / `26.15 tok/s` (`M=4`: `259.73` / `102.07 tok/s`) | `2.106×` CG / `5.384×` Eager (`M=4`: `2.066×` / `5.256×`, FP16-only) |
 
-| Production Baseline | **Datacenter A100-80GB** (`4× 7B shapes`) | **Datacenter A100-40GB** (`7× 7B/8B/70B shapes`) | **Blackwell RTX 5060** (`4× 7B shapes`) | Peak Empirical Bandwidth |
+*Historical Caveats:* (a) **Methodological `lm_head` asymmetry:** in commit `69ae2e3`, `torchao` quantized `lm_head` while EXAFORGE kept `lm_head` unquantized — biasing `1.182×`, VRAM (`5,470.1` vs `5,075.0 MB`), and PPL; (b) **Small-sample PPL noise:** INT4 PPL (`26.749`) < FP16 (`27.3892`) on a single ~150-token passage is **noise**, NOT quality superiority (logit cosine `0.9411` matches `torchao` `0.9395`/`0.940`); (c) **A100 prefill TTFT** was `221.03 ms` (`3.86×` slower than `torchao` `57.23 ms`) prior to fused Triton prefill; symmetric 512-tok A100/H100 re-run is queued in `scripts/k1_k3_cloud_suite.sh`.
+
+### 3. Pure-Silicon INT4 GEMV (`g029_i3` CUDA PTX — Zero Offline 4D Weight Repacking)
+> **Provenance Disclosure (`data/ledger.jsonl:113`):** `g029_i3` (`lop3.b32(0xEA)` + `__byte_perm` commutative-K `mma.sync.m16n8k16`, `64 regs`, `0 B` spill, raw row-major `(N, K/2)` weights) has `parent_id: null`, `primitives_used: []`, and `0` LLM transcripts. It is an **expert-written kernel verified by EXAFORGE's hermetic harness** (no autonomous lineage).
+
+| Production Baseline | **Datacenter A100-80GB** (`4` 7B shapes, [`datacenter_int4_sweep`](data/a100/datacenter_int4_sweep_nvidia_a100_sxm4_80gb.json)) | **Datacenter A100-40GB** (`7` 7B/70B-class shapes, [`marlin_70b_showdown`](data/a100/marlin_70b_showdown_nvidia_a100_sxm4_40gb.json)) | **Blackwell RTX 5060** (`4` 7B shapes, [`datacenter_int4_sweep`](data/datacenter_int4_sweep_nvidia_geforce_rtx_5060_laptop_gpu.json)) | Audited Bandwidth & Caveats |
 | --- | :---: | :---: | :---: | --- |
-| **Meta `aten::_weight_int4pack_mm` (`tinygemm`)** | **`1.351×` faster** *(4/4 sweep)* | **`1.261×` faster** *(7/7 sweep)* | **`1.281×` faster** *(4/4 sweep)* | **`1,135 GB/s`** marginal (`68.4%` HBM2e, A100-80GB) |
-| **`torch.compile(torchao 0.18.0)`** | **`1.067×` faster** *(6.664× eager)* | **`1.065×` faster** | **`1.048×` faster** | **`954.3 GB/s`** (`70.8%` RF on `Llama-3-70B FFN M=4`, A100-40GB) |
-| **`bitsandbytes 0.50.2` (`Linear4bit` NF4)** | **`2.064×` faster** | **`1.784×` faster** | **`2.338×` faster** | Beats NF4 across every shape on both Ampere & Blackwell |
-| **NVIDIA `cuBLAS FP16 F.linear`** | **`2.153×` faster** | **`2.513×` faster** | **`3.105×` faster** | 4× smaller weight footprint vs FP16 |
+| **Meta `aten::_weight_int4pack_mm` (`tinygemm`)** | **`1.351×`** | **`1.261×`** | **`1.281×`** | A100-80GB mean graph BW **`597.86 GB/s`** (`36.05%` of `1,658.72 GB/s`) |
+| **`torch.compile(torchao 0.18.0)`** | **`1.067×`** (`6.664×` eager) | **`1.065×`** *(lost on 70B M=1: `0.947×` Attn, `0.932×` FFN)* | **`1.048×`** | A100-40GB peak **`954.26 GB/s`** (`70.81%` of `1,347.65 GB/s` on `Llama-3-70B FFN M=4`) |
+| **`bitsandbytes 0.50.2` (`Linear4bit` NF4)** | **`2.064×`** | **`1.784×`** | **`2.338×`** | Single-replay timing (`1.024 µs` tick, no 95% CI yet; 100-replay K2 queued) |
+| **NVIDIA `cuBLAS FP16 F.linear`** | **`2.153×`** | **`2.513×`** | **`3.105×`** | **`vllm_marlin_int4` = `available: false`** (`ModuleNotFoundError: requests`; K1 queued); historical JSON mislabelled `N=11008` as Llama-3-8B (fixed to `14336` in commit `14183b7`) |
 
-### 3. End-to-End 8-Layer MoE + INT4 Transformer + CUDA Graph (`exaforge.accelerate(model, cudagraph=True)`)
-1.66B INT4 parameter Qwen3/DeepSeek-mini decoder (`865.6 MB` VRAM, `KV=256`, `E=128` top-8, **104 modules automatically accelerated**), compared fairly against **`torch.compile(mode="reduce-overhead")`**:
-- **Datacenter A100-SXM4-80GB (`sm_80`):** `M=1`: **`522.8 tok/s` (`1.91 ms`) = `5.49×`** vs `torch.compile(reduce-overhead)` (`95.2 tok/s`) · `M=4`: **`1,819.4 tok/s` (`2.20 ms`) = `5.32×`** vs `torch.compile(reduce-overhead)` (`342.0 tok/s`) · `cos = 1.000000` ([`data/a100/e2e_cg_nvidia_a100_sxm4_80gb.json`](data/a100/e2e_cg_nvidia_a100_sxm4_80gb.json))
-- **RTX 5060 Blackwell (`sm_120`):** `M=1`: **`263.8 tok/s`** (**`12.22×`** compile / **`97.13×`** eager) · `M=4`: **`782.7 tok/s`** (**`10.57×`** compile / **`71.52×`** eager) · `cos = 1.000000`
+### 4. End-to-End 8-Layer MoE + INT4 Transformer + CUDA Graph (`exaforge.accelerate(model, cudagraph=True)`)
+1.66B INT4 parameter synthetic Qwen3/DeepSeek-mini decoder (`865.6 MB` VRAM, `KV=256`, `E=128` top-8, 104 accelerated modules), compared against `torch.compile(mode="reduce-overhead")`:
+- **Datacenter A100-SXM4-80GB (`sm_80`, [`data/a100/e2e_cg_nvidia_a100_sxm4_80gb.json`](data/a100/e2e_cg_nvidia_a100_sxm4_80gb.json)):** `M=1`: **`522.79 tok/s`** (`1.9128 ms`) = **`5.489×`** vs `compile_cudagraph` (`95.24 tok/s`) · `M=4`: **`1,819.42 tok/s`** (`2.1985 ms`) = **`5.319×`** vs `compile_cudagraph` (`342.04 tok/s`) · `cos = 1.0`.
+- **RTX 5060 Blackwell (`sm_120`, [`data/e2e_benchmark_v1.json`](data/e2e_benchmark_v1.json)):** `M=1`: **`259.23 tok/s`** (`3.8576 ms` CG) = **`11.159×`** vs `compile_cudagraph` (`23.23 tok/s`) / **`94.287×`** vs eager (`2.75 tok/s`) · `M=4`: **`738.98 tok/s`** (`5.4129 ms` eager, **`9.621×`** vs compile `76.81 tok/s`; CG `387.94 tok/s` = `4.727×` vs `compile_cudagraph` `82.07 tok/s`) · `cos = 1.0`.
 
-### 4. Full 15-Operator Hermetic Audit (`scripts/reproduce_all.py` & `scripts/cloud_run.sh`)
-| Benchmark Suite | Pass Rate (18 OOD / task) | **Blackwell `sm_120`** (vs Compile / Eager / RF) | **Datacenter A100-SXM4-80GB `sm_80`** *(zero-edit transfer)* | Reference |
-| --- | :---: | :---: | :---: | --- |
-| **Core LLM / MoE Operators (5)** | **5 / 5 (100%)** | **`2.80–3.17×`** / `16.34–18.54×` / **`79.5–86.3%` RF** | **`3.12×`** / `8.80×` (**`5/5` beat compile**, up to **`1,031 GB/s`**) | `RMSNorm+SwiGLU: 1,031 GB/s` · `CrossEntropy: 980 GB/s` on A100 |
-| **KernelBench-Verified L2 + L3 (10)** | **10 / 10 (100%)** | **`1.75×`** / `3.10×` / **`96.2%` RF** | **`1.91×`** / `2.52×` (**`10/10` clean sweep**, `L3: 2.31×`) | Public Frontier LLMs: `0.88×` / `23.5%` RF |
-| **All Verified Operators (15)** | **15 / 15 (100%)** | **`2.05×`** / `5.39×` / **`90.7%` RF** (`12/15` beat compile) | **`2.25×`** / `3.83×` (**`15/15` clean sweep over compile!**) | Zero-edit cross-architecture transfer (`sm_120` → `sm_80`) |
-
-### 5. 100% Unattended Blind `ScalingIntelligence/KernelBench` Discovery (`scripts/run_autonomous_discovery.py`)
-Completely unattended `--backend llm` run (`gemini-3-flash-preview` → `gemini-3.1-flash-lite` Free Tier, **$0.00 API cost**, `628.4 s`, `27` raw unedited transcripts in [`data/autonomous_runs/blind_kb_12x3_gemini3_rtx5060/`](data/autonomous_runs/blind_kb_12x3_gemini3_rtx5060/summary.json)) on **12 deterministic verbatim unseen tasks** (`4 L1 + 4 L2 + 4 L3`, `seed=2026`, excluding all 10 known tasks):
-- **Executable on 8 GB RTX 5060:** `9 / 12` (`3` tasks with 6 GB activations cleanly flagged `oom_on_gpu` before spending a token).
-- **Verified Pass Rate & Generation Curve (`Gen 1 → Gen 2 → Gen 3`):**
-  - `Gen 1`: `55.6%` pass (`5/9`) · `44.4%` `fast_1` · `0.822×` compile
-  - `Gen 2`: `55.6%` pass (`5/9`) · `44.4%` `fast_1` · **`0.916×` compile** (`1.075×` eager)
-  - `Gen 3`: **`88.9%` pass (`8/9`)** · **`55.6%` `fast_1` (`5/9`)** · **`5/9` Custom Triton Kernels PASS** · `1.027×` geomean vs Eager (`L2: 1.127×`, `L3: 1.179×`)
-- **Autonomous Breakthrough & Self-Growing Primitive Graph:** On unseen Level 3 `1_MLP` (`2.56 GB`), EXAFORGE autonomously synthesized a fused Triton Bias+ReLU kernel beating **`torch.compile` by `1.258×`** (`1.234×` Eager, `185.0 GB/s`) and **auto-distilled** it into `primitives.json` (`auto_kb_blind_l3_001_kb_blind_l3_001_g002_i1`), which was automatically retrieved by all subsequent unseen tasks.
+### 5. Historical 15-Operator Hermetic Audit & Early Blind KernelBench Prototype
+- **15-Operator Suite (`torch.compile(..., mode="default")` in historical `verifier.py:184`, NOT `max-autotune`; patched to `max-autotune-best` in commit `14183b7`):**
+  - **A100-SXM4-80GB ([`data/a100/verified_report_nvidia_a100_sxm4_80gb.json`](data/a100/verified_report_nvidia_a100_sxm4_80gb.json), `git_commit: "unknown"`):** `15/15 PASS` (18 OOD tests/task), **`2.2519×`** vs `torch.compile(mode="default")`, **`3.8265×`** vs eager, `37.65%` mean RF (`RMSNorm+SwiGLU: 1,030.96 GB/s`, `CrossEntropy: 980.1 GB/s`).
+  - **RTX 5060 Blackwell ([`data/verified_report_v1.json`](data/verified_report_v1.json)):** `15/15 PASS`, **`2.0498×`** vs `torch.compile(mode="default")`, **`5.3933×`** vs eager, `90.65%` mean RF (`96.23%` on KB-10 vs public Frontier LLM reference `0.88×` / `23.5%` RF).
+- **Early Unattended Blind `ScalingIntelligence/KernelBench` Prototype ([`data/autonomous_runs/blind_kb_12x3_gemini3_rtx5060/summary.json`](data/autonomous_runs/blind_kb_12x3_gemini3_rtx5060/summary.json)):** 12 unseen tasks on 8 GB RTX 5060 (`gemini-3-flash-preview` / `gemini-3.1-flash-lite`, 3 gens, 27 raw transcripts): **`8/9` executable PASS (`88.9%`)** (`3/12` OOM skipped), `5/9` custom Triton passed, `1.0273×` vs eager, **`geomean_vs_compile = 0.8511×`** (`0.8387×` custom-only), only **`1/9` (`11.1%`)** beat `torch.compile` (`1.258×` on unseen L3 `1_MLP`, auto-distilled primitive), `mean_roofline_pct = 11.42%`.
 
 ---
 
-## Quickstart
+## Quickstart & Reproducibility
 
 ```bash
 # Install editable into your CUDA 12.8+ Python environment
 pip install --no-build-isolation --no-deps -e .
 
-# 1. Accelerate any real HuggingFace CausalLM (Qwen2.5, Llama-3, Mistral, DeepSeek, Gemma)
-python exaforge/demos/hf_real_llm_benchmark.py --model Qwen/Qwen2.5-1.5B-Instruct
-
-# 2. Verify all 15 elite kernels sequentially (generates data/verified_report_v1.json + data/dashboard.html)
-python scripts/reproduce_all.py
-
-# 3. Run 7B/8B/70B Pure-Silicon INT4 Showdown (vs Meta tinygemm, torchao, bitsandbytes, cuBLAS FP16)
-python scripts/benchmark_70b_and_marlin.py
-
-# 4. Run End-to-End 8-layer MoE + INT4 Transformer decode benchmark (with CUDA Graphs)
-python exaforge/demos/e2e_moe_llm.py --cudagraph
-
-# 5. Fetch & run 100% unattended blind discovery on official ScalingIntelligence/KernelBench
-python scripts/fetch_blind_kernelbench.py
-python scripts/run_autonomous_discovery.py --backend llm --generations 3 --max-tasks 12
-
-# 6. Run full unit test suite (8/8 tests)
+# 1. Run all 16 unit + anti-cheat tests
 pytest -v
+
+# 2. Run automated Zero-Smoke docs-vs-JSON audit (all 6 flagship docs)
+python3 -I scripts/audit_docs_vs_json.py
+
+# 3. Symmetric lm_head + 512-token real HuggingFace LLM benchmark (K3)
+python exaforge/demos/hf_real_llm_benchmark.py --model Qwen/Qwen2.5-1.5B-Instruct --prompt-tokens 512 --trials 10
+
+# 4. Datacenter A100/H100 1-command anti-cheat suite (K1 Marlin + K2 IC95 + K3 7B + max-autotune-best)
+bash scripts/k1_k3_cloud_suite.sh
 ```
 
 ## Documentation & Artifacts
 
-- [REPORT_V2.md](REPORT_V2.md) — Complete audited technical report (Phases 0–3: 15-kernel audit, A100/Blackwell INT4 showdown, real `Qwen2.5-7B-Instruct` LLM results, blind autonomous KernelBench evolution curve)
-- [INVESTOR_MEMO.md](INVESTOR_MEMO.md) — Seed Investment Memo with full cross-silicon proof and business model
-- [ENGINE_ARCHITECTURE.md](ENGINE_ARCHITECTURE.md) — Domain-agnostic MAP-Elites + Hermetic Verifier + NVRTC Dual-Backend architecture
-- [THESIS.md](THESIS.md) — Core thesis and recursive discovery flywheel
-- [`data/dashboard.html`](data/dashboard.html) — Standalone zero-CDN interactive investor & engineering dashboard
+- [REPORT_V2.md](REPORT_V2.md) — Audited cross-silicon technical report with complete caveats
+- [INVESTOR_MEMO.md](INVESTOR_MEMO.md) — Seed Investment Memo (Zero-Smoke verified positioning)
+- [GRANTS_SUBMISSION_PACK.md](GRANTS_SUBMISSION_PACK.md) — 3 non-dilutive GPU grants submission pack
+- [ENGINE_ARCHITECTURE.md](ENGINE_ARCHITECTURE.md) — Hermetic verifier, NVRTC runtime & MAP-Elites architecture
+- [`data/dashboard.html`](data/dashboard.html) — Standalone zero-CDN interactive dashboard
 - [LICENSE](LICENSE) — Apache License 2.0

@@ -1,92 +1,54 @@
-# EXAFORGE — Funding & Ecosystem Applications Pack (Copy-Paste Ready — Phases 1–3 Verified)
+# EXAFORGE — Funding & Ecosystem Applications Pack (Zero-Smoke Verified Draft)
 
-> **Status: FULLY AUDITED & READY TO SUBMIT.** Verified across **3 real NVIDIA GPUs** (**RTX 5060 Blackwell `sm_120`**, **Datacenter A100-SXM4-80GB `sm_80`**, and **Datacenter A100-SXM4-40GB `sm_80`**), including **real open-weight `Qwen/Qwen2.5-7B-Instruct` (`140.8 / 536.5 tok/s`)**, **70B INT4 pure-silicon sweep (`1.351×` vs Meta `aten::tinygemm`, `1,135 GB/s` / `954 GB/s` on Llama-3-70B FFN)**, **1,819 tok/s E2E MoE+INT4 CUDA Graph (`5.32×` vs `torch.compile(reduce-overhead)`)**, and a **100% unattended blind `ScalingIntelligence/KernelBench` discovery run (`88.9%` pass rate, self-growing primitive distillation)**. Submit **NVIDIA Inception** first (0% equity), then **Google Cloud for Startups AI Tier ($350k credits)** & **YC / Seed outreach**.
-
----
-
-## 1. NVIDIA Inception Program (FREE · 0% Equity · Submit First)
-**URL:** `https://www.nvidia.com/en-us/startups/`  
-**Why first:** Zero equity, unlocks GPU cloud credits, preferred hardware pricing, direct CUDA/Blackwell engineering channels, and warm intros to hardware-focused VCs.
-
-- **Company Name:** EXAFORGE
-- **One-Line Pitch (max 150 chars):**
-  > Autonomous physics-guided discovery engine evolving SOTA CUDA/PTX & Triton kernels and a 1-line LLM runtime faster than Meta tinygemm & torchao.
-- **Company Description:**
-  > EXAFORGE builds an autonomous physics-guided evolutionary discovery engine for GPU systems software plus a 1-line production inference runtime (`exaforge.accelerate_hf`). Rather than relying on manual CUDA engineering or one-shot LLM code generation—which stalls at ~23.5% hardware roofline under audited benchmarks—EXAFORGE pairs MAP-Elites multi-island search, native NVRTC CUDA C++/PTX compilation, a self-growing Primitive Knowledge Graph, and an incorruptible anti-cheat verifier (exact FP32 oracles, 64 MB L2 cache flushing, dynamic OOD stress tests).
-  >
-  > Verified across **NVIDIA RTX 5060 Blackwell (`sm_120`)** and **Datacenter NVIDIA A100-SXM4 (80GB & 40GB, `sm_80`)**:
-  > - **Real Open-Weight `Qwen/Qwen2.5-7B-Instruct` on A100-40GB:** **`140.8 tok/s` (`M=1`) / `536.5 tok/s` (`M=4`)** inside `StaticCache` CUDA Graphs — beating `torchao INT4 + CG` (`1.182×`), `bitsandbytes NF4 + CG` (`1.680×`), `HF FP16 + CG` (`2.106×`), and `HF FP16 Eager` (`5.384×`) with **better perplexity (`26.75` vs FP16 `27.39`, `torchao` `29.47`)** and `2.66×` lower VRAM (`5,470 MB`), plus a single-pass fused Triton INT4→FP16 prefill kernel (`11.93×` faster than PyTorch eager, matching FP16 TTFT).
-  > - **Pure-Silicon INT4 (`g029_i3` CUDA PTX `lop3.b32` + `mma.sync`, zero offline 4D repacking):** Sweeps Meta `aten::tinygemm` by **`1.351×` on A100-80GB** (`1,135 GB/s` = `68.4%` HBM2e), **`1.261×` across 7B/8B/70B shapes on A100-40GB** (`954.3 GB/s` = `70.8%` RF on `Llama-3-70B FFN`), and **`1.281×` on Blackwell**, while beating `torch.compile(torchao)` (`1.05×–1.07×`), `bitsandbytes NF4` (`1.78×–2.34×`), and `cuBLAS FP16` (`2.15×–3.11×`).
-  > - **Full 15-Operator & Blind KernelBench Audits:** `15/15` clean sweep over `torch.compile` on A100-80GB (`2.25×` geomean, `1,031 GB/s` RMSNorm+SwiGLU), `96.2%` mean RF on Blackwell KernelBench-Verified, `1,819.4 tok/s` (`5.32×` vs `torch.compile(reduce-overhead)`) on an 8-layer 1.66B MoE+INT4 decoder, and `88.9%` pass rate (`55.6%` `fast_1`, `1.258×` compile on unseen L3 `1_MLP`) in a 100% unattended blind `ScalingIntelligence/KernelBench` run with automatic primitive distillation.
-- **How we use NVIDIA tech:**
-  > Native CUDA 12.8+, NVRTC/CUDA Driver API (`sm_120`, `sm_100a`, `sm_90a`, `sm_80`), PTX Tensor Core `mma.sync`, `lop3.b32`, `__byte_perm`, `redux.sync`, CUDA Graphs, Triton 3.6, PyTorch 2.11, and quantized LLM/MoE inference workloads.
-- **What we need from NVIDIA Inception:**
-  > Cloud GPU credits for H100/B200/NVFP4 scaling, technical alignment with NVIDIA Blackwell/CUTLASS/CuTe teams, and introductions to enterprise AI inference teams and infrastructure VCs.
+> **STATUS: DRAFT — FROZEN UNTIL P0-1 (`6/6` DOCS PASS) + LEGAL/DOMAIN CHECKLIST + DATACENTER K1–K3.**  
+> **Guardrail:** Zero external submissions or public posts (GitHub / X / Show HN / YC) without explicit CEO approval from Martin.  
+> **Canonical Non-Dilutive Grant Pack:** See [`GRANTS_SUBMISSION_PACK.md`](GRANTS_SUBMISSION_PACK.md) for the full web-verified eligibility matrix and submission checklist for **NVIDIA Inception**, **Google for Startups Cloud Program (Start Tier)**, and **AWS Activate Founders**.  
+> **Positioning (War-Room 2026-12-02 + CEO OK Decision #1):** **Verified Zero-Repack INT4 GPU Inference Runtime (CUDA PTX + Triton) & Hermetic Anti-Cheat Kernel Verifier**. `g029_i3` is an **expert-written CUDA PTX kernel verified by EXAFORGE's hermetic harness** (`parent_id=null` in `data/ledger.jsonl:113`, no autonomous lineage); autonomous blind LLM search is an early R&D prototype (`0.8511×` vs `torch.compile`, `1/9` wins on an 8 GB laptop GPU).
 
 ---
 
-## 2. Google Cloud for Startups — AI Tier (Up to $350,000 Non-Dilutive Credits)
-**URL:** `https://cloud.google.com/startup/ai`
+## 1. Non-Dilutive GPU Grants (0% Equity — Submit First After CEO Gate)
 
-- **Product Summary:**
-  > EXAFORGE is an autonomous AI compiler and kernel discovery engine that evolves verified CUDA/PTX and Triton kernels to approach physical GPU roofline limits—already outperforming Meta `aten::tinygemm` (`1.35×`), `torchao INT4` (`1.18×` on real `Qwen2.5-7B-Instruct` at `140.8 tok/s` / `536.5 tok/s` batched), and `torch.compile` (`2.25×–5.49×`) across Blackwell and datacenter A100 GPUs.
-- **How we use Google Cloud & Gemini:**
-  > 1. Multi-island autonomous kernel synthesis powered by **Gemini 3 models** (`exaforge/core/optimizer.py` & `scripts/run_autonomous_discovery.py`), already validated in unattended blind `ScalingIntelligence/KernelBench` discovery runs (`88.9%` pass rate, `1.258×` vs `torch.compile` on unseen L3 `1_MLP` with self-growing primitive distillation).
-  > 2. GCE H100 / B200 / A100 GPU nodes running continuous hermetic kernel verification and multi-GPU scaling campaigns (`scripts/cloud_run.sh` & `scripts/phase2_datacenter_run.sh`).
-  > 3. Target expansion to TPU / XLA kernel and compiler optimization.
+### 1.1 NVIDIA Inception (`https://www.nvidia.com/en-us/startups/`)
+- **One-Line Pitch (133 chars):**
+  > Verified zero-repack CUDA PTX & Triton INT4 inference runtime and hermetic anti-cheat kernel verifier for open-weight LLMs on NVIDIA.
+- **Technical Summary (100% Traced to `data/` & `data/a100/`):**
+  - **Symmetric `Qwen/Qwen2.5-1.5B-Instruct` on RTX 5060 Blackwell (`data/hf_real_llm_k3_symmetric_qwen25_1_5b_rtx5060.json`, `lm_head` excluded on both sides, 512-tok prompt, 10 trials, `git_dirty: true` pre-commit anchored to commit `14183b7`):** `114.27 tok/s` (`95%` CI `[114.13, 114.44]`) vs `torchao 0.18 INT4 + CG` (`BF16`, **without `torch.compile`**) `95.18 tok/s` (`1.201×`; `torchao` `find_multiple(K, 1024)` adds `+24.4%` INT4 bytes explaining `~1.15×`, leaving `~1.05×` kernel+fusion gain; post-load weight-only `memory_allocated` VRAM `1,171.7 MB` vs `1,340.0 MB`), `1.361×` vs `bnb NF4 + CG` (`83.97 tok/s`), `2.111×` vs `HF FP16 + CG` (`54.12 tok/s`). 512-tok TTFT: `101.87 ms` (`+7.0%` parity vs FP16 `95.17 ms`; `3.16×` vs `torchao` tinygemm `321.88 ms`). ~150-token PPL `45.338` (`ΔPPL +6.28` vs FP16 `39.0585`).
+  - **Historical `Qwen/Qwen2.5-7B-Instruct` on Datacenter `A100-SXM4-40GB` (commit `69ae2e3`):** `140.8 tok/s` (`M=1`, `7.102 ms` TPOT) = `1.182×` vs `torchao INT4 + CG` (`119.1 tok/s`), `1.680×` vs `bnb NF4 + CG` (`83.83 tok/s`), `2.106×` vs `HF FP16 + CG` (`66.86 tok/s`), `5.384×` vs `HF FP16 Eager`; `M=4` `536.51 tok/s` (`2.066×` vs `HF FP16 + CG`, FP16-only). *Mandatory caveats:* historical `lm_head` asymmetry (`torchao` quantized `lm_head`, EXAFORGE did not), VRAM `5,470.1 MB` vs `5,075.0 MB` `torchao` (`+395.1 MB`), A100 TTFT `221.03 ms` M=1 / `238.93 ms` M=4 (`3.86×` slower than `torchao` `57.23 ms`), and ~150-token small-sample PPL noise (`26.749` vs FP16 `27.3892`; logit cosine `0.9411` vs `torchao` `0.9395`).
+  - **Expert-Written CUDA PTX INT4 GEMV (`g029_i3`, `parent_id=null` in `data/ledger.jsonl:113`, verified by EXAFORGE, zero offline 4D repacking):** `1.351×` vs Meta `aten::tinygemm` on `A100-80GB` (`597.86 GB/s` mean graph BW, `36.05%` RF); `1.261×` across 7 shapes on `A100-40GB` peaking at `954.26 GB/s` (`70.81%` RF on `Llama-3-70B FFN M=4`, while trailing `torchao_int4_compile` on `70B M=1` at `0.947×` Attn / `0.932×` FFN; `vllm_marlin_int4` `available: false` pending K1); `1.281×` vs `tinygemm` on RTX 5060 (`256.28 GB/s`, `77.42%` RF).
+  - **Hermetic 15-Operator Audit & Blind KernelBench Prototype:** `15/15 PASS` on `A100-80GB` (`2.2519×` vs `torch.compile(mode="default")`, `3.8265×` vs eager, `37.65%` mean RF); early blind `ScalingIntelligence/KernelBench` run on 8 GB RTX 5060 reached `8/9` executable pass (`88.9%`), `1.0273×` vs eager, `0.8511×` vs `torch.compile` (`1/9` beating compile at `1.258×` on L3 `1_MLP`, `11.42%` mean RF).
+
+### 1.2 Google for Startups Cloud Program (`https://cloud.google.com/startup`)
+- **Eligible Tier Today:** **Start Tier ($2,000 USD / 1 yr)** while bootstrapped (Scale AI Track up to $350,000 requires verifiable institutional equity funding Pre-Seed–Series A).
+- **Use of Credits:** Execute `scripts/k1_k3_cloud_suite.sh` on GCE A100/H100 nodes (vLLM Marlin K1, 100-replay cold-L2 95% CI K2, symmetric 7B 512-tok K3, `torch.compile(mode="max-autotune")`), eliminate 8 GB laptop OOMs (`3/12` blind KernelBench tasks), and run frontier Gemini kernel-search sweeps.
+
+### 1.3 AWS Activate (`https://aws.amazon.com/activate`)
+- **Eligible Tier Today:** **Founders Tier ($1,000 starting, up to $5,000)**; upgradeable later to Portfolio via Provider Org ID.
+- **Use of Credits:** Single-GPU `g5`/`g6e` Spot verification runs (A10G / L40S, after GPU vCPU quota approval), S3 artifact storage, and Bedrock cross-family code auditing.
 
 ---
 
-## 3. Y Combinator Application Draft (Deep-Tech / AI Infrastructure Track)
+## 2. Y Combinator Application Draft (Deep-Tech / AI Infrastructure Track — Frozen Until Datacenter K1–K3)
 
 - **Describe what your company does in 50 characters or less:**
-  > Autonomous discovery engine for SOTA GPU kernels.
-- **What is your company going to make? Please describe your product and what it does or will do:**
-  > EXAFORGE is an autonomous recursive discovery engine—an open, commercial AlphaEvolve starting with GPU kernels and AI compilers, shipped via a 1-line production runtime (`exaforge.accelerate_hf(model)` and `exaforge optimize <module.py>`). Given any PyTorch model or operator, EXAFORGE empirically measures the target GPU's physical Roofline (DRAM bandwidth and Tensor Core TFLOPs), runs multi-island evolutionary search across Triton and native CUDA C++/PTX (via NVRTC), verifies every candidate inside an isolated anti-cheat harness (exact FP32 oracle, 64 MB L2 cache flush, dynamic OOD stress tests), and automatically distills winning breakthroughs into a reusable Primitive Knowledge Graph.
+  > Verified zero-repack INT4 GPU runtime & verifier.
+- **What is your company going to make?**
+  > EXAFORGE builds a verified, zero-repack quantized INT4 inference runtime (`exaforge.accelerate_hf`, native CUDA PTX via NVRTC + Triton) paired with an isolated anti-cheat GPU kernel verification harness (`exaforge/domains/gpu_kernels/verifier.py`: exact FP32 oracle with TF32 OFF, 64 MB L2 cache flush, 18 OOD checks per operator, cryptographic `source_tree_sha256` provenance). Unlike static vendor libraries that require offline 4D weight repacking or apply costly `find_multiple(K, 1024)` padding (`+24.4%` INT4 bytes on `Qwen2.5-1.5B`), EXAFORGE executes directly on row-major `(N, K/2)` weights and exposes a 1-line `StaticCache` CUDA Graph runtime for HuggingFace LLMs.
   >
-  > Today, EXAFORGE delivers undeniable SOTA results audited across three NVIDIA GPUs (Blackwell RTX 5060, Datacenter A100-80GB, and Datacenter A100-40GB):
-  > 1. **Real Open-Weight `Qwen/Qwen2.5-7B-Instruct` on A100-40GB:** **`140.8 tok/s` (`M=1`) and `536.5 tok/s` (`M=4`)** inside `StaticCache` CUDA Graphs — beating `torchao INT4 + CG` (`1.182×`, `506 MB` less VRAM, `2.72` better PPL), `bitsandbytes NF4 + CG` (`1.680×`), `HF FP16 + CG` (`2.106×`), and `HF FP16 Eager` (`5.384×`) with **better perplexity (`26.75` vs FP16 `27.39`)**.
-  > 2. **Pure-Silicon INT4 (`g029_i3` CUDA PTX, zero offline 4D repacking):** Sweeps Meta `aten::tinygemm` by **`1.351×` on A100-80GB** (`1,135 GB/s`), **`1.261×` across 7B/8B/70B shapes on A100-40GB** (`954.3 GB/s` = `70.8%` RF on `Llama-3-70B FFN`), and **`1.281×` on Blackwell**, while beating `torch.compile(torchao)` on every GPU.
-  > 3. **E2E MoE+INT4 + Full KernelBench + Unattended Blind Discovery:** `1,819.4 tok/s` (`5.32×` vs `torch.compile(reduce-overhead)`) on an 8-layer 1.66B MoE+INT4 decoder; `15/15` clean sweep over `torch.compile` on A100-80GB (`2.25×` geomean, `1,031 GB/s` RMSNorm+SwiGLU); and `88.9%` pass rate (`55.6%` `fast_1`, `1.258×` compile on unseen L3 `1_MLP`, automatic primitive distillation) in a 100% unattended blind run on verbatim `ScalingIntelligence/KernelBench` tasks with raw unedited transcripts.
-- **Why did you pick this idea to work on? Do you have domain expertise in this area?**
-  > Software wrappers are commoditizing to zero, while AI labs and clouds burn tens of billions on inefficient GPU kernels because writing near-speed-of-light PTX/CUDA requires rare specialists and months per chip architecture—and static kernels decay every silicon generation (we empirically proved our 26-SM Blackwell kernel dropped to `0.57×` vs `tinygemm` on 108-SM A100 before target-native evolution flipped it to `1.351×` faster). Turning kernel engineering into a closed-loop, hardware-verified evolutionary search problem lowers compute cost directly—funding more compute and extending the exact same domain-agnostic discovery core to AMD/ASICs, EDA/silicon design, and physical sciences.
-- **How far along are you?**
-  > Working production engine with `exaforge.accelerate_hf` validated on real `Qwen2.5-7B-Instruct` & `1.5B-Instruct`, 7B/8B/70B pure-silicon CUDA PTX INT4 kernels beating Meta `tinygemm` and `torchao` across A100 and Blackwell, 15/15 audited benchmarks passing 18 OOD checks each, unattended blind `ScalingIntelligence/KernelBench` discovery with raw transcripts and automatic primitive distillation, 8/8 unit tests, and 1-command reproduction scripts.
-- **How do or will you make money?**
-  > Enterprise runtime licensing + performance share (15%–25% of verified GPU bill reduction) for high-spend AI inference/training teams, followed by multi-hardware compiler bring-up contracts for non-NVIDIA chipmakers (AMD, custom ASICs) and proprietary IP licensing as the discovery engine expands beyond compute.
+  > Audited benchmarks across RTX 5060 Blackwell (`sm_120`) and Datacenter A100 (`sm_80`) are 100% traced to JSON artifacts via `scripts/audit_docs_vs_json.py`, including our symmetric `lm_head` + 512-tok RTX 5060 benchmark (`114.27 tok/s` vs `torchao` `95.18 tok/s` without `torch.compile`, `101.87 ms` TTFT = `+7.0%` parity vs FP16 `95.17 ms` and `3.16×` faster than `torchao` `321.88 ms`) and expert-written PTX INT4 GEMV (`g029_i3`, `parent_id=null` in `data/ledger.jsonl:113`, `1.351×` vs Meta `tinygemm` on A100-80GB). Next milestone (prior to public launch): closing datacenter K1 (vLLM Marlin), K2 (100-replay interleaved cold-L2 95% CI), and K3 (symmetric 7B 512-tok) on A100/H100.
+- **How do or will you make money (`[HIPÓTESIS]`)?**
+  > Enterprise inference runtime licensing + verified compute-savings share for high-spend open-weight LLM inference teams, plus hermetic verification / bring-up engagements for new GPU architectures (H100/B200 roadmap FP4/NVFP4 and AMD ROCm).
 
 ---
 
-## 4. Public Launch Blueprint (X Thread + Show HN — Phases 1–3 Verified)
+## 3. Public Launch Blueprint (FROZEN — Requires Datacenter K1–K3 PASS + CEO OK)
 
-### Hacker News Title (`Show HN`)
-> `Show HN: EXAFORGE – Physics-guided CUDA/PTX kernel discovery beating Meta tinygemm (1.35×) and torchao on Qwen2.5-7B (141 tok/s on A100)`
+> **DO NOT POST** on X or Hacker News until `scripts/k1_k3_cloud_suite.sh` closes K1 (vLLM Marlin), K2 (100-replay interleaved 95% CI), and K3 (symmetric 7B 512-tok on A100/H100) and Martin gives explicit OK.
 
-### X / Twitter Launch Thread (Hook + Proof)
-1. **Tweet 1 (Hook + Real LLM Proof):**
-   > Frontier LLMs stall at ~23.5% hardware roofline and 0.88× speedup on audited KernelBench-Verified tasks.
-   >
-   > We built **EXAFORGE**—an autonomous physics-guided GPU kernel discovery engine (Triton + native CUDA C++/PTX via NVRTC) + 1-line HuggingFace LLM runtime (`exaforge.accelerate_hf`).
-   >
-   > Audited across **Datacenter A100 (80GB & 40GB) + Blackwell RTX 5060**:
-   > • **Real `Qwen/Qwen2.5-7B-Instruct` on A100-40GB:** **`140.8 tok/s`** (`M=1`) / **`536.5 tok/s`** (`M=4`) — beats **`torchao INT4 + CG` (`1.18×`)**, **`bitsandbytes NF4 + CG` (`1.68×`)**, and **`HF FP16 + CG` (`2.11×` / `5.38×` eager)** with **better perplexity (`26.75` vs FP16 `27.39`)** and `2.66×` less VRAM!
-   > • **Pure-silicon INT4 PTX (`g029_i3`, zero offline 4D repacking):** Beats **Meta `aten::tinygemm` by `1.35×` on A100-80GB** (`1,135 GB/s`), **`1.26×` across 7B/8B/70B** (`954 GB/s` = `70.8%` RF on Llama-3-70B FFN), and **`1.28×` on Blackwell**!
-   > • **E2E 8-layer 1.66B MoE+INT4 + CUDA Graph on A100-80GB:** **`522.8 tok/s` (`M=1`) / `1,819.4 tok/s` (`M=4`)** = **`5.49× / 5.32×`** vs `torch.compile(reduce-overhead)`!
-   > • **100% unattended blind `ScalingIntelligence/KernelBench` (12 unseen L1–L3 tasks, $0 Free Tier Flash):** `Gen 1: 55.6% → Gen 3: 88.9%` pass rate, `1.258×` compile on unseen L3 `1_MLP`, auto-distilling a brand-new primitive with all 27 raw transcripts published!
-   >
-   > Full code, audited JSONs & failures (nothing hidden) 🧵👇
-2. **Tweet 2 (How It Beat Meta `tinygemm` Without 4D Repacking):**
-   > First time we ran our 26-SM Blackwell INT4 kernel on a 108-SM A100, it lost to Meta's `aten::tinygemm` (`0.57×`, `16.4%` HBM2e).
-   >
-   > Instead of giving up, we closed the silicon-physics loop:
-   > • Single-instruction `lop3.b32(0xEA)` + `__byte_perm` commutative-K unpack directly into `mma.sync.m16n8k16` (`64 regs, 0 B spill`)
-   > • Occupancy-adaptive Global Split-K + zero-alloc ctypes driver launcher + CUDA Graphs
-   > • Single-pass Triton INT4→FP16 prefill kernel (`11.93×` faster than PyTorch eager, `248 GB/s`)
-   > Result: `0.57×` → **`1.351×` faster than `tinygemm`** on A100-80GB (`1,135 GB/s`)!
-3. **Tweet 3 (Radical Honesty — Every Limitation Included):**
-   > Where we're still pushing (all logged in our repo):
-   > • On our $0 Free-Tier blind KernelBench run (12 unseen tasks, 3 gens with lightweight Flash/Flash-Lite), 3 tasks with 6 GB activations OOM'd on an 8 GB laptop GPU (cleanly flagged before burning tokens), 1 task (`L2 #11`) failed `tl.tanh` API mismatch, and geomean vs `torch.compile` was `0.85×` (vs `1.03×` Eager, peaking at `1.258×` compile on L3 `1_MLP`)—showing why scaling to frontier Pro models + H100/A100 compute is the exact next unlock.
-   > • Next: direct `vllm._custom_ops.gptq_marlin_gemm` head-to-head + H100/B200 FP4/NVFP4 evolution.
-4. **Tweet 4 (CTA):**
-   > Reproduce everything yourself in 1 command (Apache-2.0): `github.com/Inova117/exaforge`.
-   > If your team spends $50k+/mo on LLM/MoE inference GPUs—or you back autonomous scientific/systems discovery—DMs are open.
+### Draft Show HN Title (Subject to K1–K3 Outcome)
+> `Show HN: EXAFORGE – Zero-repack CUDA PTX INT4 runtime & anti-cheat GPU kernel verifier (audited JSONs + honest caveats)`
+
+### Draft Launch Thread Principles (Zero-Smoke)
+1. **Lead with Verifiable Artifacts, Never Hype:** Publish `scripts/audit_docs_vs_json.py`, `scripts/k1_k3_cloud_suite.sh`, raw JSONs, and exact provenance (`source_tree_sha256`).
+2. **Radical Technical Honesty:** Explicitly disclose `g029_i3` provenance (`parent_id=null`, expert-written and verified by EXAFORGE), the `torchao` `find_multiple(K, 1024)` padding breakdown (`+24.4%` bytes -> `~1.15×` of `1.201×`, `~1.05×` kernel+fusion), historical `lm_head` asymmetry on A100 `69ae2e3`, `70B M=1` losses (`0.947×` / `0.932×`), and blind KernelBench prototype geomean (`0.8511×` vs compile).
+3. **Call to Action:** Invite GPU/compiler engineers to reproduce `pytest -v` and `scripts/k1_k3_cloud_suite.sh` and challenge any benchmark number directly on GitHub.

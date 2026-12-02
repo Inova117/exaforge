@@ -3,10 +3,13 @@
 
 Verifies EVERY numeric metric with units (tok/s, ms, MB, GB/s, %, x/×) against
 the exact unit-matched fields in audited JSON artifacts under data/ and data/a100/,
-blocks debunked/unverified claims, and enforces mandatory honest disclosures.
+blocks debunked/unverified claims (including false autonomous-discovery attribution
+for g029_i3 and small-sample PPL quality claims), and enforces mandatory honest
+disclosures (A100 lm_head asymmetry, ~150t PPL noise, P0-2 torchao K%1024 padding).
 
 Usage:
-    python3 scripts/audit_docs_vs_json.py GRANTS_SUBMISSION_PACK.md
+    python3 scripts/audit_docs_vs_json.py                      # audits all 6 flagship docs
+    python3 scripts/audit_docs_vs_json.py README.md REPORT_V2.md
 
 Exit codes:
     0 -> All checked files passed unit-bucketed JSON verification and claim linting.
@@ -24,6 +27,15 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 
+FLAGSHIP_DOCS: list[str] = [
+    "GRANTS_SUBMISSION_PACK.md",
+    "README.md",
+    "INVESTOR_MEMO.md",
+    "APPLICATIONS_PACK.md",
+    "FUNDING_PLAYBOOK.md",
+    "REPORT_V2.md",
+]
+
 
 def _load_json(rel_path: str) -> dict[str, Any]:
     p = ROOT / rel_path
@@ -39,12 +51,22 @@ def load_ground_truth() -> dict[str, dict[str, Any]]:
         "rtx5060_15b": _load_json(
             "data/hf_real_llm_qwen_qwen2_5_1_5b_instruct_nvidia_geforce_rtx_5060_laptop_gpu.json"
         ),
+        "rtx5060_15b_k3_sym": _load_json(
+            "data/hf_real_llm_k3_symmetric_qwen25_1_5b_rtx5060.json"
+        ),
         "a100_80gb_int4": _load_json("data/a100/datacenter_int4_sweep_nvidia_a100_sxm4_80gb.json"),
         "rtx5060_int4": _load_json(
             "data/datacenter_int4_sweep_nvidia_geforce_rtx_5060_laptop_gpu.json"
         ),
         "a100_40gb_70b": _load_json("data/a100/marlin_70b_showdown_nvidia_a100_sxm4_40gb.json"),
         "a100_80gb_verified": _load_json("data/a100/verified_report_nvidia_a100_sxm4_80gb.json"),
+        "rtx5060_verified": _load_json("data/verified_report_v1.json"),
+        "a100_80gb_e2e_cg": _load_json("data/a100/e2e_cg_nvidia_a100_sxm4_80gb.json"),
+        "a100_80gb_e2e": _load_json("data/a100/e2e_benchmark_nvidia_a100_sxm4_80gb.json"),
+        "rtx5060_e2e": _load_json("data/e2e_benchmark_v1.json"),
+        "rtx5060_prod_int4": _load_json("data/production_int4_comparison.json"),
+        "a100_80gb_prod_int4": _load_json("data/a100/production_int4_nvidia_a100_sxm4_80gb.json"),
+        "rtx5060_local_opt": _load_json("data/optimize_opt_unseen_gemma3_softcap_attn_report.json"),
         "blind_kb": _load_json("data/autonomous_runs/blind_kb_12x3_gemini3_rtx5060/summary.json"),
     }
 
@@ -57,7 +79,7 @@ def _collect_bucketed(obj: Any, buckets: dict[str, set[float]], parent_key: str 
         k = parent_key.lower()
         if "tok_per_sec" in k or "tokens_per_sec" in k:
             buckets["tok/s"].add(v)
-        elif k.endswith("_ms") or k == "tpot_ms" or k == "ttft_ms":
+        elif k.endswith("_ms") or k in ("tpot_ms", "ttft_ms", "primary_metric"):
             buckets["ms"].add(v)
         elif k.endswith("_mb") or "vram_mb" in k or "l2_flush_mb" in k:
             buckets["MB"].add(v)
@@ -70,6 +92,7 @@ def _collect_bucketed(obj: Any, buckets: dict[str, set[float]], parent_key: str 
         elif (
             "speedup" in k
             or k.startswith("vs_")
+            or k.startswith("ratio_vs_")
             or "tinygemm" in k
             or "torchao" in k
             or "bitsandbytes" in k
@@ -89,6 +112,40 @@ def _collect_bucketed(obj: Any, buckets: dict[str, set[float]], parent_key: str 
             _collect_bucketed(item, buckets, parent_key)
 
 
+def _compute_qwen25_15b_torchao_k_pad_metrics(sym: dict[str, Any]) -> tuple[float, float, float, float]:
+    """Compute Qwen2.5-1.5B INT4 byte ratio from torchao 0.18 find_multiple(K, 1024).
+
+    Qwen2.5-1.5B has 28 decoder layers with linear shapes (N, K):
+      q_proj (1536, 1536), k_proj (256, 1536), v_proj (256, 1536), o_proj (1536, 1536),
+      gate_proj (8960, 1536), up_proj (8960, 1536), down_proj (1536, 8960).
+    torchao 0.18 pads K -> find_multiple(K, 1024): 1536 -> 2048, 8960 -> 9216.
+    """
+    shapes = [
+        (1536, 1536),
+        (256, 1536),
+        (256, 1536),
+        (1536, 1536),
+        (8960, 1536),
+        (8960, 1536),
+        (1536, 8960),
+    ]
+    n_layers = 28
+    exa_int4_bytes = 0
+    ao_int4_bytes = 0
+    for n, k in shapes:
+        k_pad = ((k + 1023) // 1024) * 1024
+        # 4-bit weights (0.5 B/elem) + FP16/BF16 scales per group_size=128 (2 B / 128 elem)
+        exa_int4_bytes += n_layers * (n * k // 2 + n * (k // 128) * 2)
+        ao_int4_bytes += n_layers * (n * k_pad // 2 + n * (k_pad // 128) * 2)
+    pad_overhead_pct = round((ao_int4_bytes / exa_int4_bytes - 1.0) * 100.0, 1)  # 24.4%
+    lm_head_bytes = 151936 * 1536 * 2  # tied FP16/BF16 lm_head (~445.1 MiB)
+    lm_head_mb = round(lm_head_bytes / (1024 * 1024), 1)
+    byte_ratio = round((ao_int4_bytes + lm_head_bytes) / (exa_int4_bytes + lm_head_bytes), 3)  # 1.146x
+    measured = sym["exaforge_cg_speedups"]["vs_torchao_int4_cudagraph"]
+    residual_kernel_ratio = round(measured / byte_ratio, 2)  # ~1.05x
+    return pad_overhead_pct, byte_ratio, residual_kernel_ratio, lm_head_mb
+
+
 def build_unit_buckets(gt: dict[str, dict[str, Any]]) -> dict[str, set[float]]:
     buckets: dict[str, set[float]] = {
         "tok/s": set(),
@@ -101,14 +158,45 @@ def build_unit_buckets(gt: dict[str, dict[str, Any]]) -> dict[str, set[float]]:
     for data in gt.values():
         _collect_bucketed(data, buckets)
 
-    # Explicitly computed derived values directly from audited JSON fields
+    # Derived values directly computed from audited A100-40GB Qwen2.5-7B M=1 JSON
     m1 = gt["a100_7b_m1"]["backends"]
     buckets["x"].add(round(m1["hf_fp16"]["vram_mb"] / m1["exaforge_int4"]["vram_mb"], 2))  # 2.66x
     buckets["MB"].add(round(m1["exaforge_int4"]["vram_mb"] - m1["hf_torchao_int4"]["vram_mb"], 1))  # 395.1 MB
     buckets["MB"].add(round(m1["exaforge_int4"]["vram_mb"] - m1["hf_bitsandbytes_nf4"]["vram_mb"], 1))  # 131.4 MB
+    buckets["x"].add(
+        round(
+            m1["exaforge_int4"]["cudagraph"]["ttft_ms"]
+            / m1["hf_torchao_int4"]["cudagraph"]["ttft_ms"],
+            2,
+        )
+    )  # 3.86x slower TTFT on historical A100-40GB
 
-    # Explicit non-benchmark protocol / grant program constants
+    # Derived values directly computed from audited RTX 5060 Qwen2.5-1.5B (28-tok & 512-tok symmetric) JSONs
+    r15 = gt["rtx5060_15b"]["backends"]
+    buckets["x"].add(round(r15["hf_fp16"]["vram_mb"] / r15["exaforge_int4"]["vram_mb"], 2))  # 2.51x
+    buckets["MB"].add(round(r15["hf_torchao_int4"]["vram_mb"] - r15["exaforge_int4"]["vram_mb"], 1))  # 324.4 MB
+
+    sym = gt["rtx5060_15b_k3_sym"]
+    sym_b = sym["backends"]
+    buckets["x"].add(round(sym_b["hf_fp16"]["vram_mb"] / sym_b["exaforge_int4"]["vram_mb"], 2))  # 2.52x
+    buckets["MB"].add(round(sym_b["hf_torchao_int4"]["vram_mb"] - sym_b["exaforge_int4"]["vram_mb"], 1))  # 168.3 MB
+    buckets["x"].add(round(1.0 / sym["kill_criteria_eval"]["K3_prefill"]["ratio_vs_torchao"], 2))  # 3.16x
+    buckets["%"].add(round((sym["kill_criteria_eval"]["K3_prefill"]["ratio_vs_fp16"] - 1.0) * 100.0, 1))  # 7.0%
+    buckets["%"].add(
+        round(
+            (sym_b["exaforge_int4"]["ppl_delta_vs_fp16"] / sym_b["hf_fp16"]["perplexity"]) * 100.0,
+            1,
+        )
+    )  # 16.1%
+
+    pad_pct, byte_ratio, residual_ratio, lm_head_mb = _compute_qwen25_15b_torchao_k_pad_metrics(sym)
+    buckets["%"].add(pad_pct)  # 24.4%
+    buckets["x"].update({byte_ratio, round(byte_ratio, 2), residual_ratio})  # 1.146x, 1.15x, 1.05x
+    buckets["MB"].add(lm_head_mb)  # 445.1 MB
+
+    # Explicit non-benchmark protocol / Kill-Criteria / grant constants (NO benchmark numbers here)
     buckets["%"].update({0.0, 20.0, 95.0})  # 0% equity, GCP Y2 20%, 95% CI
+    buckets["x"].update({1.05, 1.5})  # Kill Criterion B (1.05x) and Kill Criterion C/K3 (1.50x) thresholds
     buckets["MB"].add(64.0)  # 64 MB L2 cache flush
     return buckets
 
@@ -121,7 +209,7 @@ def _matches_bucket(val: float, bucket: set[float]) -> bool:
     return False
 
 
-# Strict forbidden claims (NO bypass comments allowed).
+# Strict forbidden claims (NO bypass comments or [HIPÓTESIS] loopholes allowed).
 FORBIDDEN_PATTERNS: list[tuple[str, str]] = [
     (
         r"5,?976\s*MB",
@@ -183,6 +271,31 @@ FORBIDDEN_PATTERNS: list[tuple[str, str]] = [
         r"\d+(?:\.\d+)?\s*[×x]\s*(?:faster\s+than\s+|over\s+|vs\.?\s+)(?:vLLM\s+)?Marlin",
         "Unverified Marlin claim: vllm_marlin_int4 was available=false (ModuleNotFoundError: requests).",
     ),
+    # --- Bar Raiser 2026-12-02 New Hard Locks ---
+    (
+        r"(?:autonomously\s+(?:discovered|evolved|synthesized)|descubierto\s+aut[oó]nomamente|evolucion[oó]\s+aut[oó]nomamente|EXAFORGE\s+evolved)[^.\n]{0,90}(?:g029_i3|g025_i3|fused_int4_marlin_killer|fused_int4_mma|CUDA\s+PTX\s+kernel|INT4\s+(?:PTX\s+)?kernel)",
+        "Forbidden autonomous-discovery claim (War-Room 2026-12-02): g029_i3 has parent_id=null and 0 transcripts in data/ledger.jsonl:113; describe as expert-written/hand-engineered and verified by EXAFORGE.",
+    ),
+    (
+        r"(?:g029_i3|g025_i3|fused_int4_marlin_killer|fused_int4_mma)[^.\n]{0,90}(?:autonomously\s+(?:discovered|evolved|synthesized)|descubierto\s+aut[oó]nomamente|self-discovered|discovered\s+by\s+EXAFORGE|evolved\s+by\s+EXAFORGE)",
+        "Forbidden autonomous-discovery claim (War-Room 2026-12-02): g029_i3 has parent_id=null and 0 transcripts in data/ledger.jsonl:113; describe as expert-written/hand-engineered and verified by EXAFORGE.",
+    ),
+    (
+        r"(?:better\s+perplexity|mejor\s+perplejidad|better\s+PPL|PPL\s+better|PPL\s*=?\s*26\.75[^.\n]{0,25}(?:best|better\s+than\s+FP16)|26\.75[^.\n]{0,20}\(best!?\))",
+        "Misleading PPL quality claim (War-Room 2026-12-02): INT4 PPL (26.75) < FP16 (27.39) on a single ~150-token passage is small-sample noise (logit cosine 0.9411 vs torchao 0.9395), NOT superior quality.",
+    ),
+    (
+        r"263\.8\s*tok/s|782\.7\s*tok/s|12\.22\s*[×x]|10\.57\s*[×x]",
+        "Stale Blackwell E2E numbers: superseded by audited data/e2e_benchmark_v1.json (M=1 CG 259.23 tok/s = 11.159x; M=4 eager 738.98 tok/s = 9.621x, CG 387.94 tok/s = 4.727x).",
+    ),
+    (
+        r"11\.93\s*[×x]|248\.1\s*GB/s",
+        "Unbacked prefill microbenchmark claim: 11.93x / 248.1 GB/s do NOT exist in any JSON artifact under data/.",
+    ),
+    (
+        r"373\.0\s*GB/s|15\.98\s*[×x]",
+        "Unbacked MoE microbenchmark claim: 373.0 GB/s / 15.98x do NOT exist in any JSON artifact under data/.",
+    ),
 ]
 
 METRIC_UNIT_RE = re.compile(
@@ -202,11 +315,34 @@ def verify_ground_truth_sanity(gt: dict[str, dict[str, Any]]) -> list[str]:
     bkb = gt["blind_kb"]["totals"]
     if abs(bkb["geomean_vs_compile"] - 0.8511) > 0.001:
         errors.append("Ground truth mismatch: blind_kb geomean_vs_compile != 0.8511")
+    sym = gt["rtx5060_15b_k3_sym"]
+    if abs(sym["backends"]["exaforge_int4"]["cudagraph"]["decode_tok_per_sec"] - 114.27) > 0.1:
+        errors.append("Ground truth mismatch: P0-2 symmetric RTX 5060 EXAFORGE decode != 114.27")
+    if abs(sym["backends"]["hf_torchao_int4"]["cudagraph"]["decode_tok_per_sec"] - 95.18) > 0.1:
+        errors.append("Ground truth mismatch: P0-2 symmetric RTX 5060 torchao decode != 95.18")
+    if abs(sym["kill_criteria_eval"]["K3_prefill"]["exaforge_cg_ttft_ms"] - 101.87) > 0.1:
+        errors.append("Ground truth mismatch: P0-2 symmetric RTX 5060 EXAFORGE TTFT != 101.87")
+
+    # Verify g029_i3 ledger provenance (must remain anchored to parent_id=null check)
+    ledger_path = ROOT / "data/ledger.jsonl"
+    if not ledger_path.exists():
+        errors.append("Missing data/ledger.jsonl for g029_i3 lineage check.")
+    else:
+        g29_entries = [
+            json.loads(ln)
+            for ln in ledger_path.read_text(encoding="utf-8").splitlines()
+            if "fused_int4_dequant_gemv_g029_i3" in ln
+        ]
+        if not g29_entries:
+            errors.append("Missing fused_int4_dequant_gemv_g029_i3 entry in data/ledger.jsonl.")
+        elif g29_entries[-1].get("parent_id") is not None:
+            errors.append("Unexpected g029_i3 parent_id != null in data/ledger.jsonl; update audit rules.")
     return errors
 
 
 def audit_markdown_file(path: Path, gt: dict[str, dict[str, Any]]) -> tuple[list[str], int]:
     text = path.read_text(encoding="utf-8")
+    text_lower = text.lower()
     lines = text.splitlines()
     violations: list[str] = []
     buckets = build_unit_buckets(gt)
@@ -223,8 +359,10 @@ def audit_markdown_file(path: Path, gt: dict[str, dict[str, Any]]) -> tuple[list
         # 2. Unit-bucketed numeric verification against audited JSON ground truth
         for m in METRIC_UNIT_RE.finditer(cleaned):
             raw_num, unit = m.group(1), m.group(2)
-            after = cleaned[m.end() : m.end() + 20].lower()
-            if unit in ("x", "×") and re.match(r"\s*(nvidia|gpu|h100|a100|b200|g5|g6)", after):
+            after = cleaned[m.end() : m.end() + 24].lower()
+            if unit in ("x", "×") and re.match(
+                r"\s*(nvidia|gpu|h100|a100|b200|g5|g6|trials?|replays?|rounds?|rondas?)", after
+            ):
                 continue
             bucket_key = "x" if unit in ("×", "x") else unit
             val = abs(float(raw_num.replace(",", "")))
@@ -235,8 +373,8 @@ def audit_markdown_file(path: Path, gt: dict[str, dict[str, Any]]) -> tuple[list
                     f"    > {line.strip()}"
                 )
 
-    # 3. Required honest disclosures whenever key benchmarks are cited
-    if "140.8" in text:
+    # 3. Required honest disclosures whenever key benchmarks or kernels are cited
+    if "140.8" in text or "hf_real_llm_qwen25_7b_m1" in text:
         if "221.03" not in text:
             violations.append(
                 f"{path.name}: Cites A100-40GB Qwen2.5-7B 140.8 tok/s without disclosing audited M=1 CG TTFT (221.03 ms)."
@@ -245,9 +383,20 @@ def audit_markdown_file(path: Path, gt: dict[str, dict[str, Any]]) -> tuple[list
             violations.append(
                 f"{path.name}: Cites A100-40GB Qwen2.5-7B without disclosing audited torchao VRAM (5,075.0 MB vs EXAFORGE 5,470.1 MB)."
             )
-        if "0.941" not in text:
+        if "0.941" not in text or ("0.940" not in text and "0.9395" not in text):
             violations.append(
-                f"{path.name}: Cites Qwen2.5-7B perplexity without disclosing logit cosine vs FP16 (0.941) and ~150-token internal corpus caveat."
+                f"{path.name}: Cites Qwen2.5-7B perplexity without disclosing logit cosine vs FP16 (0.9411 vs torchao 0.9395/0.940)."
+            )
+        if not re.search(r"lm_head", text_lower) or not re.search(
+            r"(asymmetr|asimetr|quantiz[^.\n]{0,30}lm_head|cuantiz[^.\n]{0,30}lm_head|lm_head[^.\n]{0,40}(?:quantiz|cuantiz))",
+            text_lower,
+        ):
+            violations.append(
+                f"{path.name}: Cites historical A100-40GB Qwen2.5-7B (commit 69ae2e3) without disclosing lm_head asymmetry (torchao quantized lm_head while EXAFORGE kept it unquantized)."
+            )
+        if not re.search(r"(noise|ruido)", text_lower) or "150" not in text:
+            violations.append(
+                f"{path.name}: Cites historical A100-40GB Qwen2.5-7B PPL without disclosing that INT4 < FP16 on ~150 tokens is small-sample noise."
             )
 
     if "536.5" in text:
@@ -256,20 +405,60 @@ def audit_markdown_file(path: Path, gt: dict[str, dict[str, Any]]) -> tuple[list
                 f"{path.name}: Cites Qwen2.5-7B M=4 (536.5 tok/s) without disclosing M=4 CG TTFT (238.93 ms) and FP16-only comparison."
             )
 
+    if "g029_i3" in text:
+        if not re.search(
+            r"(parent_id\s*[:=]\s*null|expert-written|hand-engineered|hand-crafted|escrito\s+por\s+expertos|sin\s+linaje\s+aut[oó]nomo|no\s+autonomous\s+lineage)",
+            text_lower,
+        ):
+            violations.append(
+                f"{path.name}: Cites `g029_i3` without disclosing provenance (`parent_id=null` in `data/ledger.jsonl:113`, expert-written / verified by EXAFORGE, NOT autonomously discovered)."
+            )
+
+    if "114.27" in text or "hf_real_llm_k3_symmetric_qwen25_1_5b_rtx5060" in text:
+        if not re.search(r"(find_multiple|k\s*%\s*1024|1024)", text_lower) or "24.4" not in text:
+            violations.append(
+                f"{path.name}: Cites P0-2 symmetric RTX 5060 (114.27 tok/s) without disclosing torchao 0.18 K->1024 padding (+24.4% INT4 bytes, ~1.15x of 1.201x, ~1.05x kernel+fusion)."
+            )
+        if not re.search(r"(without\s+`?torch\.compile`?|sin\s+`?torch\.compile`?|no\s+`?torch\.compile`?)", text_lower):
+            violations.append(
+                f"{path.name}: Cites P0-2 symmetric RTX 5060 without disclosing torchao ran with CUDA Graph without torch.compile."
+            )
+        if "bf16" not in text_lower and "bfloat16" not in text_lower:
+            violations.append(
+                f"{path.name}: Cites P0-2 symmetric RTX 5060 without disclosing BF16 (torchao) vs FP16 (EXAFORGE) compute dtype."
+            )
+        if "95.17" not in text or "321.88" not in text or "101.87" not in text:
+            violations.append(
+                f"{path.name}: Cites P0-2 symmetric RTX 5060 without disclosing K-C TTFT (101.87 ms vs FP16 95.17 ms [+7.0% parity] and torchao tinygemm 321.88 ms)."
+            )
+        if "memory_allocated" not in text_lower and "weight-only" not in text_lower and "solo pesos" not in text_lower:
+            violations.append(
+                f"{path.name}: Cites P0-2 symmetric RTX 5060 without disclosing VRAM is post-load weight-only memory_allocated (excluding KV cache/activations)."
+            )
+        if "git_dirty" not in text_lower and "14183b7" not in text_lower:
+            violations.append(
+                f"{path.name}: Cites P0-2 symmetric RTX 5060 without disclosing provenance (`git_dirty: true` pre-commit, anchored to commit `14183b7`)."
+            )
+
     if "marlin_70b_showdown" in text or "954.26" in text or "1.261" in text:
         if "0.947" not in text or "0.932" not in text:
             violations.append(
                 f"{path.name}: Cites A100-40GB 70B sweep without disclosing M=1 losses vs torchao_int4_compile (0.947x Attn, 0.932x FFN)."
             )
-        if "available: false" not in text.lower() and "available=false" not in text.lower() and "unavailable" not in text.lower():
+        if (
+            "available: false" not in text_lower
+            and "available=false" not in text_lower
+            and "unavailable" not in text_lower
+            and "no disponible" not in text_lower
+        ):
             violations.append(
                 f"{path.name}: Cites 70B sweep without disclosing vLLM Marlin was unavailable (ModuleNotFoundError: requests)."
             )
 
-    if "verified_report_nvidia_a100_sxm4_80gb" in text or "2.25" in text:
+    if "verified_report_nvidia_a100_sxm4_80gb" in text or "verified_report_v1" in text or "2.25" in text:
         if 'mode="default"' not in text and "mode='default'" not in text and "mode=default" not in text:
             violations.append(
-                f"{path.name}: Cites verifier torch.compile speedup without disclosing verifier.py:184 used mode='default' (not max-autotune)."
+                f"{path.name}: Cites historical verifier torch.compile speedup without disclosing verifier.py:184 used mode='default' (not max-autotune)."
             )
 
     if "blind_kb_12x3_gemini3_rtx5060" in text or "88.9%" in text:
@@ -283,7 +472,7 @@ def audit_markdown_file(path: Path, gt: dict[str, dict[str, Any]]) -> tuple[list
         violations.append(f"{path.name}: Document contains 0 numeric metrics to verify.")
 
     # 5. Verify referenced relative project file paths exist on disk
-    for match in re.finditer(r"`((?:data|scripts|exaforge)/[A-Za-z0-9_./-]+\.(?:json|py|sh))`", text):
+    for match in re.finditer(r"`((?:data|scripts|exaforge|tests)/[A-Za-z0-9_./-]+\.(?:json|py|sh))`", text):
         rel = match.group(1)
         if not (ROOT / rel).exists():
             violations.append(f"{path.name}: Referenced file does not exist on disk: `{rel}`")
@@ -300,9 +489,10 @@ def main(argv: list[str]) -> int:
             print(f"  - {e}")
         return 1
 
-    targets = [Path(arg) if Path(arg).is_absolute() else (ROOT / arg) for arg in argv]
-    if not targets:
-        targets = [ROOT / "GRANTS_SUBMISSION_PACK.md"]
+    if argv:
+        targets = [Path(arg) if Path(arg).is_absolute() else (ROOT / arg) for arg in argv]
+    else:
+        targets = [ROOT / doc for doc in FLAGSHIP_DOCS]
 
     total_violations = 0
     for target in targets:

@@ -1,52 +1,52 @@
-# EXAFORGE — Plan de Guerra de 45 Días hacia Mega-Funding ($5M–$50M+ Seed)
+# EXAFORGE — Plan de Guerra de 45 Días hacia Funding Deep-Tech (Edición Cero-Humo · 2026-12-02)
 
-> **Regla #1 del Deep-Tech Funding en 2026:** Un founder sin pedigree de MIT/DeepMind no compite con slides; **gana haciendo que un benchmark abierto, reproducible e innegable obligue a los socios técnicos a responder en 10 minutos.**
-
----
-
-## 1. Qué Exige un Cheque Grande ($5M–$50M Seed) en esta Categoría
-
-Los fondos que lideran rondas en esta frontera (General Catalyst — *Standard Kernel $20M*, a16z / Accel / NVIDIA — *Periodic Labs $300M*, Sequoia, Founders Fund, Thrive, Lux Capital, Eclipse, Conviction) evalúan 4 cosas en orden exacto:
-
-1. **La Prueba Imposible (El Artefacto):** Un motor real corriendo en vivo que descubre automáticamente kernels que vencen a PyTorch Eager **y** `torch.compile(mode="max-autotune")` en **1.5× a 5×+** sobre cargas reales de LLMs/MoE, acercándose al **70–90% del Roofline físico**, bajo verificación auditada sin trampa.
-2. **Automatización vs. Artesanía Manual:** Demostrar con el `ledger.jsonl` y el árbol genealógico evolutivo que los descubrimientos los encontró **el motor de forma autónoma** (y que el motor mejora con más presupuesto de cómputo: *scaling law de descubrimiento*).
-3. **Transferibilidad / Visión de $100B+:** Probar que el mismo núcleo agnóstico se porta a **múltiples operadores, múltiples GPUs (RTX 5060 Blackwell local → H100/B200 en cloud → AMD ROCm)** y que la arquitectura se extiende naturalmente a EDA/silicio y simulación científica.
-4. **Hambre Comercial (Design Partners):** Al menos 2–3 cartas de intención o pruebas piloto con empresas que gastan >$50k–$500k/mes en inferencia GPU dispuestas a pagar por reducir su factura 20–40%.
+> **Regla #1 del Deep-Tech Funding en 2026:** Sin pedigree de MIT/DeepMind no se gana con slides ni hype; **se gana con un artefacto técnico abierto, hermético y auditable que sobreviva 10 minutos de escrutinio hostil de un socio técnico de Sequoia/a16z/Founders Fund.**  
+> **Pivote Estratégico (War-Room 2026-12-02 + OK CEO Decisión #1):** Posicionamiento oficial = **Runtime INT4 verificado (zero-repack CUDA PTX + Triton) + Verificador Hermético Anti-Cheat**. Se prohíbe vender narrativa de plataforma de descubrimiento autónoma mientras el prototipo ciego en `KernelBench` marque `0.8511×` vs `torch.compile` (`1/9` victorias, `11.42%` RF medio) y `g029_i3` tenga `parent_id=null` en `data/ledger.jsonl:113` (escrito por expertos y verificado por EXAFORGE).
 
 ---
 
-## 2. Calendario de Guerra (45 Días)
+## 1. Qué Exige un Cheque Institucional en Infraestructura GPU
 
-### Semanas 1–2 (Días 1–14): Motor v0.1 + Primeros Récords Reproducibles en Blackwell
-- [x] Definir tesis, arquitectura agnóstica y verificador hermético anti-trampa.
-- [ ] Medir Roofline empírico real en nuestra **RTX 5060 Blackwell (`sm_120`)** y establecer baselines auditados (`eager` + `torch.compile`) para los 3 operadores LLM/MoE.
-- [ ] Ejecutar los primeros **100+ ciclos evolutivos autónomos** con EXAFORGE hasta superar limpiamente a `torch.compile` en los 3 operadores (objetivo: **>75% del Roofline empírico** en los operadores memory-bound).
-- [ ] Graficar la **Curva de Escalamiento de Descubrimiento** (calidad del kernel vs. generaciones evolutivas y costo de cómputo).
+Los fondos de infraestructura profunda (General Catalyst, a16z, Sequoia, Founders Fund, Conviction, Lux Capital, Eclipse) validan 4 puntos en orden estricto:
 
-### Semanas 3–4 (Días 15–28): Validación en Cloud (H100 / B200) + Estándar Público
-- [ ] Usar créditos de Google Cloud / GPU cloud para correr el **mismo motor EXAFORGE** sobre **H100 / B200** y sobre un subconjunto auditado de **KernelBench-Verified (Level 2 & 3)** — demostrando que el motor no está atado a una sola GPU ni a un solo operador.
-- [ ] Construir el **Dashboard Interactivo de Genealogía Evolutiva** (visualización en vivo de cómo las islas MAP-Elites mutan código, leen el Roofline, descartan fallos y descubren fusiones superiores).
-- [ ] Aplicar a **NVIDIA Inception** (gratuito, sin equity → créditos cloud, acceso técnico a Blackwell/CUDA y canal directo a VCs de infraestructura).
-- [ ] Aplicar a **Google Cloud for Startups (AI Tier)** y **AWS Activate** para asegurar $100k–$350k en créditos de cómputo GPU sin dilución.
-
-### Semanas 5–6 (Días 29–45): Lanzamiento Público Viral + Ronda de Mega-Funding
-- [ ] **Publicación Bomba (GitHub + Technical Report + Demo en X/HN):**
-  - Liberar el verificador hermético + resultados reproducibles + video de 90 segundos mostrando al motor rompiendo el baseline de `torch.compile` en vivo en Blackwell y H100.
-  - Título de alto impacto basado en datos verificados (cero humo, 100% reproducible con un comando).
-- [ ] **Outreach a 15–20 empresas de inferencia IA** (startups de voz/video/LLM/coding que queman GPU) ofreciendo un piloto gratuito de 7 días: *"danos tus 3 cuellos de botella en PyTorch; nuestro motor los optimiza en 48h y solo cobramos % del ahorro verificado."*
-- [ ] **Aplicaciones y Outreach Directo a Capital Tier-1:**
-  - **Programas de alta señal:** Y Combinator (track Deep-Tech / AI Infra), Sequoia Arc, a16z Infra / Speedrun, Conviction Embed, South Park Commons.
-  - **Fondos Deep-Tech / Infraestructura:** Founders Fund, General Catalyst, Thrive Capital, Lux Capital, Eclipse Ventures, Radical Ventures, Felicis, Benchmark.
-  - **Ángeles Estratégicos de Silicio/IA:** Nat Friedman, Daniel Gross, Elad Gil, Jeff Dean / investigadores de compiladores y sistemas, fundadores de infra de IA.
+1. **Criterio A — Higiene Cero-Humo (Gate Obligatorio):** `6/6` documentos flagship pasando `python3 -I scripts/audit_docs_vs_json.py` con 0 violaciones, cero cifras inventadas y divulgación explícita de cada limitación metodológica.
+2. **Criterios B, C y D / K1–K3 — Evidencia Datacenter Irrefutable (`scripts/k1_k3_cloud_suite.sh`):**
+   - **B (Local PASS en RTX 5060, pendiente 7B A100/H100):** Decode simétrico (`lm_head` excluido en ambos lados) `> 1.05×` vs `torchao` sin solapamiento de IC `95%` (verificado localmente en `data/hf_real_llm_k3_symmetric_qwen25_1_5b_rtx5060.json`: `114.27 tok/s` vs `95.18 tok/s` = `1.201×` en `Qwen2.5-1.5B` RTX 5060, `git_dirty: true` pre-commit anclado a `14183b7`; `torchao 0.18` `BF16` sin `torch.compile` rellena `find_multiple(K, 1024)` con `+24.4%` bytes INT4 explicando `~1.15×` y dejando `~1.05×` de kernel+fusiones; VRAM solo pesos `memory_allocated` `1,171.7 MB` vs `1,340.0 MB`).
+   - **C / K3 (Local PASS en RTX 5060, pendiente 7B A100/H100):** Prefill TTFT a 512 tokens `<= 1.50×` `torchao` (local RTX 5060: `101.87 ms` = `+7.0%` paridad vs FP16 `95.17 ms` y `3.16×` más rápido que `torchao` tinygemm `321.88 ms`).
+   - **D / K1 (Pendiente Cloud A100/H100):** Head-to-head real contra `vllm._custom_ops.gptq_marlin_gemm` (en `data/a100/marlin_70b_showdown_nvidia_a100_sxm4_40gb.json` fue `available: false` por falta de `requests`, y en `70B M=1` perdimos vs `torchao_int4_compile` `0.947×` Attn / `0.932×` FFN).
+   - **K2 (Pendiente Cloud A100/H100):** 100 replays × 200 rondas intercaladas aleatorias con cold-L2 físico real e IC `95%` emparejado contra `torch.compile(torchao)` y `max-autotune-best` (los reportes históricos `data/verified_report_v1.json` y `data/a100/verified_report_nvidia_a100_sxm4_80gb.json` usaron `mode="default"`, ya parcheado en commit `14183b7`).
+3. **Grants sin Dilución (`0%` equity) antes del 7 dic:** Asegurar créditos GPU en **NVIDIA Inception**, **Google for Startups Cloud Program (Start Tier $2,000 → Scale AI tras ronda)** y **AWS Activate Founders ($1,000–$5,000)** siguiendo [`GRANTS_SUBMISSION_PACK.md`](GRANTS_SUBMISSION_PACK.md) una vez confirmada entidad legal + web viva + correo corporativo.
+4. **Tracción Comercial Real (`[HIPÓTESIS]`):** Pilotos técnicos / LOIs con equipos de inferencia open-weight (`>$50K/mes` en GPUs `[HIPÓTESIS]`) después de cerrar K1–K3 datacenter (Bar Raiser estima que 30 contactos fríos esperan ~0.8 LOIs `[HIPÓTESIS]`, por lo que cerrar 3 LOIs requerirá ~100–120 contactos calificados `[HIPÓTESIS]`).
 
 ---
 
-## 3. Estructura del Paquete de Levantamiento (Solo 3 Piezas)
+## 2. Calendario de Guerra Actualizado (45 Días)
 
-1. **El Repo + Benchmark Reproducible (60 segundos para verificar):** Un comando que reproduce el speedup y la curva evolutiva.
-2. **El Memo de 2 Páginas (Estilo Sequoia / Founders Fund):**
-   - El muro de 21–23.5% de roofline de los LLMs actuales.
-   - Por qué nuestro motor recursivo + física de hardware lo rompe (con gráficas reales).
-   - El flywheel de **Cómputo → Caja/Clusters → Silicio → Ciencia Física**.
-   - Uso exacto del capital Seed ($5M–$25M): 50% cómputo dedicado + 35% 3–5 ingenieros de compiladores/CUDA/investigación de élite + 15% infraestructura de validación y partnerships.
-3. **Demo en Vivo de 90 Segundos:** Ver a EXAFORGE tomar un grafo PyTorch nuevo, diagnosticar el cuello de botella físico, evolucionar candidatos en paralelo y entregar un kernel verificado más rápido que `torch.compile` frente al inversor.
+### Semana 1 (1–7 dic): Higiene Cero-Humo + Grants + Validación Local B/C
+- [x] **P0-2 (2 dic, Aprobado Bar Raiser):** Suite `pytest` (`16/16 PASS`) + benchmark simétrico `lm_head` + 512t en RTX 5060 (`data/hf_real_llm_k3_symmetric_qwen25_1_5b_rtx5060.json`), pasando Criterios B y C localmente ($0 cloud).
+- [x] **P0-1 (2 dic):** Endurecer `scripts/audit_docs_vs_json.py` (asimetría `lm_head`, ruido PPL ~150t, bloqueo `g029_i3` autónomo, salvedades P0-2) + purgar `6/6` docs flagship + commit anclado `14183b7` + push `t3/exaforge-funding-warroom` (autorizado por CEO).
+- [ ] **Checklist CEO (2–4 dic):** Confirmar entidad legal + web viva + correo `martin@<domain>` + Billing ID GCP + cuenta AWS Paid -> enviar 3 Grants sin dilución (con OK final de Martin).
+
+### Semana 2 (8–14 dic): Validación Datacenter A100/H100 (K1–K3 + `max-autotune-best`)
+- [ ] Ejecutar `bash scripts/k1_k3_cloud_suite.sh` en A100/H100 (presupuesto acotado aprobado por CEO):
+  - **K1:** Head-to-head real contra `vLLM Marlin` en shapes 7B, Llama-3-8B (`N=14336`) y 70B (`M=1` y `M=4`).
+  - **K2:** 100 replays × 200 rondas intercaladas cold-L2 + IC `95%` emparejado.
+  - **K3:** `Qwen/Qwen2.5-7B-Instruct` simétrico (`lm_head` excluido en ambos) con prompt 512 tokens × 10 trials + fused Triton prefill.
+  - **15-Op Audit:** Re-correr `scripts/reproduce_all.py` con `max-autotune-best` y provenance `source_tree_sha256` limpio.
+- [ ] Si K1–K3 sobreviven en datacenter, ejecutar campaña ciega en `ScalingIntelligence/KernelBench` en GPU datacenter (eliminando los `3/12` OOM de 8 GB) para medir curva de escalamiento real.
+
+### Semanas 3–4 (15–28 dic): Design Partners + Artefacto Público
+- [ ] Construir lista priorizada de 100+ equipos de inferencia GPU (`[HIPÓTESIS]`) y lanzar outreach técnico (con OK CEO) ofreciendo auditoría/piloto de 7 días sobre sus 3 operadores críticos.
+- [ ] Preparar kit de lanzamiento (GitHub público + Technical Report actualizado con K1–K3 datacenter + demo reproducible de 90s), bloqueado hasta OK CEO.
+
+### Semanas 5–6 (29 dic–15 ene): Lanzamiento Público + Fundraising Institucional
+- [ ] Lanzamiento público en GitHub + X + Show HN (solo con K1–K3 PASS + OK CEO).
+- [ ] Outreach a 25 socios técnicos de fondos Deep-Tech / AI Infra (General Catalyst, a16z, Sequoia, Founders Fund, Conviction, Lux, YC) liderando con el repo reproducible y el reporte K1–K3.
+
+---
+
+## 3. Reglas de Gobernanza (No Negociables)
+
+1. **Cero envíos externos sin OK CEO:** Nunca enviar formularios de grants, emails a VCs/partners ni hacer `git push` público a `main` / X / HN sin aprobación explícita de Martin.
+2. **Gate Automático de CI:** Todo cambio de documentación debe pasar `python3 -I scripts/audit_docs_vs_json.py` (6/6 docs, exit `0`) y `pytest -v` (`16/16 PASS`).
+3. **Kill Criteria 48h:** Cualquier experimento o claim que no pase su Kill Criterion verificado con FP32 oracle + 64 MB L2 flush se retira inmediatamente y se documenta como aprendizaje.
