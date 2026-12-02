@@ -488,11 +488,25 @@ def _build_marlin_runner(
         except Exception:
             scalar_types = None
 
-        marlin_op = getattr(ops, "gptq_marlin_gemm", None)
+        marlin_op = None
+        marlin_op_name = None
+        for cand_obj, cand_name in (
+            (ops, "gptq_marlin_gemm"),
+            (ops, "marlin_gemm"),
+            (getattr(torch.ops, "_C", None), "gptq_marlin_gemm"),
+            (getattr(torch.ops, "_C", None), "marlin_gemm"),
+        ):
+            fn = getattr(cand_obj, cand_name, None) if cand_obj is not None else None
+            if fn is not None:
+                marlin_op = fn
+                marlin_op_name = cand_name
+                break
         if marlin_op is None:
-            return None, 0, vllm_ver, "vllm._custom_ops.gptq_marlin_gemm not found"
+            avail = [x for x in dir(ops) if "marlin" in x.lower()]
+            return None, 0, vllm_ver, f"No vLLM Marlin GEMM op found (marlin attrs: {avail})"
 
         uint4b8 = getattr(scalar_types, "uint4b8", None) if scalar_types is not None else None
+        uint4b8_id = getattr(uint4b8, "id", None) if uint4b8 is not None else None
         sig = None
         try:
             sig = inspect.signature(marlin_op)
@@ -516,25 +530,95 @@ def _build_marlin_runner(
         def _candidate_builders(t: dict[str, torch.Tensor]) -> list[tuple[str, Callable[[], Any]]]:
             out: list[tuple[str, Callable[[], Any]]] = []
             if uint4b8 is not None:
-                if sig is not None and "b_q_type" in sig.parameters:
+                if sig is not None and (
+                    "b_q_type" in sig.parameters or "b_type_id" in sig.parameters
+                ):
                     kwargs: dict[str, Any] = {
                         "a": x,
                         "c": None,
+                        "c_or_none": None,
                         "b_q_weight": t["b_q_weight"],
+                        "b_bias": None,
+                        "b_bias_or_none": None,
                         "b_scales": t["b_scales"],
+                        "b_scales2": None,
+                        "a_scales": None,
                         "global_scale": None,
                         "b_zeros": t["b_zeros"],
+                        "b_zeros_or_none": t["b_zeros"],
                         "g_idx": t["g_idx"],
+                        "g_idx_or_none": t["g_idx"],
                         "perm": t["perm"],
+                        "perm_or_none": t["perm"],
                         "workspace": t["ws"],
                         "b_q_type": uint4b8,
+                        "b_type_id": uint4b8_id if uint4b8_id is not None else uint4b8,
                         "size_m": M,
                         "size_n": N,
                         "size_k": K,
                         "is_k_full": True,
+                        "use_atomic_add": False,
+                        "use_fp32_reduce": True,
+                        "is_zp_float": False,
                     }
                     filtered = {k: v for k, v in kwargs.items() if k in sig.parameters}
-                    out.append(("kwargs_b_q_type", lambda kw=filtered: marlin_op(**kw)))
+                    out.append((f"kwargs_{marlin_op_name}", lambda kw=filtered: marlin_op(**kw)))
+                    if "b_zeros_or_none" in filtered:
+                        kw_none_z = dict(filtered, b_zeros_or_none=None)
+                        out.append(
+                            (
+                                f"kwargs_{marlin_op_name}_none_zeros",
+                                lambda kw=kw_none_z: marlin_op(**kw),
+                            )
+                        )
+                if uint4b8_id is not None:
+                    out.append(
+                        (
+                            "pos_15_marlin_gemm_id",
+                            lambda: marlin_op(
+                                x,
+                                None,
+                                t["b_q_weight"],
+                                None,
+                                t["b_scales"],
+                                None,
+                                None,
+                                t["ws"],
+                                uint4b8_id,
+                                M,
+                                N,
+                                K,
+                                False,
+                                True,
+                                False,
+                            ),
+                        )
+                    )
+                    out.append(
+                        (
+                            "pos_18_marlin_gemm_id_gidx",
+                            lambda: marlin_op(
+                                x,
+                                None,
+                                t["b_q_weight"],
+                                None,
+                                t["b_scales"],
+                                None,
+                                None,
+                                None,
+                                t["g_idx"],
+                                t["perm"],
+                                t["ws"],
+                                uint4b8_id,
+                                M,
+                                N,
+                                K,
+                                True,
+                                False,
+                                True,
+                            ),
+                        )
+                    )
                 out.append(
                     (
                         "pos_15_args_uint4b8",

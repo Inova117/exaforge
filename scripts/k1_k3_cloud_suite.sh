@@ -80,7 +80,7 @@ fi
 .venv/bin/pip install --quiet "setuptools>=68,<82" numpy packaging requests psutil pydantic pytest
 
 # Install vLLM WITH its real runtime dependencies first so PyTorch + vLLM C++ ABI match cleanly.
-if ! .venv/bin/python -c "import vllm, requests; from vllm import _custom_ops as ops; assert hasattr(ops, 'gptq_marlin_gemm')" 2>/dev/null; then
+if ! .venv/bin/python -c "import torch, vllm, requests; from vllm import _custom_ops as ops; assert any(hasattr(o, n) for o in (ops, getattr(torch.ops, '_C', None)) if o is not None for n in ('gptq_marlin_gemm', 'marlin_gemm'))" 2>/dev/null; then
     echo "  Installing vLLM (with runtime deps) for official GPTQ-Marlin kernel..."
     if ! .venv/bin/pip install --quiet vllm; then
         if [ "$ALLOW_MISSING_MARLIN" -eq 0 ]; then
@@ -128,8 +128,18 @@ except Exception as exc:
 try:
     import vllm
     from vllm import _custom_ops as ops
-    assert hasattr(ops, "gptq_marlin_gemm"), "vllm._custom_ops.gptq_marlin_gemm missing"
-    print(f"  vLLM={getattr(vllm, '__version__', 'unknown')} gptq_marlin_gemm=OK")
+    marlin_op_found = next(
+        (
+            f"{label}.{name}"
+            for label, obj in (("vllm._custom_ops", ops), ("torch.ops._C", getattr(torch.ops, "_C", None)))
+            if obj is not None
+            for name in ("gptq_marlin_gemm", "marlin_gemm")
+            if hasattr(obj, name)
+        ),
+        None,
+    )
+    assert marlin_op_found is not None, f"No Marlin GEMM op found (marlin attrs: {[x for x in dir(ops) if 'marlin' in x.lower()]})"
+    print(f"  vLLM={getattr(vllm, '__version__', 'unknown')} {marlin_op_found}=OK")
 except Exception as exc:
     if not allow_missing:
         raise SystemExit(f"PRE-FLIGHT FAIL (K1 Marlin gate): {type(exc).__name__}: {exc}")
