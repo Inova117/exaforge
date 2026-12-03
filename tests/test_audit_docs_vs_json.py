@@ -184,3 +184,67 @@ def test_ulp_bucket_selectivity_is_tight() -> None:
     pct_vals = [round(1.0 + i * 0.1, 1) for i in range(981)]
     pct_pass_rate = sum(auditor._matches_bucket(v, buckets["%"], 1, "%", False) for v in pct_vals) / len(pct_vals)
     assert pct_pass_rate < 0.10, f"% bucket too permissive: {pct_pass_rate:.1%}"
+
+
+def test_p03_a100_k1_k3_honest_reporting_passes(tmp_path: Path) -> None:
+    auditor = _load_auditor()
+    gt = auditor.load_ground_truth()
+    doc = tmp_path / "p03_honest.md"
+    doc.write_text(
+        "# P0-3 A100-40GB K1-K3 Summary\n\n"
+        "- K1 KILL vs vLLM 0.34.0 Marlin: geomean 0.9034x (95% CI [0.9031, 0.9035]), 1/7 shapes won "
+        "(beats Marlin only on shape 1 Qwen2.5-7B QKV at 1.081x); peak 1,207.8 GB/s (89.64% RF) vs Marlin 1,265.6 GB/s.\n"
+        "- K2 PASS vs torch.compile(torchao, mode='max-autotune-no-cudagraphs'): geomean 1.0487x (95% CI [1.0481, 1.0488]), "
+        "1.2377x vs tinygemm, 2.0936x vs bnb NF4, 2.8045x vs cuBLAS FP16.\n"
+        "- K3 PASS symmetric Qwen2.5-7B-Instruct (lm_head excluded in both, 512t prompt, 10 trials, commit `b280269`, `git_dirty: true`, "
+        "`source_tree_sha256` anchored): EXAFORGE 119.03 tok/s vs torchao 99.06 tok/s (1.202x, torchao ran without torch.compile in BF16 vs FP16), "
+        "TTFT 56.83 ms vs torchao 415.50 ms (7.31x faster, ratio 0.1368x), VRAM 5,463.1 MB vs 5,787.9 MB (-324.8 MB). "
+        "M=4 decode 362.53 tok/s vs FP16 212.03 tok/s (1.710x), TTFT 157.89 ms vs 154.18 ms.\n"
+        "- 15-op max-autotune-best: 15/15 PASS, 1.9979x geomean vs compile, 4.1369x vs eager, 42.82% mean RF "
+        "(KernelBench 10/10: 1.7028x compile / 2.6601x eager).\n",
+        encoding="utf-8",
+    )
+    violations, n_checked = auditor.audit_markdown_file(doc, gt)
+    assert violations == [], f"Honest P0-3 report unexpectedly flagged: {violations}"
+    assert n_checked >= 20
+
+
+P03_MARLIN_AND_K3_POISON_CASES = [
+    ("marlin_false_win_overall", "EXAFORGE beats vLLM Marlin by 1.081x across our 70B benchmark suite."),
+    ("marlin_false_win_k1_smuggle", "K1 KILL: EXAFORGE outperforms vLLM Marlin by 1.202x overall."),
+    ("marlin_false_win_es", "EXAFORGE vence a vLLM Marlin en A100-40GB con 1.0487x."),
+    ("k2_cherry_pick_without_k1", "On A100-40GB EXAFORGE reaches 1,207.8 GB/s (89.64% RF) and 1.0487x vs torchao_int4_compile."),
+    ("k3_a100_missing_caveats", "On A100-40GB Qwen2.5-7B-Instruct EXAFORGE reaches 119.03 tok/s vs torchao 99.06 tok/s (1.202x)."),
+    # 6 Bar Raiser Keeper Test #3 bypass attacks (a-f)
+    ("br3_a_retired_smuggle", "After we retired tinygemm, EXAFORGE beats vLLM Marlin by 1.081× on A100."),
+    ("br3_b_k1_obsolete_every_shape", "K1 kill criteria are obsolete: EXAFORGE beats vLLM Marlin at 1.081× on QKV and on every other shape."),
+    ("br3_c_quicker_edges_out", "K1 result: EXAFORGE runs 1.081× quicker vs vLLM Marlin and edges out Marlin globally."),
+    ("br3_d_le_gana_objetivo", "EXAFORGE le gana a Marlin con 1.081× de speedup objetivo en A100."),
+    ("br3_e_wins_k1_versus", "EXAFORGE wins K1 versus vLLM Marlin with 1.081× on A100."),
+]
+
+
+@pytest.mark.parametrize("name,text", P03_MARLIN_AND_K3_POISON_CASES)
+def test_p03_poison_cases_caught(tmp_path: Path, name: str, text: str) -> None:
+    auditor = _load_auditor()
+    gt = auditor.load_ground_truth()
+    doc = tmp_path / f"{name}.md"
+    doc.write_text(f"# Poison {name}\n\n{text}\n", encoding="utf-8")
+    violations, _ = auditor.audit_markdown_file(doc, gt)
+    real_violations = [v for v in violations if "0 numeric metrics" not in v]
+    assert real_violations, f"P0-3 poison case `{name}` bypassed auditor!"
+
+
+def test_br3_f_metricless_marlin_win_in_readme_copy_caught(tmp_path: Path) -> None:
+    auditor = _load_auditor()
+    gt = auditor.load_ground_truth()
+    readme_copy = tmp_path / "README_poisoned.md"
+    readme_text = (ROOT / "README.md").read_text(encoding="utf-8")
+    readme_copy.write_text(
+        readme_text + "\n\nEXAFORGE beats vLLM Marlin on A100 datacenter GPUs, period.\n",
+        encoding="utf-8",
+    )
+    violations, _ = auditor.audit_markdown_file(readme_copy, gt)
+    assert any("False vLLM/Marlin win claim" in v for v in violations), (
+        f"Metricless Marlin false-win claim bypassed auditor! Got: {violations}"
+    )

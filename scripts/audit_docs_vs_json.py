@@ -36,8 +36,8 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 
-# Explicit exclusions for root *.md discovery (empty by default: every root *.md is audited)
-EXCLUDED_ROOT_DOCS: set[str] = set()
+# Explicit exclusions for root *.md discovery (non-project agent harness files only)
+EXCLUDED_ROOT_DOCS: set[str] = {"AGENTS.md", "CLAUDE.md"}
 
 # Sub-keys that hold noisy raw trial arrays or unreferenced grid-search internals
 SKIP_COLLECTION_KEYS: set[str] = {
@@ -87,6 +87,12 @@ def load_ground_truth() -> dict[str, dict[str, Any]]:
         "a100_80gb_prod_int4": _load_json("data/a100/production_int4_nvidia_a100_sxm4_80gb.json"),
         "rtx5060_local_opt": _load_json("data/optimize_opt_unseen_gemma3_softcap_attn_report.json"),
         "blind_kb": _load_json("data/autonomous_runs/blind_kb_12x3_gemini3_rtx5060/summary.json"),
+        # P0-3 A100-SXM4-40GB K1-K3 audited artifacts (commit b280269)
+        "a100_k1_k3_verdict": _load_json("data/a100_k1_k3/k1_k3_verdict_nvidia_a100_sxm4_40gb.json"),
+        "a100_k1_k2_showdown": _load_json("data/a100_k1_k3/marlin_70b_showdown_nvidia_a100_sxm4_40gb.json"),
+        "a100_k3_m1": _load_json("data/a100_k1_k3/hf_real_llm_k3_m1_nvidia_a100_sxm4_40gb.json"),
+        "a100_k3_m4": _load_json("data/a100_k1_k3/hf_real_llm_k3_m4_nvidia_a100_sxm4_40gb.json"),
+        "a100_k1_k3_verified": _load_json("data/a100_k1_k3/verified_report_max_autotune_nvidia_a100_sxm4_40gb.json"),
     }
 
 
@@ -105,6 +111,8 @@ def _collect_bucketed(
             buckets["tok/s"].add(v)
         elif k.endswith("_ms") or k in ("tpot_ms", "ttft_ms", "primary_metric"):
             buckets["ms"].add(v)
+        elif k.endswith("_us"):
+            buckets["us"].add(v)
         elif k.endswith("_mb") or "vram_mb" in k or "l2_flush_mb" in k:
             buckets["MB"].add(v)
         elif k == "vram_gb":
@@ -118,7 +126,7 @@ def _collect_bucketed(
         elif k == "pass_rate":
             buckets["%"].add(v * 100.0 if v <= 1.0 else v)
         elif (
-            in_speedup_dict
+            (in_speedup_dict and k not in ("shapes_included", "shapes_total", "expected_total_shapes", "shapes_won"))
             or "speedup" in k
             or "geomean_vs_" in k
             or k.startswith("vs_")
@@ -192,6 +200,59 @@ def build_unit_buckets(gt: dict[str, dict[str, Any]]) -> dict[str, set[float]]:
                 bw = r.get("effective_bw_gb_s")
                 if isinstance(bw, (int, float)) and math.isfinite(bw):
                     buckets["GB/s"].add(float(bw))
+        elif name == "a100_k1_k3_verified":
+            for k in ("hardware_profile", "verifier_config", "public_reference_sota"):
+                if k in data:
+                    _collect_bucketed(data[k], buckets, k)
+            for sk in ("all_15", "kernelbench_10"):
+                if sk in data.get("summaries", {}):
+                    _collect_bucketed(data["summaries"][sk], buckets, sk)
+            for r in data.get("results", []):
+                bw = r.get("effective_bw_gb_s")
+                if isinstance(bw, (int, float)) and math.isfinite(bw):
+                    buckets["GB/s"].add(float(bw))
+        elif name == "a100_k1_k3_verdict":
+            for k in ("K1_marlin", "K2_timing_torchao", "K3_prefill", "m4_decode_tok_per_sec", "reproduce_15_max_autotune"):
+                if k in data:
+                    _collect_bucketed(data[k], buckets, k)
+            for k in ("K1_marlin", "K2_timing_torchao"):
+                gci = data.get(k, {}).get("geomean_ci95", {})
+                for gk in ("geomean", "ci95_low", "ci95_high"):
+                    if isinstance(gci.get(gk), (int, float)):
+                        buckets["x"].add(float(gci[gk]))
+        elif name == "a100_k1_k2_showdown":
+            for k in (
+                "hardware_profile",
+                "peak_exaforge_bw_gb_s",
+                "peak_exaforge_rf_pct",
+                "geomean_exaforge_speedup_vs",
+                "timing_protocol",
+            ):
+                if k in data:
+                    _collect_bucketed(data[k], buckets, k, "speedup" in k)
+            for bkey, gci in data.get("geomean_exaforge_speedup_ci95_vs", {}).items():
+                if isinstance(gci, dict):
+                    if isinstance(gci.get("geomean"), (int, float)):
+                        buckets["x"].add(float(gci["geomean"]))
+                    if bkey in ("vllm_marlin_int4", "torchao_int4_compile"):
+                        for gk in ("ci95_low", "ci95_high"):
+                            if isinstance(gci.get(gk), (int, float)):
+                                buckets["x"].add(float(gci[gk]))
+            for sh in data.get("shapes", []):
+                for bk in ("exaforge_run_kernel", "vllm_marlin_int4", "torchao_int4_compile"):
+                    binfo = sh.get("backends", {}).get(bk, {})
+                    if isinstance(binfo, dict):
+                        for mk, bname in (("bw_gb_s", "GB/s"), ("roofline_pct", "%"), ("graph_ms", "ms")):
+                            if isinstance(binfo.get(mk), (int, float)):
+                                buckets[bname].add(float(binfo[mk]))
+                sp = sh.get("exaforge_speedup_vs", {})
+                if isinstance(sp, dict):
+                    mv = sp.get("vllm_marlin_int4")
+                    if isinstance(mv, (int, float)) and math.isfinite(mv):
+                        buckets["x"].add(float(mv))
+                    tv = sp.get("torchao_int4_compile")
+                    if isinstance(tv, (int, float)) and math.isfinite(tv) and (tv < 1.0 or tv >= 1.25):
+                        buckets["x"].add(float(tv))
         elif name == "a100_40gb_70b":
             for k in ("hardware_profile", "peak_exaforge_bw_gb_s", "peak_exaforge_rf_pct", "geomean_exaforge_speedup_vs"):
                 if k in data:
@@ -272,6 +333,17 @@ def build_unit_buckets(gt: dict[str, dict[str, Any]]) -> dict[str, set[float]]:
     buckets["%"].add(pad_pct)  # 24.4%
     buckets["x"].update({byte_ratio, round(byte_ratio, 2), residual_ratio})  # 1.146x, 1.15x, 1.05x
     buckets["MB"].add(lm_head_mb)  # 445.1 MB
+
+    # Derived values directly computed from audited A100-40GB K3 symmetric Qwen2.5-7B M=1 JSON (commit b280269)
+    k3m1 = gt["a100_k3_m1"]
+    k3b = k3m1["backends"]
+    buckets["x"].add(round(k3b["hf_fp16"]["vram_mb"] / k3b["exaforge_int4"]["vram_mb"], 2))  # 2.67x
+    buckets["MB"].add(round(k3b["hf_torchao_int4"]["vram_mb"] - k3b["exaforge_int4"]["vram_mb"], 1))  # 324.8 MB
+    buckets["MB"].add(round(k3b["exaforge_int4"]["vram_mb"] - k3b["hf_bitsandbytes_nf4"]["vram_mb"], 1))  # 110.4 MB
+    buckets["x"].add(round(1.0 / k3m1["kill_criteria_eval"]["K3_prefill"]["ratio_vs_torchao"], 2))  # 7.31x
+    buckets["%"].add(round((k3m1["kill_criteria_eval"]["K3_prefill"]["ratio_vs_fp16"] - 1.0) * 100.0, 1))  # 28.2%
+    buckets["%"].add(round(gt["a100_k1_k3_verdict"]["K1_marlin"]["geomean_ci95"]["geomean"] * 100.0, 1))  # 90.3%
+    buckets["%"].add(round((1.0 - gt["a100_k1_k3_verdict"]["K1_marlin"]["geomean_ci95"]["geomean"]) * 100.0, 1))  # 9.7% gap to Marlin
 
     # Explicit non-benchmark hardware / protocol / grant constants
     buckets["%"].update({0.0, 20.0, 95.0})  # 0% equity, GCP Y2 20%, 95% CI
@@ -427,12 +499,36 @@ FORBIDDEN_PARAGRAPH_PATTERNS: list[tuple[str, str]] = [
     ),
 ]
 
-# B2: Unbenchmarked hardware / library guard (paragraph-level)
-UNBENCHMARKED_ENTITY_RE = re.compile(
-    r"\b(?:H100|H200|B200|GB200|vLLM|Marlin)\b", re.IGNORECASE
+# B2: Unbenchmarked hardware guard (paragraph-level) + K1 Marlin honest-reporting guard
+UNBENCHMARKED_HW_RE = re.compile(
+    r"\b(?:H100|H200|B200|GB200)\b", re.IGNORECASE
+)
+MARLIN_ENTITY_RE = re.compile(
+    r"\b(?:vLLM|Marlin)\b", re.IGNORECASE
 )
 ROADMAP_OR_UNAVAILABLE_RE = re.compile(
     r"(?:roadmap|target|objetivo|planned|queued|pendiente|pending|available\s*[:=]\s*false|unavailable|no\s+disponible|zero\s+h100|0\s+h100|not\s+yet\s+benchmarked|\[hip[oó]tesis\]|scripts/k1_k3_cloud_suite|runbook|next\s+milestone|\bk1\b|\bk2\b|\bk3\b|kill\s+criteri)",
+    re.IGNORECASE,
+)
+# Stricter disclaimer regex for vLLM/Marlin paragraphs: excludes k1/k2/k3/target/objetivo
+MARLIN_ROADMAP_OR_UNAVAILABLE_RE = re.compile(
+    r"(?:roadmap|planned|queued|pendiente|pending|available\s*[:=]\s*false|unavailable|no\s+disponible|not\s+yet\s+benchmarked|\[hip[oó]tesis\]|scripts/k1_k3_cloud_suite|runbook|next\s+milestone)",
+    re.IGNORECASE,
+)
+K1_MARLIN_HONEST_RE = re.compile(
+    r"(?:k1\s*[:=-]?\s*kill(?!\s+criteri)|0\.9034|0\.9031|0\.903|90\.3%|1/7\s*shapes|loses?\s+to\s+(?:vllm\s+)?marlin|pierde\s+contra\s+(?:vllm\s+)?marlin|slower\s+than\s+(?:vllm\s+)?marlin|trailing\s+(?:vllm\s+)?marlin)",
+    re.IGNORECASE,
+)
+MARLIN_FALSE_WIN_RE = re.compile(
+    r"(?:beats?|outperforms?|faster\s+than|quicker\s+(?:than|vs\.?|versus)|edges?\s+out|tops?|wins?\s+(?:k1\s+)?(?:over|against|vs\.?|versus)|speedup\s+over|vence\s+a|supera\s+a|le\s+gana\s+a|gana\s+(?:a|contra)|m[aá]s\s+(?:r[aá]pido|veloz)\s+que)\s+(?:the\s+|repacked\s+)?(?:vllm(?:\s+0\.\d+\.\d+)?(?:\s+marlin)?|marlin)\b",
+    re.IGNORECASE,
+)
+MARLIN_NEGATION_BEFORE_RE = re.compile(
+    r"\b(?:not|no|never|fails?\s+to|doesn't|does\s+not|cannot|can't|without|sin|ni)\s*$",
+    re.IGNORECASE,
+)
+MARLIN_GLOBAL_WIN_RE = re.compile(
+    r"(?:every\s+other\s+shape|every\s+shape|all\s+shapes|globally|overall|across\s+(?:all|the|our)|en\s+todos?\s+los\s+shapes|globalmente)",
     re.IGNORECASE,
 )
 
@@ -519,6 +615,23 @@ def verify_ground_truth_sanity(gt: dict[str, dict[str, Any]]) -> list[str]:
         errors.append("Ground truth mismatch: P0-2 symmetric RTX 5060 torchao decode != 95.18")
     if abs(sym["kill_criteria_eval"]["K3_prefill"]["exaforge_cg_ttft_ms"] - 101.87) > 0.1:
         errors.append("Ground truth mismatch: P0-2 symmetric RTX 5060 EXAFORGE TTFT != 101.87")
+
+    # P0-3 A100-40GB K1-K3 sanity checks (commit b280269)
+    kv = gt["a100_k1_k3_verdict"]
+    if kv["verdicts"]["K1_marlin"] != "KILL" or kv["verdicts"]["K2_timing_torchao"] != "PASS" or kv["verdicts"]["K3_prefill"] != "PASS":
+        errors.append("Ground truth mismatch: P0-3 A100 K1-K3 verdicts unexpected.")
+    if abs(kv["K1_marlin"]["geomean_ci95"]["geomean"] - 0.9034) > 0.001:
+        errors.append("Ground truth mismatch: P0-3 K1 Marlin geomean != 0.9034")
+    if abs(kv["K2_timing_torchao"]["geomean_ci95"]["geomean"] - 1.0487) > 0.001:
+        errors.append("Ground truth mismatch: P0-3 K2 torchao geomean != 1.0487")
+    if abs(kv["K3_prefill"]["exaforge_cg_ttft_ms"] - 56.83) > 0.1:
+        errors.append("Ground truth mismatch: P0-3 K3 A100 EXAFORGE TTFT != 56.83")
+    if abs(gt["a100_k3_m1"]["backends"]["exaforge_int4"]["cudagraph"]["decode_tok_per_sec"] - 119.03) > 0.1:
+        errors.append("Ground truth mismatch: P0-3 K3 A100 M=1 decode != 119.03")
+    if abs(gt["a100_k3_m4"]["backends"]["exaforge_int4"]["cudagraph"]["decode_tok_per_sec"] - 362.53) > 0.1:
+        errors.append("Ground truth mismatch: P0-3 K3 A100 M=4 decode != 362.53")
+    if abs(gt["a100_k1_k3_verified"]["summaries"]["all_15"]["geomean_speedup_vs_compile"] - 1.9979) > 0.001:
+        errors.append("Ground truth mismatch: P0-3 A100 15-op max-autotune-best geomean != 1.9979")
 
     ledger_path = ROOT / "data/ledger.jsonl"
     if not ledger_path.exists():
@@ -714,11 +827,35 @@ def audit_markdown_file(path: Path, gt: dict[str, dict[str, Any]]) -> tuple[list
             if re.search(pattern, para, flags=re.IGNORECASE):
                 violations.append(f"{path.name}:{p_start}: {reason}\n    > {para[:180]}")
 
-        # B2: Unbenchmarked hardware / library guard (H100, H200, B200, GB200, vLLM, Marlin)
-        if UNBENCHMARKED_ENTITY_RE.search(para) and para_has_metric:
+        # B2: Unbenchmarked hardware guard (H100, H200, B200, GB200)
+        if UNBENCHMARKED_HW_RE.search(para) and para_has_metric:
             if not ROADMAP_OR_UNAVAILABLE_RE.search(para):
                 violations.append(
-                    f"{path.name}:{p_start}: Unverified H100/H200/B200/GB200/vLLM/Marlin claim: paragraph cites metrics alongside unbenchmarked hardware/library without explicit roadmap/target/unavailable disclaimer.\n"
+                    f"{path.name}:{p_start}: Unverified H100/H200/B200/GB200 claim: paragraph cites metrics alongside unbenchmarked hardware without explicit roadmap/target/unavailable disclaimer.\n"
+                    f"    > {para[:180]}"
+                )
+
+        # B2b: vLLM / Marlin guard — allows honest K1 KILL reporting (0.9034x, 1/7 shapes, shape 1 = 1.081x)
+        # while strictly blocking false-win claims over vLLM Marlin EVEN WITHOUT metrics in the paragraph.
+        if MARLIN_ENTITY_RE.search(para):
+            fw = MARLIN_FALSE_WIN_RE.search(para)
+            if fw is not None:
+                before_fw = para[max(0, fw.start() - 20) : fw.start()]
+                is_negated = bool(MARLIN_NEGATION_BEFORE_RE.search(before_fw))
+                is_scoped_shape1 = bool(
+                    K1_MARLIN_HONEST_RE.search(para)
+                    and re.search(r"(?:only\s+on\s+shape\s*1|solo\s+en\s+shape\s*1|1/7\s*shapes)", para_lower)
+                    and "1.081" in para
+                    and not MARLIN_GLOBAL_WIN_RE.search(para)
+                )
+                if not is_negated and not is_scoped_shape1:
+                    violations.append(
+                        f"{path.name}:{p_start}: False vLLM/Marlin win claim: audited A100-40GB K1 result is KILL (0.9034x, 95% CI [0.9031, 0.9035], 1/7 shapes won).\n"
+                        f"    > {para[:180]}"
+                    )
+            elif para_has_metric and not MARLIN_ROADMAP_OR_UNAVAILABLE_RE.search(para) and not K1_MARLIN_HONEST_RE.search(para):
+                violations.append(
+                    f"{path.name}:{p_start}: Uncontextualized vLLM/Marlin claim: paragraph cites metrics alongside vLLM/Marlin without explicit K1 KILL (0.9034x) or roadmap/unavailable context.\n"
                     f"    > {para[:180]}"
                 )
 
@@ -782,37 +919,25 @@ def audit_markdown_file(path: Path, gt: dict[str, dict[str, Any]]) -> tuple[list
     )
 
     # 3. Proximity & keyword-triggered mandatory honest disclosures (A2, B5 — evaluated on stripped visible text only!)
-    cites_a100_7b_in_para = any(
-        ("qwen2.5-7b" in p.lower() or "qwen25_7b" in p.lower())
-        and "a100" in p.lower()
-        and (
-            "tok/s" in p.lower()
-            or "tokens/s" in p.lower()
-            or "1.18" in p
-            or "26.75" in p
-            or "26.749" in p
-            or "5,470" in p
-        )
-        for _, _, p in paragraphs
-    )
-    cites_a100_7b = (
+    cites_a100_7b_hist = (
         "hf_real_llm_qwen25_7b_m1" in text_lower
         or has_tok_near(140.8, 1.5)
-        or has_tok_near(119.1, 1.0)
-        or cites_a100_7b_in_para
+        or "5,470" in text_clean
+        or "5470.1" in text_clean
+        or "1.182" in text_clean
     )
-    if cites_a100_7b:
+    if cites_a100_7b_hist:
         if "221.03" not in text_clean:
             violations.append(
-                f"{path.name}: Cites A100-40GB Qwen2.5-7B without disclosing audited M=1 CG TTFT (221.03 ms)."
+                f"{path.name}: Cites historical A100-40GB Qwen2.5-7B without disclosing audited M=1 CG TTFT (221.03 ms)."
             )
         if "5,075" not in text_clean and "5075" not in text_clean:
             violations.append(
-                f"{path.name}: Cites A100-40GB Qwen2.5-7B without disclosing audited torchao VRAM (5,075.0 MB vs EXAFORGE 5,470.1 MB)."
+                f"{path.name}: Cites historical A100-40GB Qwen2.5-7B without disclosing audited torchao VRAM (5,075.0 MB vs EXAFORGE 5,470.1 MB)."
             )
         if "0.941" not in text_clean or ("0.940" not in text_clean and "0.9395" not in text_clean):
             violations.append(
-                f"{path.name}: Cites Qwen2.5-7B without disclosing logit cosine vs FP16 (0.9411 vs torchao 0.9395/0.940)."
+                f"{path.name}: Cites historical Qwen2.5-7B without disclosing logit cosine vs FP16 (0.9411 vs torchao 0.9395/0.940)."
             )
         has_valid_lm_head_asymmetry = any(
             re.search(
@@ -832,6 +957,29 @@ def audit_markdown_file(path: Path, gt: dict[str, dict[str, Any]]) -> tuple[list
         if not re.search(r"\b(?:noise|ruido)\b", text_lower) or "150" not in text_clean:
             violations.append(
                 f"{path.name}: Cites historical A100-40GB Qwen2.5-7B PPL without disclosing that INT4 < FP16 on ~150 tokens is small-sample noise."
+            )
+
+    cites_a100_k3_7b = (
+        "hf_real_llm_k3_m1" in text_lower
+        or has_tok_near(119.03, 0.05)
+        or has_tok_near(99.06, 0.5)
+    )
+    if cites_a100_k3_7b:
+        if "56.83" not in text_clean or "415.5" not in text_clean:
+            violations.append(
+                f"{path.name}: Cites P0-3 symmetric A100-40GB Qwen2.5-7B without disclosing K3 512t TTFT (56.83 ms vs torchao 415.50 ms)."
+            )
+        if not re.search(r"(?:without\s+torch\.compile|sin\s+torch\.compile)", text_lower):
+            violations.append(
+                f"{path.name}: Cites P0-3 symmetric A100-40GB Qwen2.5-7B without disclosing torchao ran with CUDA Graph without torch.compile."
+            )
+        if "bf16" not in text_lower and "bfloat16" not in text_lower:
+            violations.append(
+                f"{path.name}: Cites P0-3 symmetric A100-40GB Qwen2.5-7B without disclosing BF16 (torchao) vs FP16 (EXAFORGE) compute dtype."
+            )
+        if "git_dirty" not in text_lower and "b280269" not in text_lower and "3278cae8" not in text_lower:
+            violations.append(
+                f"{path.name}: Cites P0-3 symmetric A100-40GB Qwen2.5-7B without disclosing provenance (commit `b280269`, `git_dirty: true`, `source_tree_sha256`)."
             )
 
     cites_a100_7b_m4 = "hf_real_llm_qwen25_7b_m4" in text_lower or has_tok_near(536.51, 2.0)
@@ -894,10 +1042,10 @@ def audit_markdown_file(path: Path, gt: dict[str, dict[str, Any]]) -> tuple[list
                 f"{path.name}: Cites P0-2 symmetric RTX 5060 without disclosing provenance (`git_dirty: true` pre-commit, anchored to commit `14183b7`)."
             )
 
-    if "marlin_70b_showdown" in text_clean or "954.26" in text_clean or "1.261" in text_clean:
+    if "data/a100/marlin_70b_showdown" in text_clean or "954.26" in text_clean or "1.261" in text_clean:
         if "0.947" not in text_clean or "0.932" not in text_clean:
             violations.append(
-                f"{path.name}: Cites A100-40GB 70B sweep without disclosing M=1 losses vs torchao_int4_compile (0.947x Attn, 0.932x FFN)."
+                f"{path.name}: Cites historical A100-40GB 70B sweep without disclosing M=1 losses vs torchao_int4_compile (0.947x Attn, 0.932x FFN)."
             )
         if (
             "available: false" not in text_lower
@@ -906,7 +1054,17 @@ def audit_markdown_file(path: Path, gt: dict[str, dict[str, Any]]) -> tuple[list
             and "no disponible" not in text_lower
         ):
             violations.append(
-                f"{path.name}: Cites 70B sweep without disclosing vLLM Marlin was unavailable (ModuleNotFoundError: requests)."
+                f"{path.name}: Cites historical 70B sweep without disclosing vLLM Marlin was unavailable (ModuleNotFoundError: requests)."
+            )
+
+    if "data/a100_k1_k3/marlin_70b_showdown" in text_clean or "1,207.8" in text_clean or "1207.8" in text_clean or "1.0487" in text_clean:
+        if "0.9034" not in text_clean and "0.903" not in text_clean:
+            violations.append(
+                f"{path.name}: Cites P0-3 A100-40GB K2 PASS (1.0487x / 1,207.8 GB/s) without disclosing K1 KILL vs vLLM Marlin (0.9034x, 1/7 shapes)."
+            )
+        if not re.search(r"(?:\bkill\b|1/7)", text_lower):
+            violations.append(
+                f"{path.name}: Cites P0-3 A100-40GB K1-K2 showdown without disclosing K1 KILL status (1/7 shapes won vs vLLM Marlin)."
             )
 
     if "verified_report_nvidia_a100_sxm4_80gb" in text_clean or "verified_report_v1" in text_clean or "2.25" in text_clean:

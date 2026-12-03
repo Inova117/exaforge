@@ -20,7 +20,8 @@ EXAFORGE separates three concrete layers: a **1-line Zero-Repack INT4 GPU Runtim
 │   ├── hardware_profile.json     # Empirical GPU roofline (measured BW + TFLOPs)
 │   ├── ledger.jsonl              # Append-only candidate evaluation ledger
 │   ├── primitives.json           # Reusable kernel primitives
-│   └── a100/                     # Datacenter A100-SXM4 (40GB & 80GB) JSONs
+│   ├── a100/                     # Earlier A100-SXM4 (40GB & 80GB) JSONs
+│   └── a100_k1_k3/               # Primary P0-3 A100-40GB K1-K3 audited JSONs (commit b280269)
 ├── scripts/
 │   ├── audit_docs_vs_json.py     # Zero-Smoke ±0.5 ULP docs-vs-JSON CI gate
 │   ├── k1_k3_cloud_suite.sh      # 1-command datacenter K1-K3 validation suite
@@ -79,6 +80,6 @@ EXAFORGE separates three concrete layers: a **1-line Zero-Repack INT4 GPU Runtim
 | `fused_moe_router_topk` | Logits → Softmax → Top-K → weight renormalization for MoE routing | Launch Latency & Reduction Bound |
 | `fused_int4_dequant_gemv` | Group-wise INT4 dequantization (`G=128`) fused with GEMV (`M=1..4`) | Strict Memory-Bandwidth Bound |
 
-**Roadmap Targets (not yet benchmarked; zero H100/H200/B200/GB200/Marlin/FP4 JSONs on disk):**
-- Datacenter validation via `scripts/k1_k3_cloud_suite.sh` on NVIDIA A100/H100/B200 (K1 vLLM Marlin, K2 100-replay interleaved cold-L2 `95%` CI, K3 symmetric 512-tok 7B).
-- Roadmap FP4/NVFP4 kernels and non-NVIDIA backends (AMD ROCm) after datacenter INT4 gates pass (`[HIPÓTESIS]`).
+**Audited Datacenter Baseline & Roadmap Targets (zero H100/H200/B200/GB200/FP4 JSONs on disk):**
+- **A100-SXM4-40GB Completed (`data/a100_k1_k3/`, commit `b280269`):** K2 PASS (`1.0487×` vs `torch.compile(torchao, mode="max-autotune-no-cudagraphs")`, peak `1,207.8 GB/s`), K3 PASS (`119.03 tok/s` symmetric 7B vs `torchao` `99.06 tok/s` without `torch.compile` in BF16, 512t TTFT `56.83 ms` vs `415.50 ms`), `15/15 max-autotune-best` (`1.9979×`), and honest K1 KILL (`0.9034×` vs repacked `vLLM 0.34.0` Marlin, `1/7` shapes won at `1.081×`).
+- **Roadmap Targets:** H100 (`sm_90a`) and B200 (`sm_100a`) bring-up via `scripts/k1_k3_cloud_suite.sh`, FP4/NVFP4 kernels, and non-NVIDIA backends (AMD ROCm) (`[HIPÓTESIS]`).
