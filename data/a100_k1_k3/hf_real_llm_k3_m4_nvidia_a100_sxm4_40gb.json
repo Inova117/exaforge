@@ -1,0 +1,233 @@
+{
+  "schema_version": "exaforge_hf_real_llm_v2",
+  "generated_at_utc": "2026-12-02T23:52:17.033291+00:00",
+  "git_commit": "b280269",
+  "provenance": {
+    "git_commit": "b280269",
+    "git_commit_full": "b280269e1db42ccbb93f2a77c31054842cfd695f",
+    "git_branch": "main",
+    "git_dirty": true,
+    "git_source": "git",
+    "source_tree_sha256": "3278cae8ba00323e47e4c18dd7b4fe3a56e7790166bd309b746c0ba2e90a9fcc"
+  },
+  "model_id": "Qwen/Qwen2.5-7B-Instruct",
+  "gpu_name": "NVIDIA A100-SXM4-40GB",
+  "compute_capability": "8.0",
+  "prompt_tokens": 512,
+  "batch_size": 4,
+  "max_new_tokens": 128,
+  "trials": 10,
+  "group_size": 128,
+  "fused_triton_prefill_active": true,
+  "exaforge_cg_speedups": {
+    "vs_hf_fp16_eager": 3.446,
+    "vs_hf_fp16_cudagraph": 1.71
+  },
+  "kill_criteria_eval": {
+    "K3_prefill": {
+      "status": "BLOCKED_TORCHAO_UNAVAILABLE",
+      "rule": "prompt_tokens >= 512 AND exaforge_cg_ttft_ms <= 1.50x torchao_cg_ttft_ms",
+      "prompt_tokens": 512,
+      "exaforge_cg_ttft_ms": 157.89,
+      "torchao_cg_ttft_ms": null,
+      "fp16_cg_ttft_ms": 154.18
+    }
+  },
+  "backends": {
+    "hf_fp16": {
+      "vram_mb": 14576.8,
+      "compute_dtype": "float16",
+      "perplexity": 27.3892,
+      "logit_cosine_vs_fp16": 1.0,
+      "eager": {
+        "prompt_tokens": 512,
+        "generated_tokens": 128,
+        "ttft_ms": 153.51,
+        "decode_total_ms": 4828.7,
+        "tpot_ms": 38.022,
+        "decode_tok_per_sec": 105.2,
+        "cudagraph_active": false,
+        "cudagraph_error": null,
+        "trials": 10,
+        "ttft_ci95_low_ms": 153.25,
+        "ttft_ci95_high_ms": 153.58,
+        "ttft_trials_ms": [
+          153.33,
+          153.56,
+          153.58,
+          153.94,
+          153.02,
+          153.57,
+          153.46,
+          153.59,
+          153.18,
+          153.28
+        ],
+        "decode_tok_per_sec_ci95": [
+          104.98,
+          105.95
+        ],
+        "decode_tok_per_sec_trials": [
+          106.04,
+          105.1,
+          106.09,
+          104.95,
+          105.2,
+          104.98,
+          104.98,
+          105.95,
+          105.79,
+          105.2
+        ]
+      },
+      "cudagraph": {
+        "prompt_tokens": 512,
+        "generated_tokens": 128,
+        "ttft_ms": 154.18,
+        "decode_total_ms": 2395.95,
+        "tpot_ms": 18.865,
+        "decode_tok_per_sec": 212.03,
+        "cudagraph_active": true,
+        "cudagraph_error": null,
+        "trials": 10,
+        "ttft_ci95_low_ms": 154.04,
+        "ttft_ci95_high_ms": 154.48,
+        "ttft_trials_ms": [
+          154.04,
+          154.36,
+          154.01,
+          154.18,
+          154.6,
+          153.97,
+          154.1,
+          154.96,
+          154.42,
+          154.18
+        ],
+        "decode_tok_per_sec_ci95": [
+          211.97,
+          212.04
+        ],
+        "decode_tok_per_sec_trials": [
+          211.97,
+          212.03,
+          212.05,
+          212.04,
+          212.05,
+          212.04,
+          212.0,
+          211.97,
+          211.88,
+          212.02
+        ]
+      },
+      "sample_output": " 1. **Reduces Memory Traffic**: Weight-only INT4 quantization minimizes the number of intermediate tensors and reduces the amount of data that needs to be loaded from HBM, thereby lowering memory traffic and improving bandwidth utilization.\n2. **Enhances Register Efficiency**: By unpacking packed uint8 nibbles directly"
+    },
+    "exaforge_int4": {
+      "vram_mb": 5463.2,
+      "compute_dtype": "float16",
+      "lm_head_excluded": true,
+      "fused_triton_prefill_active": true,
+      "acceleration_report": {
+        "replaced_layers": 196,
+        "replaced_rmsnorms": 57,
+        "skipped_layers": 1,
+        "original_weight_mb": 12446.0,
+        "quantized_weight_mb": 3305.97,
+        "compression_ratio": 3.76,
+        "group_size": 128,
+        "skipped_names": [
+          "lm_head"
+        ]
+      },
+      "perplexity": 26.7543,
+      "ppl_delta_vs_fp16": -0.6349,
+      "logit_cosine_vs_fp16": 0.941333,
+      "last_token_top1_match_fp16": true,
+      "cudagraph_exact_token_match": true,
+      "eager": {
+        "prompt_tokens": 512,
+        "generated_tokens": 128,
+        "ttft_ms": 178.03,
+        "decode_total_ms": 5192.75,
+        "tpot_ms": 40.888,
+        "decode_tok_per_sec": 97.83,
+        "cudagraph_active": false,
+        "cudagraph_error": null,
+        "trials": 10,
+        "ttft_ci95_low_ms": 169.56,
+        "ttft_ci95_high_ms": 185.16,
+        "ttft_trials_ms": [
+          157.34,
+          185.16,
+          169.56,
+          180.52,
+          180.7,
+          175.54,
+          187.11,
+          189.08,
+          166.05,
+          173.14
+        ],
+        "decode_tok_per_sec_ci95": [
+          97.38,
+          98.28
+        ],
+        "decode_tok_per_sec_trials": [
+          97.67,
+          97.19,
+          98.41,
+          98.44,
+          98.28,
+          98.06,
+          97.37,
+          97.86,
+          97.38,
+          97.8
+        ]
+      },
+      "cudagraph": {
+        "prompt_tokens": 512,
+        "generated_tokens": 128,
+        "ttft_ms": 157.89,
+        "decode_total_ms": 1401.23,
+        "tpot_ms": 11.033,
+        "decode_tok_per_sec": 362.53,
+        "cudagraph_active": true,
+        "cudagraph_error": null,
+        "trials": 10,
+        "ttft_ci95_low_ms": 157.76,
+        "ttft_ci95_high_ms": 158.0,
+        "ttft_trials_ms": [
+          157.47,
+          157.89,
+          157.83,
+          157.99,
+          158.0,
+          157.98,
+          157.69,
+          157.78,
+          158.56,
+          157.89
+        ],
+        "decode_tok_per_sec_ci95": [
+          362.44,
+          362.72
+        ],
+        "decode_tok_per_sec_trials": [
+          362.45,
+          362.44,
+          362.5,
+          362.37,
+          362.57,
+          362.45,
+          362.81,
+          362.63,
+          362.82,
+          362.65
+        ]
+      },
+      "sample_output": " 1. **Reduces Memory Bandwidth Usage**: Weight-only INT4 quantization minimizes the amount of data that needs to be loaded from memory, thereby reducing memory bandwidth requirements. This is particularly beneficial in the memory-bandwidth-bound regime where the primary bottleneck is the transfer of data from high-band"
+    }
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "schema_version": "exaforge_k1_k3_verdict_v1",
+  "generated_at_utc": "2026-12-03T00:04:35.818531+00:00",
+  "git_commit": "b280269",
+  "provenance": {
+    "git_commit": "b280269",
+    "git_commit_full": "b280269e1db42ccbb93f2a77c31054842cfd695f",
+    "git_branch": "main",
+    "git_dirty": true,
+    "git_source": "git",
+    "source_tree_sha256": "3278cae8ba00323e47e4c18dd7b4fe3a56e7790166bd309b746c0ba2e90a9fcc"
+  },
+  "gpu_name": "NVIDIA A100-SXM4-40GB",
+  "compute_capability": "8.0",
+  "overall_k1_k3_pass": false,
+  "verdicts": {
+    "K1_marlin": "KILL",
+    "K2_timing_torchao": "PASS",
+    "K3_prefill": "PASS"
+  },
+  "K1_marlin": {
+    "status": "KILL",
+    "full_suite_complete": true,
+    "protocol_violations": [],
+    "rule": "EXAFORGE >= vllm_marlin_int4 (unrounded) on >= 4/7 shapes under valid protocol",
+    "marlin_available_shapes": 7,
+    "shapes_total": 7,
+    "expected_total_shapes": 7,
+    "shapes_won": 1,
+    "shapes_statistically_won_ci95": 1,
+    "geomean_ci95": {
+      "geomean_raw": 0.9033557667383169,
+      "geomean": 0.9034,
+      "ci95_low": 0.9031,
+      "ci95_high": 0.9035,
+      "ci95_excludes_1_0": true,
+      "statistically_faster": false,
+      "shapes_included": 7,
+      "bootstrap_mode": "paired_interleaved"
+    }
+  },
+  "K2_timing_torchao": {
+    "status": "PASS",
+    "full_suite_complete": true,
+    "protocol_violations": [],
+    "rule": "geomean vs torchao_int4_compile >= 1.03x AND paired 95% CI lower bound > 1.0 across all 7 shapes under valid protocol",
+    "torchao_available_shapes": 7,
+    "shapes_total": 7,
+    "expected_total_shapes": 7,
+    "geomean_ci95": {
+      "geomean_raw": 1.0486848156559827,
+      "geomean": 1.0487,
+      "ci95_low": 1.0481,
+      "ci95_high": 1.0488,
+      "ci95_excludes_1_0": true,
+      "statistically_faster": true,
+      "shapes_included": 7,
+      "bootstrap_mode": "paired_interleaved"
+    }
+  },
+  "K3_prefill": {
+    "status": "PASS",
+    "rule": "prompt_tokens >= 512 AND exaforge_cg_ttft_ms <= 1.50x torchao_cg_ttft_ms",
+    "prompt_tokens": 512,
+    "exaforge_cg_ttft_ms": 56.83,
+    "torchao_cg_ttft_ms": 415.5,
+    "fp16_cg_ttft_ms": 44.34,
+    "max_allowed_ttft_ms": 623.25,
+    "ratio_vs_torchao": 0.1368,
+    "ratio_vs_fp16": 1.2817
+  },
+  "m4_decode_tok_per_sec": 362.53,
+  "reproduce_15_max_autotune": {
+    "compile_modes_observed": [
+      "max-autotune-best"
+    ],
+    "all_15": {
+      "tasks_total": 15,
+      "tasks_passed": 15,
+      "pass_rate": 1.0,
+      "geomean_speedup_vs_compile": 1.9979,
+      "geomean_speedup_vs_eager": 4.1369,
+      "mean_roofline_pct": 42.82,
+      "median_roofline_pct": 47.62,
+      "tasks_beating_compile": 15
+    },
+    "kernelbench_10": {
+      "tasks_total": 10,
+      "tasks_passed": 10,
+      "pass_rate": 1.0,
+      "geomean_speedup_vs_compile": 1.7028,
+      "geomean_speedup_vs_eager": 2.6601,
+      "mean_roofline_pct": 42.68,
+      "median_roofline_pct": 47.62,
+      "tasks_beating_compile": 10
+    }
+  },
+  "artifacts": {
+    "k1_k2_showdown": "data/marlin_70b_showdown_nvidia_a100_sxm4_40gb.json",
+    "k3_m1_real_llm": "data/hf_real_llm_k3_m1_nvidia_a100_sxm4_40gb.json",
+    "k3_m4_real_llm": "data/hf_real_llm_k3_m4_nvidia_a100_sxm4_40gb.json",
+    "reproduce_15_max_autotune": "data/verified_report_max_autotune_nvidia_a100_sxm4_40gb.json",
+    "pip_freeze": "data/pip_freeze_nvidia_a100_sxm4_40gb.txt"
+  }
+}

@@ -1,0 +1,420 @@
+{
+  "schema_version": "exaforge_hf_real_llm_v2",
+  "generated_at_utc": "2026-12-02T23:49:30.489701+00:00",
+  "git_commit": "b280269",
+  "provenance": {
+    "git_commit": "b280269",
+    "git_commit_full": "b280269e1db42ccbb93f2a77c31054842cfd695f",
+    "git_branch": "main",
+    "git_dirty": true,
+    "git_source": "git",
+    "source_tree_sha256": "3278cae8ba00323e47e4c18dd7b4fe3a56e7790166bd309b746c0ba2e90a9fcc"
+  },
+  "model_id": "Qwen/Qwen2.5-7B-Instruct",
+  "gpu_name": "NVIDIA A100-SXM4-40GB",
+  "compute_capability": "8.0",
+  "prompt_tokens": 512,
+  "batch_size": 1,
+  "max_new_tokens": 128,
+  "trials": 10,
+  "group_size": 128,
+  "fused_triton_prefill_active": true,
+  "exaforge_cg_speedups": {
+    "vs_hf_fp16_eager": 4.606,
+    "vs_hf_fp16_cudagraph": 1.955,
+    "vs_bnb_nf4_eager": 7.192,
+    "vs_bnb_nf4_cudagraph": 1.648,
+    "vs_torchao_int4_eager": 6.837,
+    "vs_torchao_int4_cudagraph": 1.202
+  },
+  "kill_criteria_eval": {
+    "K3_prefill": {
+      "status": "PASS",
+      "rule": "prompt_tokens >= 512 AND exaforge_cg_ttft_ms <= 1.50x torchao_cg_ttft_ms",
+      "prompt_tokens": 512,
+      "exaforge_cg_ttft_ms": 56.83,
+      "torchao_cg_ttft_ms": 415.5,
+      "fp16_cg_ttft_ms": 44.34,
+      "max_allowed_ttft_ms": 623.25,
+      "ratio_vs_torchao": 0.1368,
+      "ratio_vs_fp16": 1.2817
+    }
+  },
+  "backends": {
+    "hf_fp16": {
+      "vram_mb": 14576.8,
+      "compute_dtype": "float16",
+      "perplexity": 27.3892,
+      "logit_cosine_vs_fp16": 1.0,
+      "eager": {
+        "prompt_tokens": 512,
+        "generated_tokens": 128,
+        "ttft_ms": 43.73,
+        "decode_total_ms": 4916.32,
+        "tpot_ms": 38.711,
+        "decode_tok_per_sec": 25.84,
+        "cudagraph_active": false,
+        "cudagraph_error": null,
+        "trials": 10,
+        "ttft_ci95_low_ms": 43.7,
+        "ttft_ci95_high_ms": 43.79,
+        "ttft_trials_ms": [
+          43.69,
+          43.74,
+          43.71,
+          43.68,
+          43.8,
+          43.78,
+          43.72,
+          43.89,
+          43.78,
+          43.72
+        ],
+        "decode_tok_per_sec_ci95": [
+          25.71,
+          25.98
+        ],
+        "decode_tok_per_sec_trials": [
+          25.74,
+          25.88,
+          25.69,
+          25.98,
+          26.05,
+          25.74,
+          25.86,
+          25.81,
+          26.06,
+          25.63
+        ]
+      },
+      "cudagraph": {
+        "prompt_tokens": 512,
+        "generated_tokens": 128,
+        "ttft_ms": 44.34,
+        "decode_total_ms": 2085.44,
+        "tpot_ms": 16.421,
+        "decode_tok_per_sec": 60.9,
+        "cudagraph_active": true,
+        "cudagraph_error": null,
+        "trials": 10,
+        "ttft_ci95_low_ms": 44.3,
+        "ttft_ci95_high_ms": 44.38,
+        "ttft_trials_ms": [
+          44.07,
+          44.31,
+          44.96,
+          44.35,
+          44.38,
+          44.35,
+          44.3,
+          44.42,
+          44.34,
+          44.33
+        ],
+        "decode_tok_per_sec_ci95": [
+          60.9,
+          60.9
+        ],
+        "decode_tok_per_sec_trials": [
+          60.9,
+          60.9,
+          60.9,
+          60.9,
+          60.9,
+          60.9,
+          60.9,
+          60.9,
+          60.9,
+          60.9
+        ]
+      },
+      "sample_output": " 1. **Reduces Memory Traffic**: Weight-only INT4 kernels unpack packed uint8 nibbles directly into thread registers, minimizing the need for intermediate tensor materialization and reducing memory traffic, especially during prefill.\n2. **Improves Warp Occupancy**: By keeping register pressure low and avoiding shared-me"
+    },
+    "exaforge_int4": {
+      "vram_mb": 5463.1,
+      "compute_dtype": "float16",
+      "lm_head_excluded": true,
+      "fused_triton_prefill_active": true,
+      "acceleration_report": {
+        "replaced_layers": 196,
+        "replaced_rmsnorms": 57,
+        "skipped_layers": 1,
+        "original_weight_mb": 12446.0,
+        "quantized_weight_mb": 3305.97,
+        "compression_ratio": 3.76,
+        "group_size": 128,
+        "skipped_names": [
+          "lm_head"
+        ]
+      },
+      "perplexity": 26.7543,
+      "ppl_delta_vs_fp16": -0.6349,
+      "logit_cosine_vs_fp16": 0.941333,
+      "last_token_top1_match_fp16": true,
+      "cudagraph_exact_token_match": true,
+      "eager": {
+        "prompt_tokens": 512,
+        "generated_tokens": 128,
+        "ttft_ms": 66.62,
+        "decode_total_ms": 5337.89,
+        "tpot_ms": 42.031,
+        "decode_tok_per_sec": 23.8,
+        "cudagraph_active": false,
+        "cudagraph_error": null,
+        "trials": 10,
+        "ttft_ci95_low_ms": 66.34,
+        "ttft_ci95_high_ms": 66.8,
+        "ttft_trials_ms": [
+          55.78,
+          66.59,
+          72.18,
+          66.11,
+          66.65,
+          66.58,
+          66.77,
+          66.53,
+          66.87,
+          66.8
+        ],
+        "decode_tok_per_sec_ci95": [
+          23.59,
+          23.97
+        ],
+        "decode_tok_per_sec_trials": [
+          23.97,
+          23.75,
+          23.84,
+          23.48,
+          23.6,
+          23.5,
+          23.69,
+          24.0,
+          24.06,
+          23.84
+        ]
+      },
+      "cudagraph": {
+        "prompt_tokens": 512,
+        "generated_tokens": 128,
+        "ttft_ms": 56.83,
+        "decode_total_ms": 1066.99,
+        "tpot_ms": 8.401,
+        "decode_tok_per_sec": 119.03,
+        "cudagraph_active": true,
+        "cudagraph_error": null,
+        "trials": 10,
+        "ttft_ci95_low_ms": 56.59,
+        "ttft_ci95_high_ms": 57.95,
+        "ttft_trials_ms": [
+          57.04,
+          56.99,
+          59.92,
+          56.66,
+          56.59,
+          56.47,
+          57.95,
+          56.59,
+          56.54,
+          58.66
+        ],
+        "decode_tok_per_sec_ci95": [
+          119.0,
+          119.06
+        ],
+        "decode_tok_per_sec_trials": [
+          119.04,
+          119.06,
+          119.02,
+          119.07,
+          119.1,
+          119.03,
+          119.02,
+          119.0,
+          118.98,
+          118.95
+        ]
+      },
+      "sample_output": " 1. **Reduces Memory Bandwidth Usage**: Weight-only INT4 quantization minimizes the amount of data that needs to be loaded from memory, thereby reducing memory bandwidth requirements. This is particularly beneficial in the memory-bandwidth-bound regime where the primary bottleneck is the transfer of data from high-band"
+    },
+    "hf_bitsandbytes_nf4": {
+      "available": true,
+      "vram_mb": 5352.7,
+      "perplexity": 28.678,
+      "ppl_delta_vs_fp16": 1.2888,
+      "logit_cosine_vs_fp16": 0.971872,
+      "eager": {
+        "prompt_tokens": 512,
+        "generated_tokens": 128,
+        "ttft_ms": 83.65,
+        "decode_total_ms": 7671.7,
+        "tpot_ms": 60.407,
+        "decode_tok_per_sec": 16.55,
+        "cudagraph_active": false,
+        "cudagraph_error": null,
+        "trials": 10,
+        "ttft_ci95_low_ms": 82.64,
+        "ttft_ci95_high_ms": 84.14,
+        "ttft_trials_ms": [
+          82.63,
+          83.73,
+          83.56,
+          83.81,
+          82.09,
+          83.42,
+          82.66,
+          83.91,
+          85.55,
+          84.56
+        ],
+        "decode_tok_per_sec_ci95": [
+          16.39,
+          16.64
+        ],
+        "decode_tok_per_sec_trials": [
+          16.5,
+          16.61,
+          16.67,
+          16.38,
+          16.39,
+          16.37,
+          16.64,
+          16.61,
+          16.45,
+          16.65
+        ]
+      },
+      "cudagraph": {
+        "prompt_tokens": 512,
+        "generated_tokens": 128,
+        "ttft_ms": 83.77,
+        "decode_total_ms": 1758.35,
+        "tpot_ms": 13.846,
+        "decode_tok_per_sec": 72.23,
+        "cudagraph_active": true,
+        "cudagraph_error": null,
+        "trials": 10,
+        "ttft_ci95_low_ms": 82.87,
+        "ttft_ci95_high_ms": 85.83,
+        "ttft_trials_ms": [
+          85.29,
+          87.64,
+          83.75,
+          82.2,
+          83.54,
+          82.87,
+          83.78,
+          87.05,
+          81.98,
+          84.6
+        ],
+        "decode_tok_per_sec_ci95": [
+          72.19,
+          72.23
+        ],
+        "decode_tok_per_sec_trials": [
+          72.23,
+          72.22,
+          72.23,
+          72.23,
+          72.23,
+          72.23,
+          72.23,
+          72.19,
+          72.14,
+          72.18
+        ]
+      }
+    },
+    "hf_torchao_int4": {
+      "available": true,
+      "vram_mb": 5787.9,
+      "compute_dtype": "bfloat16",
+      "lm_head_excluded": true,
+      "perplexity": 27.4287,
+      "ppl_delta_vs_fp16": 0.0395,
+      "logit_cosine_vs_fp16": 0.950762,
+      "eager": {
+        "prompt_tokens": 512,
+        "generated_tokens": 128,
+        "ttft_ms": 449.99,
+        "decode_total_ms": 7293.37,
+        "tpot_ms": 57.428,
+        "decode_tok_per_sec": 17.41,
+        "cudagraph_active": false,
+        "cudagraph_error": null,
+        "trials": 10,
+        "ttft_ci95_low_ms": 435.0,
+        "ttft_ci95_high_ms": 465.41,
+        "ttft_trials_ms": [
+          415.59,
+          441.35,
+          467.02,
+          437.1,
+          465.41,
+          461.34,
+          435.0,
+          466.05,
+          433.82,
+          458.63
+        ],
+        "decode_tok_per_sec_ci95": [
+          17.3,
+          17.55
+        ],
+        "decode_tok_per_sec_trials": [
+          17.61,
+          17.57,
+          17.29,
+          17.54,
+          17.27,
+          17.32,
+          17.51,
+          17.33,
+          17.41,
+          17.41
+        ]
+      },
+      "cudagraph": {
+        "prompt_tokens": 512,
+        "generated_tokens": 128,
+        "ttft_ms": 415.5,
+        "decode_total_ms": 1282.03,
+        "tpot_ms": 10.095,
+        "decode_tok_per_sec": 99.06,
+        "cudagraph_active": true,
+        "cudagraph_error": null,
+        "trials": 10,
+        "ttft_ci95_low_ms": 415.44,
+        "ttft_ci95_high_ms": 415.8,
+        "ttft_trials_ms": [
+          415.68,
+          415.8,
+          415.9,
+          415.89,
+          415.43,
+          415.5,
+          415.44,
+          415.49,
+          415.49,
+          415.41
+        ],
+        "decode_tok_per_sec_ci95": [
+          99.03,
+          99.08
+        ],
+        "decode_tok_per_sec_trials": [
+          99.06,
+          99.03,
+          98.97,
+          99.06,
+          99.13,
+          99.08,
+          99.03,
+          99.07,
+          99.09,
+          99.02
+        ]
+      }
+    }
+  }
+}

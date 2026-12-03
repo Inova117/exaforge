@@ -1,0 +1,2183 @@
+{
+  "schema_version": "exaforge_verified_report_v2",
+  "generated_at_utc": "2026-12-03T00:04:33.510504+00:00",
+  "elapsed_seconds": 733.38,
+  "git_commit": "b280269",
+  "provenance": {
+    "git_commit": "b280269",
+    "git_commit_full": "b280269e1db42ccbb93f2a77c31054842cfd695f",
+    "git_branch": "main",
+    "git_dirty": true,
+    "git_source": "git",
+    "source_tree_sha256": "3278cae8ba00323e47e4c18dd7b4fe3a56e7790166bd309b746c0ba2e90a9fcc"
+  },
+  "environment": {
+    "os": "Linux-6.6.159+-x86_64-with-glibc2.39",
+    "python": "3.13.16",
+    "torch": "2.14.0+cu130",
+    "triton": "3.8.0",
+    "cuda": "13.0"
+  },
+  "verifier_config": {
+    "isolated_subprocess": true,
+    "reference_precision": "exact_fp32_tf32_off",
+    "baseline_speed_tf32": true,
+    "torch_compile_mode_requested": "max-autotune-best",
+    "torch_compile_modes_observed": [
+      "max-autotune-best"
+    ],
+    "l2_flush_mb": 64,
+    "ood_tests_per_task": 18
+  },
+  "public_reference_sota": {
+    "benchmark": "KernelBench-Verified (Public Frontier LLMs)",
+    "mean_roofline_pct": 23.5,
+    "geomean_speedup_vs_compile": 0.88
+  },
+  "hardware_profile": {
+    "device_name": "NVIDIA A100-SXM4-40GB",
+    "compute_capability": "8.0",
+    "vram_gb": 39.49,
+    "measured_bw_gb_s": 1347.37,
+    "measured_fp16_tflops": 214.83,
+    "measured_tf32_tflops": 105.69,
+    "ridge_point_fp16": 159.44,
+    "measured_at": "2026-12-02T23:40:34.311636+00:00"
+  },
+  "summaries": {
+    "all_15": {
+      "tasks_total": 15,
+      "tasks_passed": 15,
+      "pass_rate": 1.0,
+      "geomean_speedup_vs_compile": 1.9979,
+      "geomean_speedup_vs_eager": 4.1369,
+      "mean_roofline_pct": 42.82,
+      "median_roofline_pct": 47.62,
+      "tasks_beating_compile": 15
+    },
+    "core_5": {
+      "tasks_total": 5,
+      "tasks_passed": 5,
+      "pass_rate": 1.0,
+      "geomean_speedup_vs_compile": 2.7503,
+      "geomean_speedup_vs_eager": 10.0055,
+      "mean_roofline_pct": 43.09,
+      "median_roofline_pct": 55.61,
+      "tasks_beating_compile": 5
+    },
+    "kernelbench_10": {
+      "tasks_total": 10,
+      "tasks_passed": 10,
+      "pass_rate": 1.0,
+      "geomean_speedup_vs_compile": 1.7028,
+      "geomean_speedup_vs_eager": 2.6601,
+      "mean_roofline_pct": 42.68,
+      "median_roofline_pct": 47.62,
+      "tasks_beating_compile": 10
+    },
+    "kernelbench_l2_6": {
+      "tasks_total": 6,
+      "tasks_passed": 6,
+      "pass_rate": 1.0,
+      "geomean_speedup_vs_compile": 1.5718,
+      "geomean_speedup_vs_eager": 1.6999,
+      "mean_roofline_pct": 45.17,
+      "median_roofline_pct": 47.69,
+      "tasks_beating_compile": 6
+    },
+    "kernelbench_l3_4": {
+      "tasks_total": 4,
+      "tasks_passed": 4,
+      "pass_rate": 1.0,
+      "geomean_speedup_vs_compile": 1.9202,
+      "geomean_speedup_vs_eager": 5.2074,
+      "mean_roofline_pct": 38.95,
+      "median_roofline_pct": 47.62,
+      "tasks_beating_compile": 4
+    }
+  },
+  "milestone_checks": {
+    "hito1": {
+      "fused_int4_dequant_gemv": {
+        "passed_ood": true,
+        "speedup_vs_compile": 3.989,
+        "target_compile_gt_8_5x": false,
+        "effective_bw_gb_s": 319.44,
+        "target_bw_gt_220": true,
+        "roofline_pct": 23.71,
+        "target_roofline_gt_66": false
+      },
+      "fused_moe_router_topk": {
+        "passed_ood": true,
+        "speedup_vs_compile": 6.256,
+        "target_compile_gt_8_0x": false,
+        "effective_bw_gb_s": 95.32,
+        "target_bw_gt_200": false,
+        "roofline_pct": 7.07,
+        "target_roofline_gt_60": false
+      }
+    },
+    "hito2": {
+      "tasks_passed_ge_9": true,
+      "geomean_compile_ge_1_5x": true,
+      "geomean_eager_ge_3_0x": false,
+      "mean_roofline_gt_55": false
+    }
+  },
+  "primitives_count": 10,
+  "primitives": [
+    {
+      "name": "partition_fn_cancellation_moe",
+      "domain": "gpu_kernels",
+      "description": "In softmax->topK->renormalize routing, global partition function Z cancels algebraically: renorm(topK(softmax(l))) == softmax(topK(l)). Eliminates E-way exp() and full-row reduction.",
+      "observed_gain_pct": 304.0,
+      "source_candidate_id": "fused_moe_router_topk_g003_i0",
+      "tags": [
+        "moe",
+        "algebraic_invariant",
+        "register_only",
+        "softmax"
+      ],
+      "created_at": "2026-11-29T02:51:55.993873+00:00"
+    },
+    {
+      "name": "vec32_8nibble_int4_streaming",
+      "domain": "gpu_kernels",
+      "description": "Reinterpret packed INT4 weights as int32 (8 nibbles/load) for 4x wider coalesced GDDR7 reads + register bit-unpacking + algebraic scale/zero-point hoisting.",
+      "observed_gain_pct": 7.9,
+      "source_candidate_id": "fused_int4_dequant_gemv_g007_i1",
+      "tags": [
+        "int4",
+        "vectorized_load",
+        "algebraic_hoist",
+        "blackwell"
+      ],
+      "created_at": "2026-11-29T03:02:32.852669+00:00"
+    },
+    {
+      "name": "k_permuted_mma_hoisted_int4_splitk",
+      "domain": "gpu_kernels",
+      "description": "Commutative K-permutation isomorphism maps 128-bit streaming uint4 INT4 weights directly into Tensor Core mma.sync.m16n8k16 (f32.f16.f16.f32) with zero shuffles/SMEM, hoisting exact-FP32 group scale & zero-point outside MMA + in-CTA Split-K=8 SMEM reduction. Makes M=1..8 decode run at identical ~300 GB/s speed.",
+      "observed_gain_pct": 96.6,
+      "source_candidate_id": "fused_int4_dequant_gemv_g020_i3",
+      "tags": [
+        "int4",
+        "tensor_core",
+        "mma_sync",
+        "k_permutation",
+        "split_k",
+        "exact_fp32_hoist",
+        "nvrtc"
+      ],
+      "created_at": "2026-11-29T03:24:45.888467+00:00"
+    },
+    {
+      "name": "redux_shiftsort_bitonic_moe_topk",
+      "domain": "gpu_kernels",
+      "description": "Order-preserving IEEE-754 float<->u32 bijection + hardware redux.sync.max.u32 + O(1) register shift-sort network (cuts SHFLs 10x) + 2-warp cooperative Split-E 4-step parallel bitonic merge (E=256 at 307 GB/s = 92.8% roofline) + 8-lane quarter-warp 100%-coalesced store (E=64).",
+      "observed_gain_pct": 86.4,
+      "source_candidate_id": "fused_moe_router_topk_g008_i3",
+      "tags": [
+        "moe",
+        "redux_sync",
+        "bitonic_merge",
+        "ieee754_bijection",
+        "quarter_warp",
+        "nvrtc"
+      ],
+      "created_at": "2026-11-29T03:34:13.342335+00:00"
+    },
+    {
+      "name": "algebraic_linearity_colsum_gemv",
+      "domain": "gpu_kernels",
+      "description": "Associative matrix-vector factoring transforms sum_j(X @ W^T) from O(MNK) GEMM into O(NK + MK) column-sum + fused uint4 CUDA NVRTC GEMV (11.24x compile, 341.5 GB/s, 100% Roofline).",
+      "observed_gain_pct": 1024.0,
+      "source_candidate_id": "kb_l2_14_gemm_div_sum_scale_g006_i2",
+      "tags": [
+        "algebraic",
+        "cuda_nvrtc",
+        "memory_bound",
+        "kernelbench_l2"
+      ],
+      "created_at": "2026-11-29T04:10:07.361207+00:00"
+    },
+    {
+      "name": "tile_aligned_gemm_groupnorm_fusion",
+      "domain": "gpu_kernels",
+      "description": "Align GEMM output tile BLOCK_N == GroupSize so each Tensor Core CTA holds a complete GroupNorm group in registers, fusing Matmul+Swish+AddBias+GroupNorm with zero intermediate (M,N) DRAM traffic (1.22x compile, 2.63x eager, 100% Roofline).",
+      "observed_gain_pct": 22.0,
+      "source_candidate_id": "kb_l2_37_matmul_swish_bias_groupnorm_g003_i1",
+      "tags": [
+        "tensor_core",
+        "fusion",
+        "triton",
+        "kernelbench_l2"
+      ],
+      "created_at": "2026-11-29T04:10:07.464817+00:00"
+    },
+    {
+      "name": "zero_copy_split_causal_flash_attn2",
+      "domain": "gpu_kernels",
+      "description": "Zero-copy strided reads directly from fused QKV buffer + reverse-wave causal CTA scheduling + mask-free interior K/V loop + FP16-matched QK^T semantics (2.29x compile, 5.18x eager, 99.2% Roofline).",
+      "observed_gain_pct": 129.0,
+      "source_candidate_id": "kb_l3_43_mingpt_causal_attention_g007_i1",
+      "tags": [
+        "flash_attention",
+        "causal",
+        "triton",
+        "kernelbench_l3"
+      ],
+      "created_at": "2026-11-29T04:10:07.558735+00:00"
+    },
+    {
+      "name": "split_causal_flash_relu_attention",
+      "domain": "gpu_kernels",
+      "description": "Custom tiled Flash-ReLU-Attention (no softmax state) with reverse-wave causal scheduling, mask-free interior loop, and 128x64 Q-tile reuse halving K/V DRAM reads (2.09x compile, 6.49x eager, 97.0% Roofline).",
+      "observed_gain_pct": 108.9,
+      "source_candidate_id": "kb_l3_50_relu_self_attention_g007_i1",
+      "tags": [
+        "flash_attention",
+        "non_softmax",
+        "triton",
+        "kernelbench_l3"
+      ],
+      "created_at": "2026-11-29T04:10:07.617450+00:00"
+    },
+    {
+      "name": "coalesced_smem_fused_ln_transpose",
+      "domain": "gpu_kernels",
+      "description": "512-thread CUDA NVRTC epilogue fuses Bias+Residual+LayerNorm+BCS-Transpose via bank-conflict-free s_out[16][513] SMEM for 100%-coalesced L2 sector stores, paired with divisibility-aware D<=32 FlashAttention-2 (2.55x compile, 7.63x eager).",
+      "observed_gain_pct": 154.5,
+      "source_candidate_id": "kb_l3_31_vision_attention_g006_i1",
+      "tags": [
+        "cuda_nvrtc",
+        "smem_transpose",
+        "fusion",
+        "kernelbench_l3"
+      ],
+      "created_at": "2026-11-29T04:10:07.659395+00:00"
+    },
+    {
+      "name": "occupancy_adaptive_128b_persistent_sk2_int4",
+      "domain": "gpu_kernels",
+      "description": "Occupancy-adaptive Split-K dispatch (num_tiles <= 12*SMs -> In-CTA SK8 at 312.8 GB/s; num_tiles > 12*SMs -> SM-aligned Persistent SK2 with 128B full-cache-line contiguous bursts per warp, eliminating cross-warp .cs eviction and pushing N=11008 from 160.4 to 254.6 GB/s, mean 292.9 GB/s / 88.5% Roofline, 13.47x compile).",
+      "observed_gain_pct": 58.7,
+      "source_candidate_id": "fused_int4_dequant_gemv_g025_i3",
+      "tags": [
+        "cuda_nvrtc",
+        "tensor_core",
+        "persistent_cta",
+        "int4",
+        "memory_bound"
+      ],
+      "created_at": "2026-11-29T04:52:35.770750+00:00"
+    }
+  ],
+  "results": [
+    {
+      "task_id": "fused_rmsnorm_swiglu",
+      "task_name": "Fused Residual + RMSNorm + SwiGLU Gate",
+      "suite": "core",
+      "candidate_id": "fused_rmsnorm_swiglu_g001_i0",
+      "code_path": "exaforge/domains/gpu_kernels/seeds/fused_rmsnorm_swiglu_v0.py",
+      "code_sha256": "5406740ba3062233",
+      "backend": "Triton",
+      "compile_mode_requested": "max-autotune-best",
+      "compile_mode_actual": "max-autotune-best",
+      "passed": true,
+      "candidate_ms": 0.1307,
+      "eager_ms": 1.0452,
+      "compile_ms": 0.1971,
+      "speedup_vs_eager": 7.887,
+      "speedup_vs_compile": 1.51,
+      "effective_bw_gb_s": 888.45,
+      "effective_tflops": 1.111,
+      "roofline_pct": 65.94,
+      "max_abs_err": 0.03125,
+      "max_rel_err": 0.00589,
+      "bottleneck": "memory_bound",
+      "niche_key": "memory_bound:rf_mid:compact",
+      "error": null,
+      "per_shape": [
+        {
+          "shape": {
+            "N": 4096,
+            "D": 4096
+          },
+          "eager_ms": 1.1965,
+          "compile_ms": 0.1838,
+          "compile_ci95_ms": [
+            0.17869,
+            0.18688
+          ],
+          "compile_available": true,
+          "compile_mode_requested": "max-autotune-best",
+          "compile_mode_actual": "max-autotune-best",
+          "compile_mode_winner": "max-autotune-no-cudagraphs",
+          "compile_candidates_ms": {
+            "max-autotune": 0.4188,
+            "max-autotune-no-cudagraphs": 0.1838
+          },
+          "compile_fallback_errors": {},
+          "candidate_ms": 0.1408,
+          "candidate_ci95_ms": [
+            0.13926,
+            0.14541
+          ],
+          "speedup_vs_eager": 8.498,
+          "speedup_vs_compile": 1.305,
+          "effective_bw_gb_s": 953.31,
+          "effective_tflops": 1.1916,
+          "roofline_pct": 70.75,
+          "bottleneck": "memory_bound"
+        },
+        {
+          "shape": {
+            "N": 2048,
+            "D": 5120
+          },
+          "eager_ms": 0.7629,
+          "compile_ms": 0.1807,
+          "compile_ci95_ms": [
+            0.17715,
+            0.19098
+          ],
+          "compile_available": true,
+          "compile_mode_requested": "max-autotune-best",
+          "compile_mode_actual": "max-autotune-best",
+          "compile_mode_winner": "max-autotune-no-cudagraphs",
+          "compile_candidates_ms": {
+            "max-autotune": 0.3707,
+            "max-autotune-no-cudagraphs": 0.1807
+          },
+          "compile_fallback_errors": {},
+          "candidate_ms": 0.1096,
+          "candidate_ci95_ms": [
+            0.10752,
+            0.11622
+          ],
+          "speedup_vs_eager": 6.961,
+          "speedup_vs_compile": 1.649,
+          "effective_bw_gb_s": 765.48,
+          "effective_tflops": 0.9567,
+          "roofline_pct": 56.81,
+          "bottleneck": "memory_bound"
+        },
+        {
+          "shape": {
+            "N": 8192,
+            "D": 2048
+          },
+          "eager_ms": 1.1761,
+          "compile_ms": 0.2268,
+          "compile_ci95_ms": [
+            0.22016,
+            0.23347
+          ],
+          "compile_available": true,
+          "compile_mode_requested": "max-autotune-best",
+          "compile_mode_actual": "max-autotune-best",
+          "compile_mode_winner": "max-autotune-no-cudagraphs",
+          "compile_candidates_ms": {
+            "max-autotune": 0.4628,
+            "max-autotune-no-cudagraphs": 0.2268
+          },
+          "compile_fallback_errors": {},
+          "candidate_ms": 0.1418,
+          "candidate_ci95_ms": [
+            0.13773,
+            0.14899
+          ],
+          "speedup_vs_eager": 8.294,
+          "speedup_vs_compile": 1.599,
+          "effective_bw_gb_s": 946.56,
+          "effective_tflops": 1.1832,
+          "roofline_pct": 70.25,
+          "bottleneck": "memory_bound"
+        }
+      ]
+    },
+    {
+      "task_id": "fused_moe_router_topk",
+      "task_name": "Fused MoE Softmax + Top-K + Renormalize Router",
+      "suite": "core",
+      "candidate_id": "fused_moe_router_topk_g008_i3",
+      "code_path": "data/generated/fused_moe_router_topk/fused_moe_qwarp_g008_i3.py",
+      "code_sha256": "3b4799a6afa4ff71",
+      "backend": "CUDA C++/PTX (NVRTC)",
+      "compile_mode_requested": "max-autotune-best",
+      "compile_mode_actual": "max-autotune-best",
+      "passed": true,
+      "candidate_ms": 0.036,
+      "eager_ms": 0.1568,
+      "compile_ms": 0.2272,
+      "speedup_vs_eager": 4.348,
+      "speedup_vs_compile": 6.256,
+      "effective_bw_gb_s": 95.32,
+      "effective_tflops": 0.136,
+      "roofline_pct": 7.07,
+      "max_abs_err": 0.000488,
+      "max_rel_err": 0.000951,
+      "bottleneck": "launch_bound",
+      "niche_key": "launch_bound:rf_low:complex",
+      "error": null,
+      "per_shape": [
+        {
+          "shape": {
+            "T": 4096,
+            "E": 64,
+            "K": 8
+          },
+          "eager_ms": 0.148,
+          "compile_ms": 0.1879,
+          "compile_ci95_ms": [
+            0.18074,
+            0.19149
+          ],
+          "compile_available": true,
+          "compile_mode_requested": "max-autotune-best",
+          "compile_mode_actual": "max-autotune-best",
+          "compile_mode_winner": "max-autotune-no-cudagraphs",
+          "compile_candidates_ms": {
+            "max-autotune": 0.2063,
+            "max-autotune-no-cudagraphs": 0.1879
+          },
+          "compile_fallback_errors": {},
+          "candidate_ms": 0.0369,
+          "candidate_ci95_ms": [
+            0.03533,
+            0.04198
+          ],
+          "speedup_vs_eager": 4.011,
+          "speedup_vs_compile": 5.092,
+          "effective_bw_gb_s": 33.74,
+          "effective_tflops": 0.0453,
+          "roofline_pct": 2.5,
+          "bottleneck": "launch_bound"
+        },
+        {
+          "shape": {
+            "T": 8192,
+            "E": 128,
+            "K": 8
+          },
+          "eager_ms": 0.1546,
+          "compile_ms": 0.2478,
+          "compile_ci95_ms": [
+            0.24576,
+            0.24986
+          ],
+          "compile_available": true,
+          "compile_mode_requested": "max-autotune-best",
+          "compile_mode_actual": "max-autotune-best",
+          "compile_mode_winner": "max-autotune-no-cudagraphs",
+          "compile_candidates_ms": {
+            "max-autotune": 0.3169,
+            "max-autotune-no-cudagraphs": 0.2478
+          },
+          "compile_fallback_errors": {},
+          "candidate_ms": 0.0364,
+          "candidate_ci95_ms": [
+            0.03482,
+            0.03994
+          ],
+          "speedup_vs_eager": 4.247,
+          "speedup_vs_compile": 6.808,
+          "effective_bw_gb_s": 126.03,
+          "effective_tflops": 0.1782,
+          "roofline_pct": 9.35,
+          "bottleneck": "launch_bound"
+        },
+        {
+          "shape": {
+            "T": 4096,
+            "E": 256,
+            "K": 8
+          },
+          "eager_ms": 0.1679,
+          "compile_ms": 0.2458,
+          "compile_ci95_ms": [
+            0.2432,
+            0.24934
+          ],
+          "compile_available": true,
+          "compile_mode_requested": "max-autotune-best",
+          "compile_mode_actual": "max-autotune-best",
+          "compile_mode_winner": "max-autotune-no-cudagraphs",
+          "compile_candidates_ms": {
+            "max-autotune": 0.3169,
+            "max-autotune-no-cudagraphs": 0.2458
+          },
+          "compile_fallback_errors": {},
+          "candidate_ms": 0.0348,
+          "candidate_ci95_ms": [
+            0.03379,
+            0.03738
+          ],
+          "speedup_vs_eager": 4.825,
+          "speedup_vs_compile": 7.063,
+          "effective_bw_gb_s": 126.18,
+          "effective_tflops": 0.1836,
+          "roofline_pct": 9.36,
+          "bottleneck": "launch_bound"
+        }
+      ]
+    },
+    {
+      "task_id": "fused_int4_dequant_gemv",
+      "task_name": "Fused INT4 Group-Scaled Dequantization + GEMV (LLM Decode)",
+      "suite": "core",
+      "candidate_id": "fused_int4_dequant_gemv_g025_i3",
+      "code_path": "data/generated/fused_int4_dequant_gemv/fused_int4_mma_g025_i3.py",
+      "code_sha256": "0df4406625c0e3f4",
+      "backend": "CUDA C++/PTX (NVRTC)",
+      "compile_mode_requested": "max-autotune-best",
+      "compile_mode_actual": "max-autotune-best",
+      "passed": true,
+      "candidate_ms": 0.0413,
+      "eager_ms": 1.4447,
+      "compile_ms": 0.1729,
+      "speedup_vs_eager": 32.446,
+      "speedup_vs_compile": 3.989,
+      "effective_bw_gb_s": 319.44,
+      "effective_tflops": 3.307,
+      "roofline_pct": 23.71,
+      "max_abs_err": 0.0625,
+      "max_rel_err": 0.010771,
+      "bottleneck": "launch_bound",
+      "niche_key": "launch_bound:rf_low:complex",
+      "error": null,
+      "per_shape": [
+        {
+          "shape": {
+            "M": 1,
+            "N": 4096,
+            "K": 4096,
+            "G": 128
+          },
+          "eager_ms": 0.9969,
+          "compile_ms": 0.1055,
+          "compile_ci95_ms": [
+            0.10189,
+            0.11622
+          ],
+          "compile_available": true,
+          "compile_mode_requested": "max-autotune-best",
+          "compile_mode_actual": "max-autotune-best",
+          "compile_mode_winner": "max-autotune-no-cudagraphs",
+          "compile_candidates_ms": {
+            "max-autotune": 0.2217,
+            "max-autotune-no-cudagraphs": 0.1055
+          },
+          "compile_fallback_errors": {},
+          "candidate_ms": 0.0338,
+          "candidate_ci95_ms": [
+            0.03277,
+            0.03584
+          ],
+          "speedup_vs_eager": 29.494,
+          "speedup_vs_compile": 3.121,
+          "effective_bw_gb_s": 264.18,
+          "effective_tflops": 1.9855,
+          "roofline_pct": 19.61,
+          "bottleneck": "launch_bound"
+        },
+        {
+          "shape": {
+            "M": 1,
+            "N": 11008,
+            "K": 4096,
+            "G": 128
+          },
+          "eager_ms": 2.3834,
+          "compile_ms": 0.1541,
+          "compile_ci95_ms": [
+            0.14848,
+            0.15821
+          ],
+          "compile_available": true,
+          "compile_mode_requested": "max-autotune-best",
+          "compile_mode_actual": "max-autotune-best",
+          "compile_mode_winner": "max-autotune-no-cudagraphs",
+          "compile_candidates_ms": {
+            "max-autotune": 0.2949,
+            "max-autotune-no-cudagraphs": 0.1541
+          },
+          "compile_fallback_errors": {},
+          "candidate_ms": 0.0532,
+          "candidate_ci95_ms": [
+            0.05171,
+            0.0553
+          ],
+          "speedup_vs_eager": 44.801,
+          "speedup_vs_compile": 2.897,
+          "effective_bw_gb_s": 450.82,
+          "effective_tflops": 3.3901,
+          "roofline_pct": 33.46,
+          "bottleneck": "memory_bound"
+        },
+        {
+          "shape": {
+            "M": 4,
+            "N": 4096,
+            "K": 4096,
+            "G": 128
+          },
+          "eager_ms": 0.9539,
+          "compile_ms": 0.2591,
+          "compile_ci95_ms": [
+            0.256,
+            0.26214
+          ],
+          "compile_available": true,
+          "compile_mode_requested": "max-autotune-best",
+          "compile_mode_actual": "max-autotune-best",
+          "compile_mode_winner": "max-autotune-no-cudagraphs",
+          "compile_candidates_ms": {
+            "max-autotune": 0.3523,
+            "max-autotune-no-cudagraphs": 0.2591
+          },
+          "compile_fallback_errors": {},
+          "candidate_ms": 0.0369,
+          "candidate_ci95_ms": [
+            0.03482,
+            0.03994
+          ],
+          "speedup_vs_eager": 25.851,
+          "speedup_vs_compile": 7.022,
+          "effective_bw_gb_s": 243.32,
+          "effective_tflops": 4.5467,
+          "roofline_pct": 18.06,
+          "bottleneck": "launch_bound"
+        }
+      ]
+    },
+    {
+      "task_id": "fused_rope_qknorm",
+      "task_name": "Fused QK-RMSNorm + Rotary Position Embedding (RoPE)",
+      "suite": "core",
+      "candidate_id": "fused_rope_qknorm_g001_i0",
+      "code_path": "exaforge/domains/gpu_kernels/seeds/fused_rope_qknorm_v0.py",
+      "code_sha256": "a722172a25aa9462",
+      "backend": "Triton",
+      "compile_mode_requested": "max-autotune-best",
+      "compile_mode_actual": "max-autotune-best",
+      "passed": true,
+      "candidate_ms": 0.1191,
+      "eager_ms": 1.4443,
+      "compile_ms": 0.3222,
+      "speedup_vs_eager": 11.943,
+      "speedup_vs_compile": 2.053,
+      "effective_bw_gb_s": 749.29,
+      "effective_tflops": 1.471,
+      "roofline_pct": 55.61,
+      "max_abs_err": 0.003906,
+      "max_rel_err": 0.011125,
+      "bottleneck": "memory_bound",
+      "niche_key": "memory_bound:rf_mid:medium",
+      "error": null,
+      "per_shape": [
+        {
+          "shape": {
+            "B": 4096,
+            "H": 32,
+            "D": 128
+          },
+          "eager_ms": 1.1187,
+          "compile_ms": 0.1219,
+          "compile_ci95_ms": [
+            0.11725,
+            0.1239
+          ],
+          "compile_available": true,
+          "compile_mode_requested": "max-autotune-best",
+          "compile_mode_actual": "max-autotune-best",
+          "compile_mode_winner": "max-autotune-no-cudagraphs",
+          "compile_candidates_ms": {
+            "max-autotune": 0.2509,
+            "max-autotune-no-cudagraphs": 0.1219
+          },
+          "compile_fallback_errors": {},
+          "candidate_ms": 0.0963,
+          "candidate_ci95_ms": [
+            0.0937,
+            0.10086
+          ],
+          "speedup_vs_eager": 11.617,
+          "speedup_vs_compile": 1.266,
+          "effective_bw_gb_s": 707.76,
+          "effective_tflops": 1.3937,
+          "roofline_pct": 52.53,
+          "bottleneck": "memory_bound"
+        },
+        {
+          "shape": {
+            "B": 2048,
+            "H": 64,
+            "D": 128
+          },
+          "eager_ms": 1.111,
+          "compile_ms": 0.1587,
+          "compile_ci95_ms": [
+            0.15462,
+            0.16333
+          ],
+          "compile_available": true,
+          "compile_mode_requested": "max-autotune-best",
+          "compile_mode_actual": "max-autotune-best",
+          "compile_mode_winner": "max-autotune-no-cudagraphs",
+          "compile_candidates_ms": {
+            "max-autotune": 0.2954,
+            "max-autotune-no-cudagraphs": 0.1587
+          },
+          "compile_fallback_errors": {},
+          "candidate_ms": 0.0973,
+          "candidate_ci95_ms": [
+            0.09421,
+            0.10138
+          ],
+          "speedup_vs_eager": 11.418,
+          "speedup_vs_compile": 1.631,
+          "effective_bw_gb_s": 695.1,
+          "effective_tflops": 1.3794,
+          "roofline_pct": 51.59,
+          "bottleneck": "memory_bound"
+        },
+        {
+          "shape": {
+            "B": 8192,
+            "H": 16,
+            "D": 256
+          },
+          "eager_ms": 2.1033,
+          "compile_ms": 0.6861,
+          "compile_ci95_ms": [
+            0.67789,
+            0.68915
+          ],
+          "compile_available": true,
+          "compile_mode_requested": "max-autotune-best",
+          "compile_mode_actual": "max-autotune-best",
+          "compile_mode_winner": "max-autotune-no-cudagraphs",
+          "compile_candidates_ms": {
+            "max-autotune": 0.8668,
+            "max-autotune-no-cudagraphs": 0.6861
+          },
+          "compile_fallback_errors": {},
+          "candidate_ms": 0.1638,
+          "candidate_ci95_ms": [
+            0.16179,
+            0.16794
+          ],
+          "speedup_vs_eager": 12.841,
+          "speedup_vs_compile": 4.189,
+          "effective_bw_gb_s": 845.01,
+          "effective_tflops": 1.6388,
+          "roofline_pct": 62.72,
+          "bottleneck": "memory_bound"
+        }
+      ]
+    },
+    {
+      "task_id": "fused_cross_entropy_chunked",
+      "task_name": "Fused Online Chunked Cross-Entropy (Large-Vocab LLM Training)",
+      "suite": "core",
+      "candidate_id": "fused_cross_entropy_chunked_g001_i0",
+      "code_path": "exaforge/domains/gpu_kernels/seeds/fused_cross_entropy_chunked_v0.py",
+      "code_sha256": "f7f0dae65ddc860e",
+      "backend": "Triton",
+      "compile_mode_requested": "max-autotune-best",
+      "compile_mode_actual": "max-autotune-best",
+      "passed": true,
+      "candidate_ms": 0.1572,
+      "eager_ms": 1.1846,
+      "compile_ms": 0.321,
+      "speedup_vs_eager": 7.546,
+      "speedup_vs_compile": 2.034,
+      "effective_bw_gb_s": 850.25,
+      "effective_tflops": 2.125,
+      "roofline_pct": 63.11,
+      "max_abs_err": 8e-06,
+      "max_rel_err": 0.0,
+      "bottleneck": "memory_bound",
+      "niche_key": "memory_bound:rf_mid:compact",
+      "error": null,
+      "per_shape": [
+        {
+          "shape": {
+            "N": 2048,
+            "V": 32768
+          },
+          "eager_ms": 1.1448,
+          "compile_ms": 0.2744,
+          "compile_ci95_ms": [
+            0.27238,
+            0.27802
+          ],
+          "compile_available": true,
+          "compile_mode_requested": "max-autotune-best",
+          "compile_mode_actual": "max-autotune-best",
+          "compile_mode_winner": "max-autotune-no-cudagraphs",
+          "compile_candidates_ms": {
+            "max-autotune": 0.5437,
+            "max-autotune-no-cudagraphs": 0.2744
+          },
+          "compile_fallback_errors": {},
+          "candidate_ms": 0.151,
+          "candidate_ci95_ms": [
+            0.14899,
+            0.15565
+          ],
+          "speedup_vs_eager": 7.581,
+          "speedup_vs_compile": 1.817,
+          "effective_bw_gb_s": 889.02,
+          "effective_tflops": 2.2221,
+          "roofline_pct": 65.98,
+          "bottleneck": "memory_bound"
+        },
+        {
+          "shape": {
+            "N": 1024,
+            "V": 65536
+          },
+          "eager_ms": 1.2099,
+          "compile_ms": 0.3364,
+          "compile_ci95_ms": [
+            0.33178,
+            0.3415
+          ],
+          "compile_available": true,
+          "compile_mode_requested": "max-autotune-best",
+          "compile_mode_actual": "max-autotune-best",
+          "compile_mode_winner": "max-autotune-no-cudagraphs",
+          "compile_candidates_ms": {
+            "max-autotune": 0.6968,
+            "max-autotune-no-cudagraphs": 0.3364
+          },
+          "compile_fallback_errors": {},
+          "candidate_ms": 0.1695,
+          "candidate_ci95_ms": [
+            0.16538,
+            0.17203
+          ],
+          "speedup_vs_eager": 7.138,
+          "speedup_vs_compile": 1.985,
+          "effective_bw_gb_s": 791.92,
+          "effective_tflops": 1.9796,
+          "roofline_pct": 58.78,
+          "bottleneck": "memory_bound"
+        },
+        {
+          "shape": {
+            "N": 512,
+            "V": 128256
+          },
+          "eager_ms": 1.1991,
+          "compile_ms": 0.3523,
+          "compile_ci95_ms": [
+            0.35123,
+            0.35533
+          ],
+          "compile_available": true,
+          "compile_mode_requested": "max-autotune-best",
+          "compile_mode_actual": "max-autotune-best",
+          "compile_mode_winner": "max-autotune-no-cudagraphs",
+          "compile_candidates_ms": {
+            "max-autotune": 0.7265,
+            "max-autotune-no-cudagraphs": 0.3523
+          },
+          "compile_fallback_errors": {},
+          "candidate_ms": 0.151,
+          "candidate_ci95_ms": [
+            0.14848,
+            0.15258
+          ],
+          "speedup_vs_eager": 7.941,
+          "speedup_vs_compile": 2.333,
+          "effective_bw_gb_s": 869.8,
+          "effective_tflops": 2.1744,
+          "roofline_pct": 64.56,
+          "bottleneck": "memory_bound"
+        }
+      ]
+    },
+    {
+      "task_id": "kb_l2_14_gemm_div_sum_scale",
+      "task_name": "KernelBench L2 #14: Gemm + Divide + Sum + Scaling",
+      "suite": "kernelbench_l2",
+      "candidate_id": "kb_l2_14_gemm_div_sum_scale_g006_i2",
+      "code_path": "data/generated/kb_l2_14_gemm_div_sum_scale/kb_l2_14_g006_i2.py",
+      "code_sha256": "34d518f45589406c",
+      "backend": "CUDA C++ (NVRTC)",
+      "compile_mode_requested": "max-autotune-best",
+      "compile_mode_actual": "max-autotune-best",
+      "passed": true,
+      "candidate_ms": 0.1601,
+      "eager_ms": 0.5501,
+      "compile_ms": 0.562,
+      "speedup_vs_eager": 3.294,
+      "speedup_vs_compile": 3.48,
+      "effective_bw_gb_s": 689.33,
+      "effective_tflops": 0.208,
+      "roofline_pct": 51.16,
+      "max_abs_err": 0.00209,
+      "max_rel_err": 0.035715,
+      "bottleneck": "memory_bound",
+      "niche_key": "memory_bound:rf_mid:medium",
+      "error": null,
+      "per_shape": [
+        {
+          "shape": {
+            "M": 1024,
+            "K": 4096,
+            "N": 4096
+          },
+          "eager_ms": 0.4393,
+          "compile_ms": 0.4925,
+          "compile_ci95_ms": [
+            0.48691,
+            0.49664
+          ],
+          "compile_available": true,
+          "compile_mode_requested": "max-autotune-best",
+          "compile_mode_actual": "max-autotune-best",
+          "compile_mode_winner": "max-autotune-no-cudagraphs",
+          "compile_candidates_ms": {
+            "max-autotune": 0.6917,
+            "max-autotune-no-cudagraphs": 0.4925
+          },
+          "compile_fallback_errors": {},
+          "candidate_ms": 0.1495,
+          "candidate_ci95_ms": [
+            0.14643,
+            0.15155
+          ],
+          "speedup_vs_eager": 2.938,
+          "speedup_vs_compile": 3.294,
+          "effective_bw_gb_s": 561.14,
+          "effective_tflops": 0.1683,
+          "roofline_pct": 41.65,
+          "bottleneck": "memory_bound"
+        },
+        {
+          "shape": {
+            "M": 512,
+            "K": 8192,
+            "N": 4096
+          },
+          "eager_ms": 0.4101,
+          "compile_ms": 0.4941,
+          "compile_ci95_ms": [
+            0.48998,
+            0.50022
+          ],
+          "compile_available": true,
+          "compile_mode_requested": "max-autotune-best",
+          "compile_mode_actual": "max-autotune-best",
+          "compile_mode_winner": "max-autotune-no-cudagraphs",
+          "compile_candidates_ms": {
+            "max-autotune": 0.7485,
+            "max-autotune-no-cudagraphs": 0.4941
+          },
+          "compile_fallback_errors": {},
+          "candidate_ms": 0.1838,
+          "candidate_ci95_ms": [
+            0.18022,
+            0.18688
+          ],
+          "speedup_vs_eager": 2.231,
+          "speedup_vs_compile": 2.688,
+          "effective_bw_gb_s": 821.53,
+          "effective_tflops": 0.2282,
+          "roofline_pct": 60.97,
+          "bottleneck": "memory_bound"
+        },
+        {
+          "shape": {
+            "M": 2048,
+            "K": 4096,
+            "N": 4096
+          },
+          "eager_ms": 0.8008,
+          "compile_ms": 0.6994,
+          "compile_ci95_ms": [
+            0.69786,
+            0.704
+          ],
+          "compile_available": true,
+          "compile_mode_requested": "max-autotune-best",
+          "compile_mode_actual": "max-autotune-best",
+          "compile_mode_winner": "max-autotune-no-cudagraphs",
+          "compile_candidates_ms": {
+            "max-autotune": 1.026,
+            "max-autotune-no-cudagraphs": 0.6994
+          },
+          "compile_fallback_errors": {},
+          "candidate_ms": 0.1469,
+          "candidate_ci95_ms": [
+            0.14438,
+            0.14899
+          ],
+          "speedup_vs_eager": 5.451,
+          "speedup_vs_compile": 4.761,
+          "effective_bw_gb_s": 685.31,
+          "effective_tflops": 0.2284,
+          "roofline_pct": 50.86,
+          "bottleneck": "memory_bound"
+        }
+      ]
+    },
+    {
+      "task_id": "kb_l2_22_matmul_scale_res_clamp_lse_mish",
+      "task_name": "KernelBench L2 #22: Matmul + Scale + ResAdd + Clamp + LogSumExp + Mish",
+      "suite": "kernelbench_l2",
+      "candidate_id": "kb_l2_22_matmul_scale_res_clamp_lse_mish_g003_i1",
+      "code_path": "data/generated/kb_l2_22_matmul_scale_res_clamp_lse_mish/kb_l2_22_g003_i1.py",
+      "code_sha256": "f660f141205232c0",
+      "backend": "Triton",
+      "compile_mode_requested": "max-autotune-best",
+      "compile_mode_actual": "max-autotune-best",
+      "passed": true,
+      "candidate_ms": 0.3181,
+      "eager_ms": 0.4949,
+      "compile_ms": 0.3289,
+      "speedup_vs_eager": 1.518,
+      "speedup_vs_compile": 1.028,
+      "effective_bw_gb_s": 144.71,
+      "effective_tflops": 108.155,
+      "roofline_pct": 50.34,
+      "max_abs_err": 0.25,
+      "max_rel_err": 0.000928,
+      "bottleneck": "compute_bound",
+      "niche_key": "compute_bound:rf_mid:medium",
+      "error": null,
+      "per_shape": [
+        {
+          "shape": {
+            "M": 1024,
+            "K": 4096,
+            "N": 4096
+          },
+          "eager_ms": 0.4178,
+          "compile_ms": 0.2888,
+          "compile_ci95_ms": [
+            0.28416,
+            0.29082
+          ],
+          "compile_available": true,
+          "compile_mode_requested": "max-autotune-best",
+          "compile_mode_actual": "max-autotune-best",
+          "compile_mode_winner": "max-autotune-no-cudagraphs",
+          "compile_candidates_ms": {
+            "max-autotune": 0.4321,
+            "max-autotune-no-cudagraphs": 0.2888
+          },
+          "compile_fallback_errors": {},
+          "candidate_ms": 0.321,
+          "candidate_ci95_ms": [
+            0.31744,
+            0.32563
+          ],
+          "speedup_vs_eager": 1.302,
+          "speedup_vs_compile": 0.9,
+          "effective_bw_gb_s": 130.7,
+          "effective_tflops": 107.1442,
+          "roofline_pct": 49.87,
+          "bottleneck": "compute_bound"
+        },
+        {
+          "shape": {
+            "M": 512,
+            "K": 4096,
+            "N": 8192
+          },
+          "eager_ms": 0.4116,
+          "compile_ms": 0.3236,
+          "compile_ci95_ms": [
+            0.32102,
+            0.3287
+          ],
+          "compile_available": true,
+          "compile_mode_requested": "max-autotune-best",
+          "compile_mode_actual": "max-autotune-best",
+          "compile_mode_winner": "max-autotune-no-cudagraphs",
+          "compile_candidates_ms": {
+            "max-autotune": 0.5171,
+            "max-autotune-no-cudagraphs": 0.3236
+          },
+          "compile_fallback_errors": {},
+          "candidate_ms": 0.3195,
+          "candidate_ci95_ms": [
+            0.31488,
+            0.32154
+          ],
+          "speedup_vs_eager": 1.288,
+          "speedup_vs_compile": 1.013,
+          "effective_bw_gb_s": 223.23,
+          "effective_tflops": 107.6472,
+          "roofline_pct": 50.11,
+          "bottleneck": "compute_bound"
+        },
+        {
+          "shape": {
+            "M": 2048,
+            "K": 2048,
+            "N": 4096
+          },
+          "eager_ms": 0.6554,
+          "compile_ms": 0.3743,
+          "compile_ci95_ms": [
+            0.3712,
+            0.38144
+          ],
+          "compile_available": true,
+          "compile_mode_requested": "max-autotune-best",
+          "compile_mode_actual": "max-autotune-best",
+          "compile_mode_winner": "max-autotune-no-cudagraphs",
+          "compile_candidates_ms": {
+            "max-autotune": 0.4598,
+            "max-autotune-no-cudagraphs": 0.3743
+          },
+          "compile_fallback_errors": {},
+          "candidate_ms": 0.3139,
+          "candidate_ci95_ms": [
+            0.3113,
+            0.31693
+          ],
+          "speedup_vs_eager": 2.088,
+          "speedup_vs_compile": 1.192,
+          "effective_bw_gb_s": 80.21,
+          "effective_tflops": 109.6746,
+          "roofline_pct": 51.05,
+          "bottleneck": "compute_bound"
+        }
+      ]
+    },
+    {
+      "task_id": "kb_l2_37_matmul_swish_bias_groupnorm",
+      "task_name": "KernelBench L2 #37: Matmul + Swish + BiasAdd + GroupNorm",
+      "suite": "kernelbench_l2",
+      "candidate_id": "kb_l2_37_matmul_swish_bias_groupnorm_g003_i1",
+      "code_path": "data/generated/kb_l2_37_matmul_swish_bias_groupnorm/kb_l2_37_g003_i1.py",
+      "code_sha256": "4cbbec1494e11dfd",
+      "backend": "Triton",
+      "compile_mode_requested": "max-autotune-best",
+      "compile_mode_actual": "max-autotune-best",
+      "passed": true,
+      "candidate_ms": 0.2038,
+      "eager_ms": 0.5401,
+      "compile_ms": 0.3019,
+      "speedup_vs_eager": 2.542,
+      "speedup_vs_compile": 1.437,
+      "effective_bw_gb_s": 145.35,
+      "effective_tflops": 85.396,
+      "roofline_pct": 39.75,
+      "max_abs_err": 0.003906,
+      "max_rel_err": 60.700722,
+      "bottleneck": "compute_bound",
+      "niche_key": "compute_bound:rf_low:medium",
+      "error": null,
+      "per_shape": [
+        {
+          "shape": {
+            "M": 2048,
+            "K": 1024,
+            "N": 4096,
+            "G": 64
+          },
+          "eager_ms": 0.6579,
+          "compile_ms": 0.1981,
+          "compile_ci95_ms": [
+            0.19558,
+            0.20275
+          ],
+          "compile_available": true,
+          "compile_mode_requested": "max-autotune-best",
+          "compile_mode_actual": "max-autotune-best",
+          "compile_mode_winner": "max-autotune-no-cudagraphs",
+          "compile_candidates_ms": {
+            "max-autotune": 0.3067,
+            "max-autotune-no-cudagraphs": 0.1981
+          },
+          "compile_fallback_errors": {},
+          "candidate_ms": 0.2104,
+          "candidate_ci95_ms": [
+            0.20378,
+            0.21299
+          ],
+          "speedup_vs_eager": 3.127,
+          "speedup_vs_compile": 0.942,
+          "effective_bw_gb_s": 139.7,
+          "effective_tflops": 82.1318,
+          "roofline_pct": 38.23,
+          "bottleneck": "compute_bound"
+        },
+        {
+          "shape": {
+            "M": 4096,
+            "K": 1024,
+            "N": 2048,
+            "G": 32
+          },
+          "eager_ms": 0.6323,
+          "compile_ms": 0.3456,
+          "compile_ci95_ms": [
+            0.34253,
+            0.3497
+          ],
+          "compile_available": true,
+          "compile_mode_requested": "max-autotune-best",
+          "compile_mode_actual": "max-autotune-best",
+          "compile_mode_winner": "max-autotune-no-cudagraphs",
+          "compile_candidates_ms": {
+            "max-autotune": 0.5094,
+            "max-autotune-no-cudagraphs": 0.3456
+          },
+          "compile_fallback_errors": {},
+          "candidate_ms": 0.1797,
+          "candidate_ci95_ms": [
+            0.17664,
+            0.18227
+          ],
+          "speedup_vs_eager": 3.519,
+          "speedup_vs_compile": 1.923,
+          "effective_bw_gb_s": 163.48,
+          "effective_tflops": 96.1632,
+          "roofline_pct": 44.76,
+          "bottleneck": "compute_bound"
+        },
+        {
+          "shape": {
+            "M": 1024,
+            "K": 2048,
+            "N": 4096,
+            "G": 64
+          },
+          "eager_ms": 0.3302,
+          "compile_ms": 0.362,
+          "compile_ci95_ms": [
+            0.3584,
+            0.36762
+          ],
+          "compile_available": true,
+          "compile_mode_requested": "max-autotune-best",
+          "compile_mode_actual": "max-autotune-best",
+          "compile_mode_winner": "max-autotune-no-cudagraphs",
+          "compile_candidates_ms": {
+            "max-autotune": 0.4603,
+            "max-autotune-no-cudagraphs": 0.362
+          },
+          "compile_fallback_errors": {},
+          "candidate_ms": 0.2212,
+          "candidate_ci95_ms": [
+            0.2176,
+            0.22374
+          ],
+          "speedup_vs_eager": 1.493,
+          "speedup_vs_compile": 1.637,
+          "effective_bw_gb_s": 132.88,
+          "effective_tflops": 77.8942,
+          "roofline_pct": 36.26,
+          "bottleneck": "compute_bound"
+        }
+      ]
+    },
+    {
+      "task_id": "kb_l2_56_matmul_sigmoid_sum",
+      "task_name": "KernelBench L2 #56: Matmul + Sigmoid + Sum",
+      "suite": "kernelbench_l2",
+      "candidate_id": "kb_l2_56_matmul_sigmoid_sum_g001_i0",
+      "code_path": "data/generated/kb_l2_56_matmul_sigmoid_sum/kb_l2_56_g001_i0.py",
+      "code_sha256": "614171afc98f8c0e",
+      "backend": "Triton",
+      "compile_mode_requested": "max-autotune-best",
+      "compile_mode_actual": "max-autotune-best",
+      "passed": true,
+      "candidate_ms": 0.1452,
+      "eager_ms": 0.1665,
+      "compile_ms": 0.2084,
+      "speedup_vs_eager": 1.155,
+      "speedup_vs_compile": 1.408,
+      "effective_bw_gb_s": 517.2,
+      "effective_tflops": 60.826,
+      "roofline_pct": 42.16,
+      "max_abs_err": 0.0,
+      "max_rel_err": 0.0,
+      "bottleneck": "memory_bound",
+      "niche_key": "memory_bound:rf_low:compact",
+      "error": null,
+      "per_shape": [
+        {
+          "shape": {
+            "M": 128,
+            "K": 4096,
+            "N": 8192
+          },
+          "eager_ms": 0.1597,
+          "compile_ms": 0.1592,
+          "compile_ci95_ms": [
+            0.15514,
+            0.16435
+          ],
+          "compile_available": true,
+          "compile_mode_requested": "max-autotune-best",
+          "compile_mode_actual": "max-autotune-best",
+          "compile_mode_winner": "max-autotune-no-cudagraphs",
+          "compile_candidates_ms": {
+            "max-autotune": 0.3497,
+            "max-autotune-no-cudagraphs": 0.1592
+          },
+          "compile_fallback_errors": {},
+          "candidate_ms": 0.1372,
+          "candidate_ci95_ms": [
+            0.13619,
+            0.13926
+          ],
+          "speedup_vs_eager": 1.164,
+          "speedup_vs_compile": 1.16,
+          "effective_bw_gb_s": 496.9,
+          "effective_tflops": 62.6471,
+          "roofline_pct": 36.88,
+          "bottleneck": "memory_bound"
+        },
+        {
+          "shape": {
+            "M": 256,
+            "K": 4096,
+            "N": 4096
+          },
+          "eager_ms": 0.1464,
+          "compile_ms": 0.1802,
+          "compile_ci95_ms": [
+            0.1751,
+            0.18227
+          ],
+          "compile_available": true,
+          "compile_mode_requested": "max-autotune-best",
+          "compile_mode_actual": "max-autotune-best",
+          "compile_mode_winner": "max-autotune-no-cudagraphs",
+          "compile_candidates_ms": {
+            "max-autotune": 0.2949,
+            "max-autotune-no-cudagraphs": 0.1802
+          },
+          "compile_fallback_errors": {},
+          "candidate_ms": 0.1198,
+          "candidate_ci95_ms": [
+            0.11674,
+            0.12237
+          ],
+          "speedup_vs_eager": 1.222,
+          "speedup_vs_compile": 1.504,
+          "effective_bw_gb_s": 297.67,
+          "effective_tflops": 71.7461,
+          "roofline_pct": 33.4,
+          "bottleneck": "compute_bound"
+        },
+        {
+          "shape": {
+            "M": 64,
+            "K": 8192,
+            "N": 8192
+          },
+          "eager_ms": 0.1935,
+          "compile_ms": 0.2857,
+          "compile_ci95_ms": [
+            0.28365,
+            0.29338
+          ],
+          "compile_available": true,
+          "compile_mode_requested": "max-autotune-best",
+          "compile_mode_actual": "max-autotune-best",
+          "compile_mode_winner": "max-autotune-no-cudagraphs",
+          "compile_candidates_ms": {
+            "max-autotune": 0.5233,
+            "max-autotune-no-cudagraphs": 0.2857
+          },
+          "compile_fallback_errors": {},
+          "candidate_ms": 0.1787,
+          "candidate_ci95_ms": [
+            0.17818,
+            0.18278
+          ],
+          "speedup_vs_eager": 1.083,
+          "speedup_vs_compile": 1.599,
+          "effective_bw_gb_s": 757.04,
+          "effective_tflops": 48.0837,
+          "roofline_pct": 56.19,
+          "bottleneck": "memory_bound"
+        }
+      ]
+    },
+    {
+      "task_id": "kb_l2_95_matmul_add_swish_tanh_gelu_hardtanh",
+      "task_name": "KernelBench L2 #95: Matmul + Add + Swish + Tanh + GELU + Hardtanh",
+      "suite": "kernelbench_l2",
+      "candidate_id": "kb_l2_95_matmul_add_swish_tanh_gelu_hardtanh_g005_i1",
+      "code_path": "data/generated/kb_l2_95_matmul_add_swish_tanh_gelu_hardtanh/kb_l2_95_g005_i1.py",
+      "code_sha256": "e59b434e4d1e3139",
+      "backend": "Triton",
+      "compile_mode_requested": "max-autotune-best",
+      "compile_mode_actual": "max-autotune-best",
+      "passed": true,
+      "candidate_ms": 0.2014,
+      "eager_ms": 0.2674,
+      "compile_ms": 0.254,
+      "speedup_vs_eager": 1.321,
+      "speedup_vs_compile": 1.252,
+      "effective_bw_gb_s": 242.75,
+      "effective_tflops": 85.742,
+      "roofline_pct": 39.91,
+      "max_abs_err": 0.005615,
+      "max_rel_err": 65.898895,
+      "bottleneck": "compute_bound",
+      "niche_key": "compute_bound:rf_low:compact",
+      "error": null,
+      "per_shape": [
+        {
+          "shape": {
+            "M": 512,
+            "K": 4096,
+            "N": 4096
+          },
+          "eager_ms": 0.2437,
+          "compile_ms": 0.2104,
+          "compile_ci95_ms": [
+            0.20787,
+            0.2135
+          ],
+          "compile_available": true,
+          "compile_mode_requested": "max-autotune-best",
+          "compile_mode_actual": "max-autotune-best",
+          "compile_mode_winner": "max-autotune-no-cudagraphs",
+          "compile_candidates_ms": {
+            "max-autotune": 0.3523,
+            "max-autotune-no-cudagraphs": 0.2104
+          },
+          "compile_fallback_errors": {},
+          "candidate_ms": 0.1935,
+          "candidate_ci95_ms": [
+            0.18944,
+            0.19661
+          ],
+          "speedup_vs_eager": 1.259,
+          "speedup_vs_compile": 1.087,
+          "effective_bw_gb_s": 216.84,
+          "effective_tflops": 88.9799,
+          "roofline_pct": 41.42,
+          "bottleneck": "compute_bound"
+        },
+        {
+          "shape": {
+            "M": 1024,
+            "K": 2048,
+            "N": 4096
+          },
+          "eager_ms": 0.3092,
+          "compile_ms": 0.2673,
+          "compile_ci95_ms": [
+            0.26317,
+            0.2729
+          ],
+          "compile_available": true,
+          "compile_mode_requested": "max-autotune-best",
+          "compile_mode_actual": "max-autotune-best",
+          "compile_mode_winner": "max-autotune-no-cudagraphs",
+          "compile_candidates_ms": {
+            "max-autotune": 0.3348,
+            "max-autotune-no-cudagraphs": 0.2673
+          },
+          "compile_fallback_errors": {},
+          "candidate_ms": 0.2145,
+          "candidate_ci95_ms": [
+            0.21094,
+            0.21914
+          ],
+          "speedup_vs_eager": 1.441,
+          "speedup_vs_compile": 1.246,
+          "effective_bw_gb_s": 136.95,
+          "effective_tflops": 80.4446,
+          "roofline_pct": 37.45,
+          "bottleneck": "compute_bound"
+        },
+        {
+          "shape": {
+            "M": 256,
+            "K": 4096,
+            "N": 8192
+          },
+          "eager_ms": 0.2493,
+          "compile_ms": 0.2842,
+          "compile_ci95_ms": [
+            0.27802,
+            0.29184
+          ],
+          "compile_available": true,
+          "compile_mode_requested": "max-autotune-best",
+          "compile_mode_actual": "max-autotune-best",
+          "compile_mode_winner": "max-autotune-no-cudagraphs",
+          "compile_candidates_ms": {
+            "max-autotune": 0.427,
+            "max-autotune-no-cudagraphs": 0.2842
+          },
+          "compile_fallback_errors": {},
+          "candidate_ms": 0.1961,
+          "candidate_ci95_ms": [
+            0.18944,
+            0.20019
+          ],
+          "speedup_vs_eager": 1.271,
+          "speedup_vs_compile": 1.449,
+          "effective_bw_gb_s": 374.47,
+          "effective_tflops": 87.8002,
+          "roofline_pct": 40.87,
+          "bottleneck": "compute_bound"
+        }
+      ]
+    },
+    {
+      "task_id": "kb_l2_99_matmul_gelu_softmax",
+      "task_name": "KernelBench L2 #99: Matmul + GELU + Softmax",
+      "suite": "kernelbench_l2",
+      "candidate_id": "kb_l2_99_matmul_gelu_softmax_g001_i0",
+      "code_path": "data/generated/kb_l2_99_matmul_gelu_softmax/kb_l2_99_g001_i0.py",
+      "code_sha256": "36904f2358e628a7",
+      "backend": "Triton",
+      "compile_mode_requested": "max-autotune-best",
+      "compile_mode_actual": "max-autotune-best",
+      "passed": true,
+      "candidate_ms": 0.1684,
+      "eager_ms": 0.2096,
+      "compile_ms": 0.2804,
+      "speedup_vs_eager": 1.244,
+      "speedup_vs_compile": 1.664,
+      "effective_bw_gb_s": 283.99,
+      "effective_tflops": 102.456,
+      "roofline_pct": 47.69,
+      "max_abs_err": 3.1e-05,
+      "max_rel_err": 0.005925,
+      "bottleneck": "compute_bound",
+      "niche_key": "compute_bound:rf_mid:compact",
+      "error": null,
+      "per_shape": [
+        {
+          "shape": {
+            "M": 512,
+            "K": 4096,
+            "N": 4096
+          },
+          "eager_ms": 0.1976,
+          "compile_ms": 0.2621,
+          "compile_ci95_ms": [
+            0.25446,
+            0.27085
+          ],
+          "compile_available": true,
+          "compile_mode_requested": "max-autotune-best",
+          "compile_mode_actual": "max-autotune-best",
+          "compile_mode_winner": "max-autotune-no-cudagraphs",
+          "compile_candidates_ms": {
+            "max-autotune": 0.3666,
+            "max-autotune-no-cudagraphs": 0.2621
+          },
+          "compile_fallback_errors": {},
+          "candidate_ms": 0.1756,
+          "candidate_ci95_ms": [
+            0.16589,
+            0.1879
+          ],
+          "speedup_vs_eager": 1.125,
+          "speedup_vs_compile": 1.493,
+          "effective_bw_gb_s": 238.9,
+          "effective_tflops": 98.0024,
+          "roofline_pct": 45.62,
+          "bottleneck": "compute_bound"
+        },
+        {
+          "shape": {
+            "M": 1024,
+            "K": 2048,
+            "N": 4096
+          },
+          "eager_ms": 0.2237,
+          "compile_ms": 0.2811,
+          "compile_ci95_ms": [
+            0.27597,
+            0.28467
+          ],
+          "compile_available": true,
+          "compile_mode_requested": "max-autotune-best",
+          "compile_mode_actual": "max-autotune-best",
+          "compile_mode_winner": "max-autotune-no-cudagraphs",
+          "compile_candidates_ms": {
+            "max-autotune": 0.384,
+            "max-autotune-no-cudagraphs": 0.2811
+          },
+          "compile_fallback_errors": {},
+          "candidate_ms": 0.1577,
+          "candidate_ci95_ms": [
+            0.15667,
+            0.15923
+          ],
+          "speedup_vs_eager": 1.419,
+          "speedup_vs_compile": 1.782,
+          "effective_bw_gb_s": 186.23,
+          "effective_tflops": 109.3126,
+          "roofline_pct": 50.88,
+          "bottleneck": "compute_bound"
+        },
+        {
+          "shape": {
+            "M": 256,
+            "K": 4096,
+            "N": 8192
+          },
+          "eager_ms": 0.2074,
+          "compile_ms": 0.298,
+          "compile_ci95_ms": [
+            0.29645,
+            0.30208
+          ],
+          "compile_available": true,
+          "compile_mode_requested": "max-autotune-best",
+          "compile_mode_actual": "max-autotune-best",
+          "compile_mode_winner": "max-autotune-no-cudagraphs",
+          "compile_candidates_ms": {
+            "max-autotune": 0.4429,
+            "max-autotune-no-cudagraphs": 0.298
+          },
+          "compile_fallback_errors": {},
+          "candidate_ms": 0.172,
+          "candidate_ci95_ms": [
+            0.17152,
+            0.17306
+          ],
+          "speedup_vs_eager": 1.206,
+          "speedup_vs_compile": 1.733,
+          "effective_bw_gb_s": 426.84,
+          "effective_tflops": 100.0537,
+          "roofline_pct": 46.57,
+          "bottleneck": "compute_bound"
+        }
+      ]
+    },
+    {
+      "task_id": "kb_l3_43_mingpt_causal_attention",
+      "task_name": "KernelBench L3 #43: MinGPT Causal Multi-Head Self-Attention",
+      "suite": "kernelbench_l3",
+      "candidate_id": "kb_l3_43_mingpt_causal_attention_g007_i1",
+      "code_path": "data/generated/kb_l3_43_mingpt_causal_attention/kb_l3_43_g007_i1.py",
+      "code_sha256": "b02f88ea8716a569",
+      "backend": "Triton",
+      "compile_mode_requested": "max-autotune-best",
+      "compile_mode_actual": "max-autotune-best",
+      "passed": true,
+      "candidate_ms": 0.2162,
+      "eager_ms": 1.4621,
+      "compile_ms": 0.5809,
+      "speedup_vs_eager": 6.291,
+      "speedup_vs_compile": 2.593,
+      "effective_bw_gb_s": 81.16,
+      "effective_tflops": 107.326,
+      "roofline_pct": 49.96,
+      "max_abs_err": 0.007812,
+      "max_rel_err": 121.34584,
+      "bottleneck": "compute_bound",
+      "niche_key": "compute_bound:rf_mid:medium",
+      "error": null,
+      "per_shape": [
+        {
+          "shape": {
+            "B": 8,
+            "T": 512,
+            "C": 768,
+            "H": 12
+          },
+          "eager_ms": 1.3302,
+          "compile_ms": 0.4618,
+          "compile_ci95_ms": [
+            0.4567,
+            0.46541
+          ],
+          "compile_available": true,
+          "compile_mode_requested": "max-autotune-best",
+          "compile_mode_actual": "max-autotune-best",
+          "compile_mode_winner": "max-autotune-no-cudagraphs",
+          "compile_candidates_ms": {
+            "max-autotune": 0.5504,
+            "max-autotune-no-cudagraphs": 0.4618
+          },
+          "compile_fallback_errors": {},
+          "candidate_ms": 0.1935,
+          "candidate_ci95_ms": [
+            0.18893,
+            0.19661
+          ],
+          "speedup_vs_eager": 6.874,
+          "speedup_vs_compile": 2.387,
+          "effective_bw_gb_s": 89.45,
+          "effective_tflops": 116.5301,
+          "roofline_pct": 54.24,
+          "bottleneck": "compute_bound"
+        },
+        {
+          "shape": {
+            "B": 4,
+            "T": 1024,
+            "C": 768,
+            "H": 12
+          },
+          "eager_ms": 2.2231,
+          "compile_ms": 0.832,
+          "compile_ci95_ms": [
+            0.82893,
+            0.8361
+          ],
+          "compile_available": true,
+          "compile_mode_requested": "max-autotune-best",
+          "compile_mode_actual": "max-autotune-best",
+          "compile_mode_winner": "max-autotune-no-cudagraphs",
+          "compile_candidates_ms": {
+            "max-autotune": 0.9539,
+            "max-autotune-no-cudagraphs": 0.832
+          },
+          "compile_fallback_errors": {},
+          "candidate_ms": 0.2529,
+          "candidate_ci95_ms": [
+            0.2519,
+            0.25498
+          ],
+          "speedup_vs_eager": 8.79,
+          "speedup_vs_compile": 3.29,
+          "effective_bw_gb_s": 68.44,
+          "effective_tflops": 101.8972,
+          "roofline_pct": 47.43,
+          "bottleneck": "compute_bound"
+        },
+        {
+          "shape": {
+            "B": 16,
+            "T": 256,
+            "C": 768,
+            "H": 12
+          },
+          "eager_ms": 0.833,
+          "compile_ms": 0.449,
+          "compile_ci95_ms": [
+            0.4439,
+            0.45158
+          ],
+          "compile_available": true,
+          "compile_mode_requested": "max-autotune-best",
+          "compile_mode_actual": "max-autotune-best",
+          "compile_mode_winner": "max-autotune-no-cudagraphs",
+          "compile_candidates_ms": {
+            "max-autotune": 0.6211,
+            "max-autotune-no-cudagraphs": 0.449
+          },
+          "compile_fallback_errors": {},
+          "candidate_ms": 0.2022,
+          "candidate_ci95_ms": [
+            0.20019,
+            0.20378
+          ],
+          "speedup_vs_eager": 4.12,
+          "speedup_vs_compile": 2.221,
+          "effective_bw_gb_s": 85.6,
+          "effective_tflops": 103.5508,
+          "roofline_pct": 48.2,
+          "bottleneck": "compute_bound"
+        }
+      ]
+    },
+    {
+      "task_id": "kb_l3_44_minigpt_block",
+      "task_name": "KernelBench L3 #44: Full MiniGPT Transformer Block",
+      "suite": "kernelbench_l3",
+      "candidate_id": "kb_l3_44_minigpt_block_g001_i0",
+      "code_path": "data/generated/kb_l3_44_minigpt_block/kb_l3_44_g001_i0.py",
+      "code_sha256": "0b10c86adedacd70",
+      "backend": "Triton",
+      "compile_mode_requested": "max-autotune-best",
+      "compile_mode_actual": "max-autotune-best",
+      "passed": true,
+      "candidate_ms": 0.6066,
+      "eager_ms": 2.8416,
+      "compile_ms": 0.9305,
+      "speedup_vs_eager": 4.622,
+      "speedup_vs_compile": 1.517,
+      "effective_bw_gb_s": 44.45,
+      "effective_tflops": 102.304,
+      "roofline_pct": 47.62,
+      "max_abs_err": 0.03125,
+      "max_rel_err": 97.65625,
+      "bottleneck": "compute_bound",
+      "niche_key": "compute_bound:rf_mid:medium",
+      "error": null,
+      "per_shape": [
+        {
+          "shape": {
+            "B": 8,
+            "T": 512,
+            "C": 768,
+            "H": 12
+          },
+          "eager_ms": 2.7423,
+          "compile_ms": 0.7752,
+          "compile_ci95_ms": [
+            0.77363,
+            0.78234
+          ],
+          "compile_available": true,
+          "compile_mode_requested": "max-autotune-best",
+          "compile_mode_actual": "max-autotune-best",
+          "compile_mode_winner": "max-autotune-no-cudagraphs",
+          "compile_candidates_ms": {
+            "max-autotune": 0.8678,
+            "max-autotune-no-cudagraphs": 0.7752
+          },
+          "compile_fallback_errors": {},
+          "candidate_ms": 0.6282,
+          "candidate_ci95_ms": [
+            0.62106,
+            0.63181
+          ],
+          "speedup_vs_eager": 4.365,
+          "speedup_vs_compile": 1.234,
+          "effective_bw_gb_s": 42.6,
+          "effective_tflops": 97.4264,
+          "roofline_pct": 45.35,
+          "bottleneck": "compute_bound"
+        },
+        {
+          "shape": {
+            "B": 4,
+            "T": 1024,
+            "C": 768,
+            "H": 12
+          },
+          "eager_ms": 3.5318,
+          "compile_ms": 1.1602,
+          "compile_ci95_ms": [
+            1.15968,
+            1.1648
+          ],
+          "compile_available": true,
+          "compile_mode_requested": "max-autotune-best",
+          "compile_mode_actual": "max-autotune-best",
+          "compile_mode_winner": "max-autotune-no-cudagraphs",
+          "compile_candidates_ms": {
+            "max-autotune": 1.302,
+            "max-autotune-no-cudagraphs": 1.1602
+          },
+          "compile_fallback_errors": {},
+          "candidate_ms": 0.6559,
+          "candidate_ci95_ms": [
+            0.65075,
+            0.65792
+          ],
+          "speedup_vs_eager": 5.385,
+          "speedup_vs_compile": 1.769,
+          "effective_bw_gb_s": 40.8,
+          "effective_tflops": 98.2231,
+          "roofline_pct": 45.72,
+          "bottleneck": "compute_bound"
+        },
+        {
+          "shape": {
+            "B": 16,
+            "T": 256,
+            "C": 768,
+            "H": 12
+          },
+          "eager_ms": 2.2508,
+          "compile_ms": 0.8561,
+          "compile_ci95_ms": [
+            0.85504,
+            0.8576
+          ],
+          "compile_available": true,
+          "compile_mode_requested": "max-autotune-best",
+          "compile_mode_actual": "max-autotune-best",
+          "compile_mode_winner": "max-autotune-no-cudagraphs",
+          "compile_candidates_ms": {
+            "max-autotune": 0.8817,
+            "max-autotune-no-cudagraphs": 0.8561
+          },
+          "compile_fallback_errors": {},
+          "candidate_ms": 0.5356,
+          "candidate_ci95_ms": [
+            0.52787,
+            0.54989
+          ],
+          "speedup_vs_eager": 4.202,
+          "speedup_vs_compile": 1.598,
+          "effective_bw_gb_s": 49.96,
+          "effective_tflops": 111.2634,
+          "roofline_pct": 51.79,
+          "bottleneck": "compute_bound"
+        }
+      ]
+    },
+    {
+      "task_id": "kb_l3_50_relu_self_attention",
+      "task_name": "KernelBench L3 #50: Causal ReLU Self-Attention",
+      "suite": "kernelbench_l3",
+      "candidate_id": "kb_l3_50_relu_self_attention_g007_i1",
+      "code_path": "data/generated/kb_l3_50_relu_self_attention/kb_l3_50_g007_i1.py",
+      "code_sha256": "c1787c9b81b80bf5",
+      "backend": "Triton",
+      "compile_mode_requested": "max-autotune-best",
+      "compile_mode_actual": "max-autotune-best",
+      "passed": true,
+      "candidate_ms": 0.1819,
+      "eager_ms": 1.436,
+      "compile_ms": 0.371,
+      "speedup_vs_eager": 7.292,
+      "speedup_vs_compile": 2.014,
+      "effective_bw_gb_s": 91.43,
+      "effective_tflops": 101.63,
+      "roofline_pct": 47.31,
+      "max_abs_err": 4.0,
+      "max_rel_err": 0.427395,
+      "bottleneck": "compute_bound",
+      "niche_key": "compute_bound:rf_mid:medium",
+      "error": null,
+      "per_shape": [
+        {
+          "shape": {
+            "B": 8,
+            "T": 512,
+            "C": 768,
+            "H": 12
+          },
+          "eager_ms": 1.2856,
+          "compile_ms": 0.3436,
+          "compile_ci95_ms": [
+            0.33946,
+            0.34765
+          ],
+          "compile_available": true,
+          "compile_mode_requested": "max-autotune-best",
+          "compile_mode_actual": "max-autotune-best",
+          "compile_mode_winner": "max-autotune-no-cudagraphs",
+          "compile_candidates_ms": {
+            "max-autotune": 0.4347,
+            "max-autotune-no-cudagraphs": 0.3436
+          },
+          "compile_fallback_errors": {},
+          "candidate_ms": 0.1889,
+          "candidate_ci95_ms": [
+            0.18637,
+            0.19098
+          ],
+          "speedup_vs_eager": 6.806,
+          "speedup_vs_compile": 1.819,
+          "effective_bw_gb_s": 85.37,
+          "effective_tflops": 93.789,
+          "roofline_pct": 43.66,
+          "bottleneck": "compute_bound"
+        },
+        {
+          "shape": {
+            "B": 4,
+            "T": 1024,
+            "C": 768,
+            "H": 12
+          },
+          "eager_ms": 2.2518,
+          "compile_ms": 0.4905,
+          "compile_ci95_ms": [
+            0.4864,
+            0.49459
+          ],
+          "compile_available": true,
+          "compile_mode_requested": "max-autotune-best",
+          "compile_mode_actual": "max-autotune-best",
+          "compile_mode_winner": "max-autotune-no-cudagraphs",
+          "compile_candidates_ms": {
+            "max-autotune": 0.5719,
+            "max-autotune-no-cudagraphs": 0.4905
+          },
+          "compile_fallback_errors": {},
+          "candidate_ms": 0.2156,
+          "candidate_ci95_ms": [
+            0.21402,
+            0.2176
+          ],
+          "speedup_vs_eager": 10.444,
+          "speedup_vs_compile": 2.275,
+          "effective_bw_gb_s": 74.8,
+          "effective_tflops": 97.1149,
+          "roofline_pct": 45.21,
+          "bottleneck": "compute_bound"
+        },
+        {
+          "shape": {
+            "B": 16,
+            "T": 256,
+            "C": 768,
+            "H": 12
+          },
+          "eager_ms": 0.7706,
+          "compile_ms": 0.279,
+          "compile_ci95_ms": [
+            0.2775,
+            0.28416
+          ],
+          "compile_available": true,
+          "compile_mode_requested": "max-autotune-best",
+          "compile_mode_actual": "max-autotune-best",
+          "compile_mode_winner": "max-autotune-no-cudagraphs",
+          "compile_candidates_ms": {
+            "max-autotune": 0.3666,
+            "max-autotune-no-cudagraphs": 0.279
+          },
+          "compile_fallback_errors": {},
+          "candidate_ms": 0.1413,
+          "candidate_ci95_ms": [
+            0.14029,
+            0.14592
+          ],
+          "speedup_vs_eager": 5.454,
+          "speedup_vs_compile": 1.975,
+          "effective_bw_gb_s": 114.13,
+          "effective_tflops": 113.9853,
+          "roofline_pct": 53.06,
+          "bottleneck": "compute_bound"
+        }
+      ]
+    },
+    {
+      "task_id": "kb_l3_31_vision_attention",
+      "task_name": "KernelBench L3 #31: Vision Multi-Head Attention + Residual LayerNorm",
+      "suite": "kernelbench_l3",
+      "candidate_id": "kb_l3_31_vision_attention_g006_i1",
+      "code_path": "data/generated/kb_l3_31_vision_attention/kb_l3_31_g006_i1.py",
+      "code_sha256": "d5e7f2c06a519ec5",
+      "backend": "Hybrid Triton + CUDA (NVRTC)",
+      "compile_mode_requested": "max-autotune-best",
+      "compile_mode_actual": "max-autotune-best",
+      "passed": true,
+      "candidate_ms": 0.2854,
+      "eager_ms": 1.0054,
+      "compile_ms": 0.4947,
+      "speedup_vs_eager": 3.468,
+      "speedup_vs_compile": 1.716,
+      "effective_bw_gb_s": 19.01,
+      "effective_tflops": 23.472,
+      "roofline_pct": 10.93,
+      "max_abs_err": 0.003906,
+      "max_rel_err": 36.884727,
+      "bottleneck": "compute_bound",
+      "niche_key": "compute_bound:rf_low:complex",
+      "error": null,
+      "per_shape": [
+        {
+          "shape": {
+            "B": 4,
+            "C": 256,
+            "H": 32,
+            "W": 32,
+            "NH": 8
+          },
+          "eager_ms": 1.2544,
+          "compile_ms": 0.4116,
+          "compile_ci95_ms": [
+            0.40806,
+            0.41779
+          ],
+          "compile_available": true,
+          "compile_mode_requested": "max-autotune-best",
+          "compile_mode_actual": "max-autotune-best",
+          "compile_mode_winner": "max-autotune-no-cudagraphs",
+          "compile_candidates_ms": {
+            "max-autotune": 0.4782,
+            "max-autotune-no-cudagraphs": 0.4116
+          },
+          "compile_fallback_errors": {},
+          "candidate_ms": 0.2924,
+          "candidate_ci95_ms": [
+            0.28723,
+            0.30157
+          ],
+          "speedup_vs_eager": 4.29,
+          "speedup_vs_compile": 1.408,
+          "effective_bw_gb_s": 16.15,
+          "effective_tflops": 22.033,
+          "roofline_pct": 10.26,
+          "bottleneck": "compute_bound"
+        },
+        {
+          "shape": {
+            "B": 8,
+            "C": 256,
+            "H": 24,
+            "W": 24,
+            "NH": 8
+          },
+          "eager_ms": 0.9487,
+          "compile_ms": 0.4833,
+          "compile_ci95_ms": [
+            0.47821,
+            0.48947
+          ],
+          "compile_available": true,
+          "compile_mode_requested": "max-autotune-best",
+          "compile_mode_actual": "max-autotune-best",
+          "compile_mode_winner": "max-autotune-no-cudagraphs",
+          "compile_candidates_ms": {
+            "max-autotune": 0.7726,
+            "max-autotune-no-cudagraphs": 0.4833
+          },
+          "compile_fallback_errors": {},
+          "candidate_ms": 0.2739,
+          "candidate_ci95_ms": [
+            0.26778,
+            0.27853
+          ],
+          "speedup_vs_eager": 3.464,
+          "speedup_vs_compile": 1.765,
+          "effective_bw_gb_s": 19.15,
+          "effective_tflops": 18.7434,
+          "roofline_pct": 8.72,
+          "bottleneck": "compute_bound"
+        },
+        {
+          "shape": {
+            "B": 2,
+            "C": 512,
+            "H": 32,
+            "W": 32,
+            "NH": 8
+          },
+          "eager_ms": 0.8131,
+          "compile_ms": 0.5893,
+          "compile_ci95_ms": [
+            0.58522,
+            0.59853
+          ],
+          "compile_available": true,
+          "compile_mode_requested": "max-autotune-best",
+          "compile_mode_actual": "max-autotune-best",
+          "compile_mode_winner": "max-autotune-no-cudagraphs",
+          "compile_candidates_ms": {
+            "max-autotune": 0.6963,
+            "max-autotune-no-cudagraphs": 0.5893
+          },
+          "compile_fallback_errors": {},
+          "candidate_ms": 0.2898,
+          "candidate_ci95_ms": [
+            0.28262,
+            0.30208
+          ],
+          "speedup_vs_eager": 2.806,
+          "speedup_vs_compile": 2.033,
+          "effective_bw_gb_s": 21.73,
+          "effective_tflops": 29.6409,
+          "roofline_pct": 13.8,
+          "bottleneck": "compute_bound"
+        }
+      ]
+    }
+  ]
+}
